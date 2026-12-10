@@ -14,9 +14,13 @@ flecha carregada.
 - [x] Cores mais suaves. Texturas comprimidas (60 quadros).
 - [x] Passo mais baixo e macio (provisório).
 
+## Pronto nesta última rodada
+- [x] Salvar o progresso (nível, XP, atributos). Fica em `user://progresso.cfg`.
+- [x] Dificuldade: 2 pontos por nível, força +5%, lobos acima do nível 5 com mais vida.
+- [x] Menu no Tab com abas Personagem (boneco e espaços vazios), Evolução e Armas (árvore bloqueada).
+
 ## Falta
 - [ ] Escolher sons melhores junto com ele (passo, golpes, uivo). Kenney.nl tem pacotes CC0, baixar pelo navegador.
-- [ ] Salvar o progresso no PC (hoje zera ao fechar).
 - [ ] Menus de armas e habilidades com nível de arma (100) e de habilidade (20); personagem até 50.
 - [ ] Outras armas, cada uma com habilidades e mobilidade próprias (o dash muda por arma).
 - [ ] Mais inimigos, itens, multiplayer.

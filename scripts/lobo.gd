@@ -98,7 +98,7 @@ var _recarga_uivo := 6.0
 
 ## Números do lobo conforme o nível.
 static func vida_do_nivel(n: int, lider: bool) -> float:
-	return (15.0 + 6.0 * n) * (1.5 if lider else 1.0)
+	return (15.0 + 6.0 * n + 6.0 * maxi(0, n - 5)) * (1.5 if lider else 1.0)
 
 
 static func dano_do_nivel(n: int, lider: bool) -> float:

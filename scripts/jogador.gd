@@ -10,11 +10,11 @@ signal morreu
 signal renasceu
 signal subiu_de_nivel(nivel: int)
 
-const PONTOS_POR_NIVEL := 3
+const PONTOS_POR_NIVEL := 2
 ## chave → [nome na ficha, o que cada ponto faz]
 const ATRIBUTOS := {
 	"vida": ["Vida", "+10 de vida"],
-	"forca": ["Força", "+7% de dano"],
+	"forca": ["Força", "+5% de dano"],
 	"mira": ["Mira", "flecha mais rápida e carga mais curta"],
 	"foco": ["Foco", "a ult enche 8% mais rápido"],
 	"resistencia": ["Resistência", "+8 de vigor"],
@@ -293,6 +293,7 @@ func gastar_ponto(chave: String) -> void:
 	var ganho := 10.0 if chave == "vida" else 0.0
 	_aplicar_nivel()
 	vida = minf(vida_max, antes + ganho)          # gastar ponto não cura de graça
+	Progresso.salvar(self)
 
 
 func ganhar_xp(base: int, nivel_monstro: int) -> int:
@@ -308,6 +309,7 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 		_aplicar_nivel()
 		subiu = true
 		subiu_de_nivel.emit(nivel)
+	Progresso.salvar(self)
 	if subiu:
 		Som.tocar(self, "nivel", -2.0, 0.0)
 		Efeitos.onda(get_parent(), global_position + Vector3(0, 0.1, 0), Vector3.UP, Efeitos.DOURADO, 3.5, 0.8)
@@ -316,7 +318,7 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 
 
 func multiplicador_dano() -> float:
-	return 1.0 + 0.07 * atributos["forca"]
+	return 1.0 + 0.05 * atributos["forca"]
 
 
 func receber_dano(quanto: float) -> void:

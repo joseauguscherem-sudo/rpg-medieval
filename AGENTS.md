@@ -46,8 +46,8 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 ## Números atuais
 - Controles: WASD; Shift rola (segurando corre); Espaço pula; clique atira; botão direito mira (sem zoom);
   E segurado = flecha carregada; Q = flecha que prende; F = veneno em área; R = chuva de flechas (barra de foco);
-  C = ficha de atributos; M mapa. Arco em `jogador.gd`, áreas em `area_ativa.gd`, ficha em `ficha.gd`.
-- Subir de nível dá 3 pontos (não há mais vida/dano automáticos por nível).
+  Tab (ou C) = menu (`ficha.gd`); M mapa. Arco em `jogador.gd`, áreas em `area_ativa.gd`, ficha em `ficha.gd`.
+- Subir de nível dá 2 pontos; progresso salvo (`progresso.gd`) (não há mais vida/dano automáticos por nível).
 - **Ler primeiro: `docs/plano-do-jogo.md` (ideias e ordem) e `docs/pedidos-pendentes.md`.**
 - GitHub (privado): https://github.com/joseauguscherem-sudo/rpg-medieval. Ferramenta portátil em `tools/gh/` (fora do git).
 - XP pro próximo nível: `40 + 35·(n−1) + 5·(n−1)²`. XP do lobo: `(8 + 6·nível) × 0,85–1,2` (alfa ×1,5),

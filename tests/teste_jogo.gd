@@ -435,12 +435,24 @@ func _testa_lobos() -> void:
 	var nivel_antes := j.nivel
 	var pontos_antes := j.pontos
 	j.ganhar_xp(Jogador.xp_para_subir(j.nivel), j.nivel)
-	_checa("subir de nível dá 3 pontos", j.nivel > nivel_antes and j.pontos - pontos_antes == 3 * (j.nivel - nivel_antes), "%d" % j.pontos)
+	_checa("subir de nível dá pontos", j.nivel > nivel_antes and j.pontos - pontos_antes == Jogador.PONTOS_POR_NIVEL * (j.nivel - nivel_antes), "%d" % j.pontos)
 	var vida_antiga := j.vida_max
 	var dano_antigo := j.multiplicador_dano()
 	j.gastar_ponto("vida")
 	j.gastar_ponto("forca")
 	_checa("o ponto vai pro atributo escolhido", j.vida_max == vida_antiga + 10.0 and j.multiplicador_dano() > dano_antigo)
+
+	# o progresso volta depois de fechar
+	Progresso.arquivo = "user://teste_progresso.cfg"
+	Progresso.ativo = true
+	Progresso.salvar(j)
+	var salvo := [j.nivel, j.xp, j.pontos, j.vida_max]
+	j.nivel = 1
+	j.pontos = 0
+	Progresso.carregar(j)
+	_checa("o progresso salvo volta igual", [j.nivel, j.xp, j.pontos, j.vida_max] == salvo, str(salvo))
+	Progresso.ativo = false
+	DirAccess.remove_absolute(Progresso.arquivo)
 
 	# nível e vida só aparecem depois do dano, com a cor da diferença
 	var alvo_lobo := _lobo(ARENA + Vector3(0, 0.05, -8), 5)
