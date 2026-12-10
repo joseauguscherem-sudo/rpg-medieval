@@ -41,3 +41,4 @@ func _aplicar(sk: Skeleton3D, i: int, base_global: Basis) -> void:
 	var pai := sk.get_bone_parent(i)
 	var base_pai := sk.get_bone_global_pose(pai).basis.orthonormalized()
 	sk.set_bone_pose_rotation(i, (base_pai.inverse() * base_global.orthonormalized()).get_rotation_quaternion())
+

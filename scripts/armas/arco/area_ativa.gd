@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 			_soltar(f, 8.0 + randf() * 3.0)
 	if _t_dano >= intervalo:
 		_t_dano = 0.0
-		for lobo in lobos_perto(get_parent(), global_position, raio):
+		for lobo in Alvos.perto(get_parent(), global_position, raio):
 			if tipo == "veneno":
 				lobo.lento = maxf(lobo.lento, intervalo + 0.3)
 				lobo.dano_area(dano, Color(0.55, 1.0, 0.35))
@@ -71,22 +71,11 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-## Lobos vivos até "distancia" do ponto (medindo no chão), do mais perto pro mais longe.
-static func lobos_perto(mundo: Node, ponto: Vector3, distancia: float) -> Array:
-	var achados := []
-	for n in mundo.get_children():
-		if not n is Lobo or n.estado == Lobo.Estado.MORTO:
-			continue
-		if Vector2(n.global_position.x - ponto.x, n.global_position.z - ponto.z).length() <= distancia:
-			achados.append(n)
-	achados.sort_custom(func(a, b): return a.global_position.distance_squared_to(ponto) < b.global_position.distance_squared_to(ponto))
-	return achados
-
-
 ## Flecha que prende: enraíza os lobos perto de onde bateu. Cresce com o nível.
 static func enredar(mundo: Node, ponto: Vector3, nivel: int, dano_flecha: float) -> void:
 	var quantos := 4 if nivel >= 20 else 2 if nivel >= 10 else 1
 	var evoluida := nivel >= 10          # a partir daqui: lentidão e veneno
 	Efeitos.onda(mundo, Vector3(ponto.x, 0.1, ponto.z), Vector3.UP, Efeitos.VERDE, 3.0, 0.4)
-	for lobo in lobos_perto(mundo, ponto, 3.0).slice(0, quantos):
+	for lobo in Alvos.perto(mundo, ponto, 3.0).slice(0, quantos):
 		lobo.enredar(3.0, evoluida, dano_flecha * 0.12 if evoluida else 0.0)
+

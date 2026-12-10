@@ -24,9 +24,11 @@ O equipamento funciona por peça e é independente da família de arma. Um assas
 | Ctrl | Correr enquanto segura |
 | E | Habilidade em combate. Perto do armeiro, segura para conversar |
 | Shift · Arco | Rolamento no chão e segundo pulo no ar |
-| Shift · Adaga | Marca sombria no chão. Pode retornar com outro Shift em até 6 s, a até 15 m |
+| Shift · Adaga | Salto sombrio. Mira num destino de até 30 m com apoio e espaço. Clica para confirmar ou usa botão direito para cancelar |
 | Shift · Espada | Investida curta para a frente com a espada |
-| Shift · Cajado | Passo arcano curto |
+| Shift · Cajado | Nuvem de vento por até 90 s. Espaço sobe, C desce e outro Shift pousa |
+| Alt | Esquiva comum para todas as armas |
+| Botão direito · Espada e adaga | Fixa ou solta um alvo. A câmera acompanha enquanto o alvo estiver perto |
 
 ## Ideias do assassino e pontos de partida para balancear
 
@@ -37,9 +39,14 @@ A armadilha de fios, os clones e a invisibilidade são propostas de habilidades 
 | Clones | 2 sombras por 5 s seguindo e atacando o mesmo alvo; dano de cada sombra em torno de 20% do ataque básico; recarga inicial de 24 s. Uma evolução pode levar a 3 sombras ou 8 s, medindo o ganho antes de combinar os dois. Sombras desaparecem quando o dono cai. |
 | Invisibilidade | Até 3 s. O primeiro ataque encerra o efeito e é crítico. A build pode aumentar o dano crítico por atributo ou equipamento, com teto a definir. Dano recebido revela. Ponto inicial de recarga: 16 s. |
 | Armadilha de fios | Uma ativa por jogador, dura 9 s ou até disparar. Inimigos presos por 1,5 s. Dar aviso visual, permitir contornar e aplicar resistência temporária em inimigos grandes. Ponto inicial de recarga: 14 s. |
-| Marca sombria | Já está no Shift para teste. Serve para preparar retirada ou reposicionamento. O retorno só acontece se houver espaço no ponto salvo. |
+| Salto sombrio | Já está no Shift para teste. Previsualiza o destino e confirma com clique. Substitui a ideia anterior de voltar para uma marca. |
+| Emboscada sombria | Já está no Q para teste. Teleporta para o flanco de um inimigo à vista até 20 m e desfere um corte com 62% de chance inicial de acerto crítico. Sorte acrescenta 2,5 pontos percentuais por ponto, com teto de 83%. |
 
 O cajado inicial deve continuar fácil de ler: fogo causa dano em área, gelo prende, vento repele e raio cobre magia ofensiva. O arco e as matilhas já foram aprovados como ponto de partida. O caminho para o pântano segue no ramal da direita no fim da floresta.
+
+## Combate por arma
+
+Os scripts de cada arma estão em `scripts/armas/`. A classe base de combate cuida do input, do tempo do golpe e das consultas. Espada, adaga, arco e cajado têm retículos próprios, efeitos e ataques independentes. O giro da espada é uma rotação real do corpo. A espada causa impacto e recuo, o gelo do cajado mostra cristais e o efeito de raízes pertence ao arco.
 
 ## Handoff
 

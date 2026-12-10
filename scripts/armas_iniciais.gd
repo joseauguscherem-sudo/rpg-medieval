@@ -3,19 +3,19 @@ class_name ArmasIniciais
 const IDS := ["espada", "adaga", "arco", "cajado"]
 const DADOS := {
 	"espada": ["Espada", "Corte amplo · guarda e contra-ataque", "Giro", "Golpe pesado", "Guarda", "Ruptura", "Investida"],
-	"adaga": ["Adaga", "Golpes rápidos · veneno e evasão", "Passo sombrio", "Corte envenenado", "Leque de lâminas", "Dança de lâminas", "Marca sombria"],
+	"adaga": ["Adaga", "Golpes rápidos · veneno e evasão", "Emboscada sombria", "Corte envenenado", "Leque de lâminas", "Dança de lâminas", "Salto sombrio"],
 	"arco": ["Arco", "Ataque à distância · mira e controle", "Flecha que prende", "Flecha carregada", "Veneno", "Chuva de flechas", "Rolamento / pulo duplo"],
-	"cajado": ["Cajado", "Magia à distância · gelo e área", "Prisão de gelo", "Orbe de fogo", "Repulsão", "Tempestade arcana", "Passo arcano"],
+	"cajado": ["Cajado", "Magia à distância · gelo e área", "Prisão de gelo", "Orbe de fogo", "Repulsão", "Tempestade arcana", "Nuvem de vento"],
 }
 
 ## Q, E, F, R, Shift. Nome, descrição e arte usam a mesma ordem.
 const DESCRICOES := {
-	"espada": ["Corta os inimigos ao teu redor.", "Golpe frontal forte que trava o alvo por um instante.",
-		"Reduz o próximo dano e responde com um corte.", "Racha o chão e atinge quem estiver perto.", "Investe para a frente com a espada. Tem alcance curto."],
-	"adaga": ["Avança e ataca o alvo à frente.", "Aplica veneno que causa dano ao longo do tempo.",
-		"Lança lâminas em leque à frente.", "Gira com vários cortes e deixa veneno nos inimigos próximos.", "Marca o chão por 6 s. Aperta Shift de novo para voltar de até 15 m."],
+	"espada": ["Corta os inimigos ao teu redor.", "Golpe frontal pesado que empurra com o impacto.",
+		"Reduz o próximo dano e responde com um corte.", "Rompe o chão à frente e empurra quem for atingido.", "Investe para a frente com a espada. Tem alcance curto."],
+	"adaga": ["Teleporta para o flanco do alvo e corta com alta chance de crítico.", "Aplica veneno que causa dano ao longo do tempo.",
+		"Lança lâminas em leque à frente.", "Gira com vários cortes e deixa veneno nos inimigos próximos.", "Mira em uma superfície a até 30 m e clica para teleportar."],
 	"cajado": ["Prende no gelo os inimigos na área marcada pelo impacto.", "Dispara uma esfera de fogo que explode no primeiro impacto.",
-		"Repele os inimigos próximos e interrompe o avanço.", "Invoca uma descarga arcana em área no ponto mirado.", "Passo mágico rápido; sem direção, recua."],
+		"Repele os inimigos próximos e interrompe o avanço.", "Invoca uma descarga arcana em área no ponto mirado.", "Sobe numa nuvem por até 90 s. Espaço sobe, C desce."],
 	"arco": ["Prende os inimigos perto do impacto.", "Segura para carregar. Solta para disparar.", "Marca uma área de veneno com o mouse.",
 		"Marca uma área para a chuva de flechas.", "Rola no chão. No ar, dá um segundo pulo antes de aterrissar."],
 }
@@ -87,12 +87,12 @@ static func _modelar(id: String, no: Node3D) -> void:
 	var couro := _material(Color("#392318"), 0.0, 0.93)
 	if id in ["espada", "adaga"]:
 		var longa := id == "espada"
-		var cabo := 0.16 if longa else 0.11
+		var cabo := 0.21 if longa else 0.11
 		_peca(no, MundoBase.cilindro_mesh(0.035, 0.032, cabo, 8), Vector3(0, -0.022, 0), couro)
 		for i in (5 if longa else 3):
 			_peca(no, MundoBase.cilindro_mesh(0.037, 0.036, 0.010, 8), Vector3(0, -cabo * 0.52 + i * 0.026, 0), bronze)
 		_peca(no, MundoBase.cilindro_mesh(0.043, 0.029, 0.037, 8), Vector3(0, -cabo * 0.70, 0), bronze)
-		var largura := 0.26 if longa else 0.15
+		var largura := 0.34 if longa else 0.15
 		_peca(no, MundoBase.caixa_mesh(Vector3(largura, 0.042, 0.074)), Vector3(0, 0.073, 0), bronze)
 		_lamina(no, longa, aco, fio)
 	elif id == "cajado":
@@ -113,8 +113,8 @@ static func _modelar(id: String, no: Node3D) -> void:
 
 
 static func _lamina(no: Node3D, longa: bool, aco: Material, fio: Material) -> void:
-	var alturas := [0.09, 0.17, 0.60, 0.74] if longa else [0.09, 0.14, 0.305, 0.39]
-	var larguras := [0.068, 0.060, 0.042, 0.0] if longa else [0.048, 0.052, 0.032, 0.0]
+	var alturas := [0.095, 0.20, 0.92, 1.14] if longa else [0.09, 0.14, 0.305, 0.39]
+	var larguras := [0.084, 0.076, 0.044, 0.0] if longa else [0.048, 0.052, 0.032, 0.0]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cores := [aco.albedo_color, fio.albedo_color, aco.albedo_color.darkened(0.31), fio.albedo_color.darkened(0.18)]

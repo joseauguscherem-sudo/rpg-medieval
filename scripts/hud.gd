@@ -154,6 +154,14 @@ func _process(delta: float) -> void:
 	if _tempo_habilidade <= 0.0:
 		_ultima_habilidade = -1
 	_nome_habilidade.visible = _tempo_habilidade > 0.0 and arma_exibe_habilidades()
+	if jogador.nuvem != null:
+		_nome_habilidade.text = "Espaço sobe · C desce · Shift pousa"
+		_nome_habilidade.modulate = Color("#a4daf5")
+		_nome_habilidade.visible = true
+	elif is_instance_valid(jogador.mira_sombra):
+		_nome_habilidade.text = "Clique pra teleportar · Direito cancela"
+		_nome_habilidade.modulate = Color("#ddb4ff")
+		_nome_habilidade.visible = true
 	if _perf.visible:
 		_perf.text = "%d quadros por segundo\n%d desenhos\n%d objetos na tela" % [
 			Engine.get_frames_per_second(),
@@ -173,9 +181,10 @@ func _atualizar_ajuda() -> void:
 	if jogador.sem_arma:
 		return
 	var nomes: Array = ArmasIniciais.DADOS[jogador.arma]
-	_ajuda.text = "Q · %s     E · %s\nF · %s     R · %s\nShift · %s     Ctrl · Correr     C · Agachar\nM · Mapa     Tab · Habilidades" % [nomes[2], nomes[3], nomes[4], nomes[5], nomes[6]]
-	if jogador.arma == "arco":
-		_ajuda.text += "\nBotão direito · Mirar"
+	_ajuda.text = "Q · %s     E · %s\nF · %s     R · %s\nShift · %s     Ctrl · Correr     C · Agachar     Alt · Esquiva\nM · Mapa     Tab · Habilidades" % [nomes[2], nomes[3], nomes[4], nomes[5], nomes[6]]
+	match jogador.arma:
+		"arco": _ajuda.text += "\nBotão direito · Mirar"
+		"espada", "adaga": _ajuda.text += "\nBotão direito · Fixar / soltar alvo"
 
 
 func _montar_mira() -> void:

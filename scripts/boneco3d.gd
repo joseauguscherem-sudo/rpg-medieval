@@ -35,11 +35,13 @@ var _arma_equipada := "arco"
 var _pose_armas: PoseArmas
 var _pose_agachar: PoseAgachar
 var _salto_curto := 0.0
+var _golpe_corpo: Tween
 var _arma_visual: Node3D
 
 func equipar(id: String) -> void:
 	if id == _arma_equipada:
 		return
+	_cancelar_gesto_corpo()
 	_arma_equipada = id
 	_arco_costas.visible = id == "arco"
 	_aljava.visible = id == "arco"
@@ -61,8 +63,36 @@ func equipar(id: String) -> void:
 
 
 func golpear(tipo: String) -> void:
-	if _pose_armas:
-		_pose_armas.iniciar(tipo)
+	if not _pose_armas:
+		return
+	_pose_armas.iniciar(tipo)
+	if _arma_equipada != "espada" and tipo != "danca":
+		return
+	_cancelar_gesto_corpo()
+	_golpe_corpo = create_tween()
+	match tipo:
+		"giro", "danca":
+			# O quadril e o tronco giram junto com a lâmina; a câmera continua estável.
+			_golpe_corpo.tween_property(_giro, "rotation:y", -0.24, 0.095).set_trans(Tween.TRANS_SINE)
+			_golpe_corpo.tween_property(_giro, "rotation:y", TAU - 0.07, 0.39).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_golpe_corpo.tween_property(_giro, "rotation:y", TAU, 0.12)
+			_golpe_corpo.tween_callback(func(): _giro.rotation.y = 0.0)
+		"pesado", "ruptura":
+			_golpe_corpo.tween_property(_giro, "rotation:x", -0.14, 0.11).set_trans(Tween.TRANS_SINE)
+			_golpe_corpo.tween_property(_giro, "rotation:x", 0.24, 0.10)
+			_golpe_corpo.tween_property(_giro, "rotation:x", 0.0, 0.28).set_ease(Tween.EASE_OUT)
+		_:
+			var lado := -1.0 if tipo == "reves" else 1.0
+			var preparo := 0.10 if tipo == "investida" else 0.27
+			_golpe_corpo.tween_property(_giro, "rotation:y", -preparo * lado, 0.065)
+			_golpe_corpo.tween_property(_giro, "rotation:y", 0.34 * lado, 0.095).set_trans(Tween.TRANS_QUAD)
+			_golpe_corpo.tween_property(_giro, "rotation:y", 0.0, 0.22).set_ease(Tween.EASE_OUT)
+
+
+func _cancelar_gesto_corpo() -> void:
+	if _golpe_corpo and _golpe_corpo.is_running():
+		_golpe_corpo.kill()
+	_giro.rotation = Vector3.ZERO
 
 
 func agachar(sim: bool, andando: bool) -> void:
@@ -347,6 +377,7 @@ func rolar(direcao: Vector3) -> void:
 	direcao.y = 0.0
 	if direcao.length() < 0.1:
 		return
+	_cancelar_gesto_corpo()
 	_giro.rotation.y = atan2(-direcao.x, -direcao.z)
 	_t_rolar = 0.0
 	estado = ""                    # recomeça mesmo se já estava rolando

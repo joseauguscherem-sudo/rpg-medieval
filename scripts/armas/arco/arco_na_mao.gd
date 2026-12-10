@@ -276,3 +276,4 @@ func _ajustar(m: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	var cima := Vector3.RIGHT if absf(d.normalized().y) > 0.95 else Vector3.UP
 	m.transform = Transform3D(Basis.looking_at(d, cima), (a + b) / 2.0)
 	m.scale = Vector3(1, 1, d.length())
+

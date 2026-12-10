@@ -39,6 +39,8 @@ func equipar(id: String) -> void:
 	var proporcao_vida := vida / maxf(1.0, vida_max)
 	var proporcao_vigor := vigor / maxf(1.0, vigor_max)
 	_limpar_sombra()
+	_encerrar_voo(false)
+	_alvo_fixo = null
 	arma = id
 	arma_escolhida = true
 	sem_arma = false
@@ -50,7 +52,11 @@ func equipar(id: String) -> void:
 	foco = 0.0
 	boneco.equipar(id)
 	_folhas_dash.color = classe.dash_cor
-	combate_arma = CombateArmas.new()
+	match id:
+		"espada": combate_arma = CombateEspada.new()
+		"adaga": combate_arma = CombateAdaga.new()
+		"cajado": combate_arma = CombateCajado.new()
+		_: combate_arma = CombateArmas.new()
 	combate_arma.jogador = self
 var em_menu := false
 
@@ -146,9 +152,12 @@ var dando_dash := false
 var agachado := false
 var _corpo_colisao: CollisionShape3D
 var _pulo_extra := true
-var _sombra_marcada: MeshInstance3D
-var _tempo_sombra := 0.0
-var _destino_sombra := Vector3.ZERO
+var mira_sombra: MiraSombra
+var nuvem: NuvemVoo
+var _alvo_fixo: Lobo
+var _esquiva_comum := false
+var _recarga_esquiva := 0.0
+var _voo_iniciou := false
 const ALTURA_EM_PE := 1.8
 const ALTURA_AGACHADO := 1.17
 var recarga_dash := 0.0
@@ -403,6 +412,8 @@ func _processar_sangue(delta: float) -> void:
 
 func _cair() -> void:
 	_limpar_sombra()
+	_encerrar_voo(false)
+	_alvo_fixo = null
 	combate_arma.cancelar()
 	morto = true
 	_sangue_resta = 0.0
@@ -436,7 +447,7 @@ func _renascer() -> void:
 # ---------------------------------------------------------------- entrada
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and alvo_em_foco() == null:
 		var fator := 1.0
 		_yaw -= event.relative.x * SENSIBILIDADE * fator
 		# na mira dá pra olhar mais pra baixo (o corpo nem aparece)
@@ -447,7 +458,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _ler_intencao() -> Dictionary:
 	if em_menu:                       # com a ficha aberta o boneco fica parado
-		return {"mov": Vector2.ZERO, "pular": false, "dash": false, "correr": false, "agachar": false, "mirar": false,
+		return {"mov": Vector2.ZERO, "pular": false, "dash": false, "correr": false, "agachar": false, "esquivar": false, "subir": false, "descer": false, "mirar": false,
 			"atirar": false, "clique": false, "carregar": false, "prender": false, "veneno": false,
 			"chuva": false, "cancelar": false, "especial": false}
 	var habilidade_e := armeiro == null or not armeiro.bloqueia_habilidade_e()
@@ -457,6 +468,9 @@ func _ler_intencao() -> Dictionary:
 		"dash": Input.is_action_just_pressed("dash"),
 		"correr": Input.is_action_pressed("correr"),
 		"agachar": Input.is_action_just_pressed("agachar"),
+		"esquivar": Input.is_action_just_pressed("esquivar"),
+		"subir": Input.is_action_pressed("pular"),
+		"descer": Input.is_action_pressed("agachar"),
 		"mirar": Input.is_action_pressed("mirar") or forcar_mirar,
 		"atirar": Input.is_action_pressed("atacar") or forcar_atirar,
 		"clique": Input.is_action_just_pressed("atacar"),
@@ -484,6 +498,22 @@ func _physics_process(delta: float) -> void:
 
 
 func _aplicar(i: Dictionary, delta: float) -> void:
+	_recarga_esquiva = maxf(0.0, _recarga_esquiva - delta)
+	var selecionando_sombra := is_instance_valid(mira_sombra)
+	if selecionando_sombra:
+		mira_sombra.marcar()
+		if i["clique"]:
+			_confirmar_sombra()
+		elif i["cancelar"] or i["dash"] or em_menu:
+			_limpar_sombra()
+		i["atirar"] = false
+		i["clique"] = false
+		i["dash"] = false
+		i["cancelar"] = false
+		i["esquivar"] = false
+	elif not sem_arma and arma in ["espada", "adaga"] and i["cancelar"]:
+		_alvo_fixo = buscar_alvo() if alvo_em_foco() == null else null
+	_atualizar_camera_alvo(delta)
 	if arma == "arco" and not sem_arma:
 		_escolher_area(i, delta)
 	mirando = not sem_arma and arma == "arco" and i["mirar"]
@@ -506,25 +536,39 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 		vida = minf(vida_max, vida + CURA_POR_SEG * delta)
 
 	_atualizar_mobilidade(delta)
-	if i["agachar"] and is_on_floor() and not dando_dash:
+	if i["agachar"] and is_on_floor() and not dando_dash and nuvem == null:
 		_tentar_agachar(not agachado)
 	enraizado = maxf(0.0, enraizado - delta)
 	lento = maxf(0.0, lento - delta)
-	if arma != "arco" and not dando_dash:
+	if arma != "arco" and not dando_dash and not selecionando_sombra:
 		combate_arma.atualizar(i, delta)
-	if i["dash"] and enraizado <= 0.0 and not dando_dash and not agachado:
-		_mobilidade(dir)
+	if enraizado <= 0.0 and not dando_dash and not agachado:
+		if i["esquivar"] and is_on_floor() and _recarga_esquiva <= 0.0 and vigor >= 13.0:
+			_iniciar_dash(dir, true)
+		elif i["dash"]:
+			_mobilidade(dir)
+
+	if nuvem != null:
+		_voar(dir, i, delta)
+		return
 
 	if dando_dash:
 		_t_dash += delta
-		velocity = Vector3(_dir_dash.x * classe.dash_velocidade, 0.0, _dir_dash.z * classe.dash_velocidade)
-		if _t_dash >= classe.dash_duracao:
+		var duracao := 0.22 if _esquiva_comum else classe.dash_duracao
+		var velocidade_dash := 13.5 if _esquiva_comum else classe.dash_velocidade
+		var f := smoothstep(0.0, duracao, _t_dash)
+		var impulso := velocidade_dash * lerpf(1.22, 0.67, f)
+		velocity = Vector3(_dir_dash.x * impulso, 0.0, _dir_dash.z * impulso)
+		if _t_dash >= duracao:
 			dando_dash = false
 			invulneravel = false
 			_folhas_dash.emitting = false
-			recarga_dash = classe.dash_recarga
-			velocity *= 0.3
-			if arma == "espada":
+			if _esquiva_comum:
+				_recarga_esquiva = 1.15
+			else:
+				recarga_dash = classe.dash_recarga
+			velocity *= 0.53
+			if arma == "espada" and not _esquiva_comum:
 				combate_arma.concluir_investida()
 		return
 
@@ -533,6 +577,8 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	if enraizado > 0.0:
 		dir = Vector3.ZERO
 	_mover(dir, i["correr"], delta)
+	if _alvo_fixo or (arma != "arco" and combate_arma.executando()):
+		visual.rotation.y = lerp_angle(visual.rotation.y, _yaw, minf(1.0, 18.0 * delta))
 	if lento > 0.0:
 		velocity.x *= 0.72
 		velocity.z *= 0.72
@@ -567,83 +613,184 @@ func _espaco_para_capsula(onde: Vector3) -> bool:
 
 
 func _mobilidade(dir: Vector3) -> void:
-	if arma == "adaga" and _tempo_sombra > 0.0:
-		if global_position.distance_to(_destino_sombra) <= 15.0 and _espaco_para_capsula(_destino_sombra):
-			_onda_sombra(global_position)
-			global_position = _destino_sombra
-			velocity = Vector3.ZERO
-			reset_physics_interpolation()
-			_onda_sombra(global_position)
-			_limpar_sombra()
-			recarga_dash = 7.0
+	if nuvem != null:
+		_encerrar_voo()
 		return
 	if recarga_dash > 0.0 or vigor < classe.dash_custo:
 		return
 	if sem_arma:
 		_iniciar_dash(dir)
 		return
-	if arma == "arco" and not is_on_floor():
-		if _pulo_extra:
-			velocity.y = VEL_PULO * 0.87
+	match arma:
+		"arco":
+			if is_on_floor():
+				_iniciar_dash(dir)
+			elif _pulo_extra:
+				velocity.y = VEL_PULO * 0.87
+				vigor -= classe.dash_custo
+				_pulo_extra = false
+				boneco.saltar_de_novo()
+				Som.tocar(self, "pulo", -3.0)
+				Efeitos.onda(get_parent(), global_position, Vector3.UP, classe.dash_cor, 0.8, 0.24)
+		"espada":
+			_iniciar_dash(Vector3.FORWARD.rotated(Vector3.UP, _yaw))
+		"adaga":
+			_alvo_fixo = null
+			combate_arma.cancelar()
+			mira_sombra = MiraSombra.new()
+			mira_sombra.jogador = self
+			get_parent().add_child(mira_sombra)
+			mira_sombra.marcar()
+		"cajado":
+			combate_arma.cancelar()
 			vigor -= classe.dash_custo
-			_pulo_extra = false
-			boneco.saltar_de_novo()
-			Som.tocar(self, "pulo", -3.0)
-			Efeitos.onda(get_parent(), global_position, Vector3.UP, classe.dash_cor, 0.8, 0.24)
+			nuvem = NuvemVoo.new()
+			add_child(nuvem)
+			_voo_iniciou = true
+
+
+func _confirmar_sombra() -> void:
+	if mira_sombra.destino == null or vigor < classe.dash_custo or enraizado > 0.0:
 		return
-	if arma == "adaga":
-		if is_on_floor():
-			vigor -= classe.dash_custo
-			_destino_sombra = global_position
-			_tempo_sombra = 6.0
-			_sombra_marcada = Efeitos.anel(0.62, 0.10, classe.dash_cor, 0.85)
-			_sombra_marcada.position = _destino_sombra + Vector3.UP * 0.05
-			get_parent().add_child(_sombra_marcada)
-			_onda_sombra(global_position)
+	var destino: Vector3 = mira_sombra.destino
+	if destino.distance_to(global_position) > MiraSombra.RAIO or not _espaco_para_capsula(destino):
 		return
-	_iniciar_dash(Vector3.FORWARD.rotated(Vector3.UP, _yaw) if arma == "espada" else dir)
+	Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.6, classe.dash_cor, 14, 1.9, false)
+	teletransportar(destino)
+	Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.6, classe.dash_cor, 14, 1.9, false)
+	vigor -= classe.dash_custo
+	recarga_dash = 7.0
+	_limpar_sombra()
 
 
-func _onda_sombra(onde: Vector3) -> void:
-	Efeitos.onda(get_parent(), onde + Vector3.UP * 0.15, Vector3.UP, classe.dash_cor, 1.05, 0.4)
+func superficie_segura(de: Vector3, ate: Vector3) -> Variant:
+	var q := PhysicsRayQueryParameters3D.create(de, ate, CAMADA_MUNDO | CAMADA_VEGETACAO)
+	var batida := get_world_3d().direct_space_state.intersect_ray(q)
+	if batida.is_empty() or batida.normal.y < 0.62:
+		return null
+	var destino: Vector3 = batida.position + Vector3.UP * 0.045
+	if absf(destino.x) > Floresta.LADO or destino.z < Floresta.FUNDO or destino.z > Cidade.FUNDO_SUL:
+		return null
+	return destino if _espaco_para_capsula(destino) else null
 
 
-func _atualizar_mobilidade(delta: float) -> void:
+func teletransportar(onde: Vector3) -> void:
+	global_position = onde
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
+func _voar(dir: Vector3, i: Dictionary, delta: float) -> void:
+	nuvem.tempo -= delta
+	if nuvem.tempo <= 0.0:
+		_encerrar_voo()
+		return
+	var subida := 3.9 if i["subir"] or _voo_iniciou else (-3.5 if i["descer"] else 0.0)
+	if global_position.y >= NuvemVoo.TETO and subida > 0:
+		subida = minf(subida, (NuvemVoo.TETO - global_position.y) * 4.0)
+	if subida < 0.0 and is_on_floor():
+		_encerrar_voo()
+		return
+	if global_position.y > ponto_inicial.y + 0.9:
+		_voo_iniciou = false
+	if enraizado > 0.0:
+		dir = Vector3.ZERO
+		subida = 0.0
+	var vel := dir * 7.2
+	if absf(global_position.x) >= Floresta.LADO - 1.0 and signf(vel.x) == signf(global_position.x):
+		vel.x = 0.0
+	if (global_position.z <= Floresta.FUNDO + 2.0 and vel.z < 0.0) or (global_position.z >= Cidade.FUNDO_SUL - 2.0 and vel.z > 0.0):
+		vel.z = 0.0
+	velocity = velocity.move_toward(Vector3(vel.x, subida, vel.z), 29.0 * delta)
+	if dir.length_squared() > 0.04:
+		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 14.0 * delta))
+
+
+func _encerrar_voo(com_recarga := true) -> void:
+	if is_instance_valid(nuvem):
+		nuvem.queue_free()
+		nuvem = null
+		if com_recarga:
+			recarga_dash = 27.0
+	_voo_iniciou = false
+
+
+func _atualizar_mobilidade(_delta: float) -> void:
 	if is_on_floor():
 		_pulo_extra = true
-	if _tempo_sombra > 0.0:
-		_tempo_sombra -= delta
-		if _tempo_sombra <= 0.0:
-			_limpar_sombra()
-			recarga_dash = 4.0
 
 
 func _limpar_sombra() -> void:
-	_tempo_sombra = 0.0
-	if is_instance_valid(_sombra_marcada):
-		_sombra_marcada.queue_free()
-		_sombra_marcada = null
+	if is_instance_valid(mira_sombra):
+		mira_sombra.queue_free()
+		mira_sombra = null
 
 
-func _iniciar_dash(dir: Vector3) -> void:
+func alvo_em_foco() -> Lobo:
+	if not is_instance_valid(_alvo_fixo) or not _alvo_fixo._vivo():
+		return null
+	return _alvo_fixo
+
+
+func buscar_alvo(alcance := 20.0) -> Lobo:
+	var direcao := -camera.global_basis.z
+	var de := camera.global_position
+	var melhor: Lobo
+	var nota := -1.0
+	for alvo: Lobo in Alvos.perto(get_parent(), global_position, alcance):
+		if not combate_arma.linha_livre(global_position, alvo.global_position):
+			continue
+		var delta := alvo.global_position + Vector3.UP * 0.8 - de
+		var foco_alvo := direcao.dot(delta.normalized())
+		var atual := foco_alvo - delta.length() * 0.004
+		if foco_alvo >= 0.78 and atual > nota:
+			melhor = alvo
+			nota = atual
+	return melhor
+
+
+func fixar_alvo(alvo: Lobo) -> void:
+	_alvo_fixo = alvo
+
+
+func virar_para(onde: Vector3) -> void:
+	var dir := onde - global_position
+	_yaw = atan2(-dir.x, -dir.z)
+	visual.rotation.y = _yaw
+
+
+func _atualizar_camera_alvo(delta: float) -> void:
+	var alvo := alvo_em_foco()
+	if alvo == null or global_position.distance_to(alvo.global_position) > 24.0:
+		_alvo_fixo = null
+		return
+	var dir := alvo.global_position + Vector3.UP * 0.68 - pivo.global_position
+	_yaw = lerp_angle(_yaw, atan2(-dir.x, -dir.z), minf(1.0, 13.0 * delta))
+	var altura := sqrt(dir.x * dir.x + dir.z * dir.z)
+	_pitch = lerpf(_pitch, clampf(atan2(dir.y, altura), -0.71, 0.29), minf(1.0, 8.0 * delta))
+
+
+func _iniciar_dash(dir: Vector3, comum := false) -> void:
+	_esquiva_comum = comum
+	combate_arma.cancelar()
 	var d := dir
 	if d.length() < 0.1:
 		var frente := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
-		d = -frente if classe.dash_para_tras_parado else frente
+		d = -frente if classe.dash_para_tras_parado and not comum else frente
 	d.y = 0.0
 	_dir_dash = d.normalized()
-	if arma == "arco" or arma == "adaga" or sem_arma:
+	if comum or arma == "arco" or arma == "adaga" or sem_arma:
 		boneco.rolar(visual.global_basis.inverse() * _dir_dash)
 	else:
 		visual.rotation.y = atan2(-_dir_dash.x, -_dir_dash.z)
 		boneco.golpear("investida" if arma == "espada" else "passo")
-	vigor -= classe.dash_custo
+	vigor -= 13.0 if comum else classe.dash_custo
 	_tempo_sem_gastar = 0.0
 	dando_dash = true
 	correndo = false
 	_t_dash = 0.0
-	invulneravel = classe.dash_invulneravel
-	_folhas_dash.emitting = true
+	invulneravel = comum or classe.dash_invulneravel
+	_folhas_dash.emitting = arma == "arco" and not comum
 	Som.tocar(self, "dash", -4.0)
 	# o dash cancela o tiro e a carga (sem gastar a recarga)
 	_prendendo = false
@@ -956,6 +1103,8 @@ func _atualizar_desenho(delta: float) -> void:
 	var nome := "parado"
 	if morto:
 		nome = "morto"
+	elif nuvem != null:
+		nome = "parado"
 	elif no_ar and not dando_dash:
 		nome = "pular" if velocity.y > 1.0 else "cair"
 	elif andando:

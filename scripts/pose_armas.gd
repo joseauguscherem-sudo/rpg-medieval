@@ -6,6 +6,7 @@ var arma := ""
 var estilo := ""
 var tempo := 0.0
 var guarda := 0.0
+var _peso_guarda := 0.0
 var ativa := true
 var empunhadura: Node3D
 
@@ -29,13 +30,10 @@ func _process_modification_with_delta(delta: float) -> void:
 	var tronco := 0.0
 	match arma:
 		"espada":
-			if guarda > 0.0:
-				superior = Vector3(-0.25, -0.54, 0.8)
-				inferior = Vector3(0.5, 0.72, 0.58)
-				lamina = Vector3(0.88, 0.58, 0.0)
-			elif not estilo.is_empty():
+			_peso_guarda = move_toward(_peso_guarda, 1.0 if guarda > 0.0 else 0.0, delta * 11.0)
+			if not estilo.is_empty():
 				var duracao := 0.43 if estilo == "corte" or estilo == "reves" else 0.64
-				var inicio := 0.08 if duracao < 0.5 else 0.15
+				var inicio := 0.12 if duracao < 0.5 else (0.28 if estilo == "ruptura" else 0.21)
 				var preparo := Vector3(-0.88, -0.18, -0.4)
 				var fim := Vector3(0.71, -0.21, 0.66)
 				if estilo == "reves":
@@ -44,7 +42,10 @@ func _process_modification_with_delta(delta: float) -> void:
 				elif estilo == "investida":
 					preparo = Vector3(-0.38, -0.14, 0.18)
 					fim = Vector3(-0.04, 0.08, 1.0)
-				elif estilo == "pesado":
+				elif estilo == "giro":
+					preparo = Vector3(-0.78, -0.18, -0.44)
+					fim = Vector3(-1.0, 0.08, 0.05)
+				elif estilo == "pesado" or estilo == "ruptura":
 					preparo = Vector3(-0.40, 0.88, -0.25)
 					fim = Vector3(-0.10, -0.72, 0.68)
 				var arco := _fase(preparo, fim, lamina, inicio, duracao)
@@ -52,10 +53,15 @@ func _process_modification_with_delta(delta: float) -> void:
 				inferior = arco
 				lamina = arco
 				tronco = 0.35 * arco.x
+			if _peso_guarda > 0.0:
+				var mistura := smoothstep(0.0, 1.0, _peso_guarda)
+				superior = superior.lerp(Vector3(-0.25, -0.54, 0.8), mistura)
+				inferior = inferior.lerp(Vector3(0.50, 0.72, 0.58), mistura)
+				lamina = lamina.lerp(Vector3(0.88, 0.58, 0.0), mistura)
 		"adaga":
 			lamina = Vector3(-0.13, -0.75, 0.65)
 			if not estilo.is_empty():
-				var fim := Vector3(-0.03, -0.08, 1.0) if estilo == "estocada" else Vector3(0.58, -0.33, 0.74)
+				var fim := Vector3(-0.03, -0.08, 1.0) if estilo in ["estocada", "emboscada"] else Vector3(0.58, -0.33, 0.74)
 				var golpe := _fase(Vector3(-0.68, -0.22, -0.62), fim, inferior, 0.055, 0.27)
 				superior = superior.lerp(golpe, 0.49)
 				inferior = golpe

@@ -1,0 +1,102 @@
+class_name CombateCajado
+extends CombateArmas
+
+func basico() -> void:
+	preparar("raio", 0.14, 0.56, _magia.bind("raio", 10.0))
+
+
+func especial(n: int) -> bool:
+	match n:
+		0: preparar("gelo", 0.14, 0.44, _magia.bind("gelo", 8.0))
+		1: preparar("fogo", 0.14, 0.44, _magia.bind("fogo", 22.0))
+		2: preparar("repulsao", 0.14, 0.44, _repulsao)
+		3: preparar("tempestade", 0.18, 0.62, _magia.bind("tempestade", 38.0))
+	return true
+
+
+func _repulsao() -> void:
+	var origem := jogador.global_position
+	_onda(origem, 4.2)
+	Efeitos.explosao(jogador.get_parent(), origem + Vector3.UP * 0.8, Color("#b9f4ee"), 18, 2.4, false)
+	for alvo in alvos_perto(4.2, -1.0):
+		var plano := alvo.global_position - origem
+		plano.y = 0.0
+		alvo.dano_area(12.0 * jogador.multiplicador_dano(), CORES["cajado"])
+		if alvo._vivo():
+			alvo.repelir(plano.normalized() * 10.0)
+
+
+func _onda(onde: Vector3, raio: float) -> void:
+	Efeitos.onda(jogador.get_parent(), onde + Vector3.UP * 0.12, Vector3.UP, CORES["cajado"], raio, 0.32)
+
+func _magia(tipo: String, dano: float) -> void:
+	var origem := jogador.boneco.origem_magia()
+	var vetor := (jogador.ponto_mirado() - origem).limit_length(29.0)
+	if vetor.length() < 0.5:
+		return
+	if tipo == "fogo":
+		var bola := OrbeFogo.new()
+		bola.position = origem
+		bola.direcao = vetor.normalized()
+		bola.jogador = jogador
+		bola.dano = dano * jogador.multiplicador_dano()
+		jogador.get_parent().add_child(bola)
+		return
+	var raio := 0.75 if tipo == "raio" else 2.7 if tipo != "tempestade" else 5.0
+	var q := PhysicsRayQueryParameters3D.create(origem, origem + vetor + vetor.normalized() * 0.38, Acerto.CAMADA | Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO)
+	q.collide_with_areas = true
+	var batida := jogador.get_world_3d().direct_space_state.intersect_ray(q)
+	var alvo_direto: Lobo
+	var fim := origem + vetor
+	if not batida.is_empty():
+		fim = batida.position
+		if batida.collider is Acerto and batida.collider.dono is Lobo:
+			alvo_direto = batida.collider.dono
+	var feixe := MeshInstance3D.new()
+	feixe.mesh = MundoBase.cilindro_mesh(0.025, 0.045, origem.distance_to(fim), 6)
+	feixe.material_override = MundoBase.cor(CORES["cajado"], true)
+	feixe.position = (origem + fim) * 0.5
+	feixe.quaternion = Quaternion(Vector3.UP, (fim - origem).normalized())
+	jogador.get_parent().add_child(feixe)
+	var t := feixe.create_tween()
+	t.tween_property(feixe, "transparency", 1.0, 0.19)
+	t.tween_callback(feixe.queue_free)
+	if tipo == "gelo":
+		_cristais(fim, raio)
+	elif tipo == "tempestade":
+		for n in 5:
+			var angulo := TAU * n / 5.0
+			var pos := fim + Vector3(cos(angulo) * raio * 0.67, 0, sin(angulo) * raio * 0.67)
+			Efeitos.onda(jogador.get_parent(), Vector3(pos.x, 0.1, pos.z), Vector3.UP, Color("#9cafff"), 1.7, 0.52)
+	_onda(Vector3(fim.x, 0.12, fim.z), raio)
+	Efeitos.onda(jogador.get_parent(), fim, -vetor.normalized(), CORES["cajado"], raio * 0.8, 0.3)
+	var alvos := Alvos.perto(jogador.get_parent(), fim, raio) if tipo != "raio" else []
+	if alvo_direto and not alvos.has(alvo_direto):
+		alvos.append(alvo_direto)
+	for alvo: Lobo in alvos:
+		alvo.dano_area(dano * jogador.multiplicador_dano(), CORES["cajado"])
+		if tipo == "gelo":
+			alvo.imobilizar(2.4, true, false)
+		jogador.foco = minf(1.0, jogador.foco + 0.06)
+
+
+
+func _cristais(centro: Vector3, raio: float) -> void:
+	var mat := MundoBase.cor(Color("#93e7ff"), true)
+	var mundo := jogador.get_parent()
+	for i in 9:
+		var angulo := i * TAU / 9.0
+		var cristal := MeshInstance3D.new()
+		var altura := 0.34 + (i % 3) * 0.19
+		cristal.mesh = MundoBase.cilindro_mesh(0.0, 0.16, altura, 5)
+		cristal.material_override = mat
+		cristal.position = Vector3(centro.x, altura * 0.5, centro.z) + Vector3(cos(angulo), 0, sin(angulo)) * (raio * 0.43)
+		cristal.rotation.z = sin(angulo) * 0.42
+		cristal.rotation.x = cos(angulo) * 0.42
+		mundo.add_child(cristal)
+		var t := cristal.create_tween()
+		cristal.scale = Vector3.ONE * 0.2
+		t.tween_property(cristal, "scale", Vector3.ONE, 0.16)
+		t.tween_interval(0.76)
+		t.tween_property(cristal, "transparency", 1.0, 0.33)
+		t.tween_callback(cristal.queue_free)

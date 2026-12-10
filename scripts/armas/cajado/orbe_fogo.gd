@@ -45,7 +45,7 @@ func _explodir(onde: Vector3) -> void:
 	var mundo := get_parent()
 	Efeitos.explosao(mundo, onde, COR, 24, 3.6, false)
 	Efeitos.onda(mundo, onde, Vector3.UP, COR, 2.7, 0.45)
-	for alvo: Lobo in AreaAtiva.lobos_perto(mundo, onde, 2.7):
+	for alvo: Lobo in Alvos.perto(mundo, onde, 2.7):
 		alvo.dano_area(dano, COR)
 		if is_instance_valid(jogador) and jogador.arma == "cajado":
 			jogador.foco = minf(1.0, jogador.foco + 0.06)

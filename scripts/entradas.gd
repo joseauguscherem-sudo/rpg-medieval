@@ -8,6 +8,7 @@ static func configurar() -> void:
 	_tecla("direita", [KEY_D, KEY_RIGHT])
 	_tecla("pular", [KEY_SPACE])
 	_tecla("dash", [KEY_SHIFT])        # mobilidade da arma
+	_tecla("esquivar", [KEY_ALT])
 	_tecla("hab_q", [KEY_Q])
 	_tecla("hab_e", [KEY_E])
 	_tecla("hab_r", [KEY_R])

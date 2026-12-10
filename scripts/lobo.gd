@@ -102,6 +102,7 @@ var _veneno := 0.0
 var _veneno_dano := 0.0
 var _veneno_t := 0.0
 var _t_raiz := 0.0
+var _mostrar_raizes := true
 
 var _escala := 1.0
 var _cor := Color(1, 1, 1)
@@ -330,6 +331,10 @@ func _companheiros() -> Array:
 # ---------------------------------------------------------------- dano e morte
 
 func receber_flecha(quanto: float, ponto: Vector3) -> void:
+	receber_impacto(quanto, ponto)
+
+
+func receber_impacto(quanto: float, ponto: Vector3) -> void:
 	if not _vivo():
 		return
 	vida -= quanto
@@ -344,14 +349,26 @@ func receber_flecha(quanto: float, ponto: Vector3) -> void:
 
 
 func enredar(segundos: float, lentidao: bool, veneno_por_vez: float) -> void:
+	imobilizar(segundos, lentidao, true)
+	if veneno_por_vez > 0.0:
+		envenenar(segundos + 3.0, veneno_por_vez)
+
+
+func envenenar(segundos: float, dano_por_vez: float) -> void:
 	if not _vivo():
 		return
-	preso = segundos
+	_veneno_dano = maxf(_veneno_dano if _veneno > 0.0 else 0.0, dano_por_vez)
+	_veneno = maxf(_veneno, segundos)
+	alertar(false)
+
+
+func imobilizar(segundos: float, lentidao: bool, raizes: bool) -> void:
+	if not _vivo():
+		return
+	preso = maxf(preso, segundos)
 	_t_raiz = 0.0
+	_mostrar_raizes = raizes
 	_lento_depois = 4.0 if lentidao else 0.0
-	if veneno_por_vez > 0.0:
-		_veneno = segundos + 3.0
-		_veneno_dano = veneno_por_vez
 	alertar(false)
 	if estado in [Estado.CARREGANDO, Estado.GARRA, Estado.BOTE, Estado.ARMANDO]:
 		_esconder_aviso()
@@ -374,7 +391,7 @@ func _processar_estados(delta: float) -> void:
 	if preso > 0.0:
 		preso -= delta
 		_t_raiz -= delta
-		if _t_raiz <= 0.0:
+		if _mostrar_raizes and _t_raiz <= 0.0:
 			_t_raiz = 0.9
 			Efeitos.raizes(get_parent(), global_position, 7, 0.9)
 		if preso <= 0.0:

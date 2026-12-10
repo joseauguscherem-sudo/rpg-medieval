@@ -38,7 +38,7 @@ func _toque(acao: String) -> void:
 
 ## Coloca o personagem em "p" olhando na direção "para".
 func _por(p: Vector3, para := Vector3(0, 0, -1), pitch := -0.2) -> void:
-	for a in ["frente", "tras", "esquerda", "direita", "dash", "correr", "agachar", "pular", "atacar", "hab_e", "mirar"]:
+	for a in ["frente", "tras", "esquerda", "direita", "dash", "correr", "agachar", "esquivar", "pular", "hab_q", "hab_f", "hab_r", "atacar", "hab_e", "mirar"]:
 		Input.action_release(a)
 	j.global_position = p
 	j.velocity = Vector3.ZERO
@@ -626,16 +626,66 @@ func _testa_mobilidade_nova() -> void:
 
 	j.equipar("adaga")
 	j.recarga_dash = 0.0
+	await _por(Vector3(0, 0.05, 11), Vector3.FORWARD, -0.34)
 	var inicio := j.global_position
 	await _toque("dash")
-	_checa("Shift da adaga marca o chão sem dash", j._tempo_sombra > 0.0 and not j.dando_dash)
-	j.global_position += Vector3(0, 0, 3.0)
+	await _espera(0.12)
+	_checa("Shift da adaga abre o seletor sem mover o jogador", j.mira_sombra != null and j.global_position.distance_to(inicio) < 0.09)
+	var destino: Variant = j.mira_sombra.destino
+	_checa("mira de sombra mostra uma posição segura dentro de 30 m", destino != null and inicio.distance_to(destino) <= 30.0)
+	await _toque("atacar")
+	_checa("clique confirma teleporte e entra em recarga", j.mira_sombra == null and j.recarga_dash > 0.0
+		and destino != null and j.global_position.distance_to(destino) < 0.35)
+
+	await _por(Vector3(-5, 0.05, -65), Vector3.FORWARD, -0.1)
+	var alvo := _lobo(Vector3(-5, 0.05, -70.0), 5, 0, 0.0)
+	await _espera(0.1)
+	await _toque("mirar")
+	_checa("mira da adaga fixa o inimigo na direção da câmera", j.alvo_em_foco() == alvo,
+		"fixo=%s esperado=%s jogador=%s inimigo=%s yaw=%.2f frente=%s busca=%s" % [j.alvo_em_foco(), alvo, j.global_position, alvo.global_position, j._yaw, -j.camera.global_basis.z, j.buscar_alvo()])
+	var vida_antes := alvo.vida
+	await _toque("hab_q")
+	await _espera(0.18)
+	_checa("Q teleporta para perto do inimigo e corta", j.global_position.distance_to(alvo.global_position) < 2.7 and alvo.vida < vida_antes,
+		"dist=%.2f vida=%.2f anterior=%.2f" % [j.global_position.distance_to(alvo.global_position), alvo.vida, vida_antes])
+	alvo.queue_free()
+	await _espera(0.1)
+
+	j.equipar("cajado")
+	j.recarga_dash = 0.0
+	await _por(Vector3(0, 0.05, 12))
 	await _toque("dash")
-	_checa("Shift seguinte volta à marca e entra em recarga", j._tempo_sombra == 0.0 and j.recarga_dash > 0 and j.global_position.distance_to(inicio) < 0.2)
+	_checa("Shift do cajado inicia voo com até 90 segundos", j.nuvem != null and j.nuvem.tempo > 89.0)
+	Input.action_press("pular")
+	await _espera(1.0)
+	Input.action_release("pular")
+	var altura := j.global_position.y
+	_checa("Espaço sobe durante o voo", altura > 2.5)
+	Input.action_press("agachar")
+	await _espera(0.45)
+	Input.action_release("agachar")
+	_checa("C desce durante o voo sem agachar", j.global_position.y < altura - 0.6 and not j.agachado)
+	await _toque("dash")
+	_checa("Shift encerra a nuvem", j.nuvem == null and j.recarga_dash > 0)
+	await _por(Vector3(0, 0.05, 12))
+	await _toque("esquivar")
+	_checa("Alt é a esquiva comum", j.dando_dash and j._esquiva_comum)
+	await _espera(0.36)
+
+	j.equipar("espada")
+	await _por(Vector3(-5, 0.05, -65))
+	alvo = _lobo(Vector3(-5, 0.05, -67.0), 5, 0, 0.0)
+	await _espera(0.06)
+	vida_antes = alvo.vida
+	await _toque("hab_q")
+	await _espera(0.29)
+	_checa("giro da espada move o corpo inteiro", absf(j.boneco._giro.rotation.y) > 0.55)
+	_checa("giro da espada causa dano sem prender", alvo.vida < vida_antes and alvo.preso <= 0.0)
+	alvo.queue_free()
 
 	j.equipar("arco")
 	j.recarga_dash = 0.0
-	await _espera(0.1)
+	await _espera(0.20)
 	await _toque("pular")
 	await _espera(0.23)
 	var subida := j.velocity.y

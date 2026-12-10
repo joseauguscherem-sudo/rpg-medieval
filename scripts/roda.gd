@@ -29,9 +29,10 @@ func _draw() -> void:
 		for n in tempos.size():
 			_casa_arma(c + posicoes[n], RAIO, ["Q", "E", "F"][n], n,
 				jogador.combate_arma.recargas[n], tempos[n])
-		_casa_arma(c + Vector2(0, DIST), RAIO, "Shift", 4, jogador.recarga_dash, 7.0 if jogador.arma == "adaga" else jogador.classe.dash_recarga)
-		if jogador.arma == "adaga" and jogador._tempo_sombra > 0.0:
-			_texto(c + Vector2(0, DIST - 18), "%.1fs" % jogador._tempo_sombra, 14, Color("#d695fa"))
+		var recarga_mob := 27.0 if jogador.arma == "cajado" else (7.0 if jogador.arma == "adaga" else jogador.classe.dash_recarga)
+		_casa_arma(c + Vector2(0, DIST), RAIO, "Shift", 4, jogador.recarga_dash, recarga_mob)
+		if jogador.nuvem != null:
+			_texto(c + Vector2(0, DIST - 14), "%ds" % ceili(jogador.nuvem.tempo), 14, Color("#a4daf5"))
 		_casa_arma(c, RAIO_ULT, "R", 3, 0.0, 1.0)
 		var tinta: Color = CombateArmas.CORES[jogador.arma]
 		draw_arc(c, RAIO_ULT + 4.0, -PI / 2.0, -PI / 2.0 + maxf(0.01, TAU * jogador.foco), 42, tinta, 4.0, true)

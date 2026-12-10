@@ -21,7 +21,7 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 
 ## Onde está cada coisa
 - `scripts/jogador.gd` movimento, câmera, arco, E, vida, XP. `scripts/lobo.gd` inimigos e habilidades.
-- `scripts/arco_na_mao.gd` mãos e arco da mira. `scripts/flecha.gd`. `scripts/efeitos.gd`, `scripts/som.gd`.
+- `scripts/armas/arco/arco_na_mao.gd` mãos e arco da mira. `scripts/armas/arco/flecha.gd`. `scripts/efeitos.gd`, `scripts/som.gd`.
 - `scripts/cidade.gd`, `scripts/floresta.gd` (mundo). `scripts/hud.gd`, `mapa.gd`, `bussola.gd`.
 - `scripts/main.gd` monta o mundo; `scripts/ninhos.gd` onde os lobos nascem e renascem.
 - Pra ver golpes na captura: `--lobo=nivel,metros`; disparo múltiplo: `--multi`.
@@ -46,7 +46,7 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - Referências: Blox Fruits (sem frutos) e sorte de RPG de mesa.
 
 ## Números atuais
-- Controles em `codex/testes`: WASD move, C agacha, Ctrl corre, Shift aciona a mobilidade da arma, Espaço pula, Tab abre a ficha e M o mapa.
+- Controles em `codex/testes`: WASD move, C agacha, Ctrl corre, Alt esquiva, Shift aciona a mobilidade da arma, Espaço pula, Tab abre a ficha e M o mapa.
 - Segurar E perto do armeiro abre diálogo no mundo. Em combate, Q/E/F/R são habilidades da arma usada.
 - Subir de nível dá 2 pontos; progresso salvo (`progresso.gd`) (não há mais vida/dano automáticos por nível).
 - **Ler primeiro: `docs/plano-do-jogo.md` (ideias e ordem) e `docs/pedidos-pendentes.md`.**
@@ -63,7 +63,7 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - O José achou o 2D com cara de foto e travado, e **reprovou personagem cabeçudo/de brinquedo** (KayKit).
   Quer adulto, bonito, com animação solta.
 - Boneco: `assets/3d/heroi/` (Quaternius: corpo, roupa de camponês e animações, CC0). Montagem em
-  `scripts/boneco3d.gd`; a puxada do arco é feita nos ossos em `scripts/pose_arco.gd`. Texturas em 1K.
+  `scripts/boneco3d.gd`; a puxada do arco é feita nos ossos em `scripts/armas/arco/pose_arco.gd`. Texturas em 1K.
 - Lobo: `assets/3d/lobo/` (Quaternius, CC0), `scripts/lobo3d.gd`.
 - Roda de habilidades no canto: `scripts/roda.gd` (Q, E, F vazio, Shift em volta; R = ult no meio).
 - `assets/2d/` é o visual antigo, sem uso.

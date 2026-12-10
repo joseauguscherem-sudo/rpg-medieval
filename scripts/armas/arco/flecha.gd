@@ -17,7 +17,6 @@ var arqueiro: Node
 ## 0..1 — quanto a flecha foi carregada (0 = flecha comum).
 var carga := 0.0
 var super_flecha := false
-var lamina := false
 ## Faixa de luz fina, pras flechas do leque aparecerem no ar.
 var risco_de_luz := false
 ## Maior que zero: é a flecha que prende (o número é o nível de quem atirou).
@@ -35,13 +34,6 @@ var _rastro: CPUParticles3D
 
 func _ready() -> void:
 	_ignorar = [dono]
-	if lamina:
-		var desenho := ArmasIniciais.modelo("adaga")
-		desenho.rotation.x = -PI / 2
-		desenho.scale = Vector3.ONE * 0.72
-		add_child(desenho)
-		_apontar()
-		return
 	_peca(Vector3(0.035, 0.035, 0.8), Vector3.ZERO, Color(0.45, 0.3, 0.16))
 	_peca(Vector3(0.07, 0.07, 0.12), Vector3(0, 0, -0.44), Color(0.75, 0.77, 0.8))
 	var pena := Color(0.55, 0.72, 0.3)
