@@ -7,6 +7,10 @@ var arma := ""
 var guarda := 0.0
 var golpeando := false
 var ativa := true
+## "correndo", "parada" ou "" (a animação já segura a lâmina direito)
+var postura := ""
+var _peso_lamina := 0.0
+var _rumo_lamina := Vector3(-0.15, -0.8, 0.55)
 ## Eixo da arma (lâmina ou haste) no espaço do osso da mão.
 var eixo_na_mao := Vector3.UP
 var _peso_guarda := 0.0
@@ -19,6 +23,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	var sk := get_skeleton()
 	_peso_guarda = move_toward(_peso_guarda, 1.0 if arma == "espada" and guarda > 0.0 else 0.0, delta * 11.0)
 	_peso_cajado = move_toward(_peso_cajado, 1.0 if arma == "cajado" and not golpeando else 0.0, delta * 8.0)
+	# fora dos golpes a lâmina fica baixa, pra não cortar o rosto nem atravessar o corpo
+	var segura := arma in ["espada", "adaga"] and not golpeando and guarda <= 0.0 and postura != ""
+	_peso_lamina = move_toward(_peso_lamina, 1.0 if segura else 0.0, delta * 9.0)
+	if segura:
+		var rumo := Vector3(-0.22, -0.62, -0.75) if postura == "correndo" else Vector3(-0.12, -0.82, 0.55)
+		_rumo_lamina = _rumo_lamina.lerp(rumo, minf(1.0, delta * 10.0))
+	if _peso_lamina > 0.0:
+		_alinhar(sk, _rumo_lamina.normalized(), _peso_lamina)
 	if _peso_cajado > 0.0:
 		var p := smoothstep(0.0, 1.0, _peso_cajado)
 		_apontar(sk, "upperarm_r", "lowerarm_r", Vector3(-0.52, -0.85, 0.06), p)

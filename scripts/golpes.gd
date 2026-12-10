@@ -100,3 +100,68 @@ static func biblioteca(tocador: AnimationPlayer) -> AnimationLibrary:
 						nova.scale_track_insert_key(n, t, origem.scale_track_interpolate(faixa, fonte))
 		_biblioteca.add_animation(nome, nova)
 	return _biblioteca
+
+
+## Corrida e trote com os braços mais contidos: o clipe original levanta o ombro esquerdo
+## acima da cabeça quando visto de costas. Cada osso é puxado um tanto para a postura parada.
+const CONTER := {"clavicle_l": 0.9, "clavicle_r": 0.8, "upperarm_l": 0.45, "upperarm_r": 0.35,
+	"lowerarm_l": 0.15, "lowerarm_r": 0.15}
+
+## Estes são puxados para a própria média (mantém a inclinação da corrida, tira o balanço de lado).
+const CONTER_MEDIA := {"pelvis": 0.45, "spine_01": 0.6, "spine_02": 0.6, "spine_03": 0.65}
+const CONTER_QUIQUE := 0.35
+
+static var _corridas: AnimationLibrary
+
+
+static func _media(anim: Animation, faixa: int) -> Quaternion:
+	var base: Quaternion = anim.track_get_key_value(faixa, 0)
+	var soma := Vector4.ZERO
+	for k in anim.track_get_key_count(faixa):
+		var q: Quaternion = anim.track_get_key_value(faixa, k)
+		if q.dot(base) < 0.0:
+			q = -q
+		soma += Vector4(q.x, q.y, q.z, q.w)
+	soma = soma.normalized()
+	return Quaternion(soma.x, soma.y, soma.z, soma.w)
+
+
+static func corridas(tocador: AnimationPlayer) -> AnimationLibrary:
+	if _corridas:
+		return _corridas
+	_corridas = AnimationLibrary.new()
+	var parado := tocador.get_animation("Idle")
+	for nome in ["Jog_Fwd", "Sprint"]:
+		var nova: Animation = tocador.get_animation(nome).duplicate(true)
+		for faixa in nova.get_track_count():
+			var osso := String(nova.track_get_path(faixa).get_concatenated_subnames())
+			if nova.track_get_type(faixa) == Animation.TYPE_POSITION_3D and osso == "pelvis":
+				var meio := Vector3.ZERO
+				for k in nova.track_get_key_count(faixa):
+					meio += nova.track_get_key_value(faixa, k) as Vector3
+				meio /= nova.track_get_key_count(faixa)
+				for k in nova.track_get_key_count(faixa):
+					var onde: Vector3 = nova.track_get_key_value(faixa, k)
+					nova.track_set_key_value(faixa, k, onde.lerp(meio, CONTER_QUIQUE))
+				continue
+			if nova.track_get_type(faixa) != Animation.TYPE_ROTATION_3D:
+				continue
+			if CONTER_MEDIA.has(osso):
+				var media := _media(nova, faixa)
+				for k in nova.track_get_key_count(faixa):
+					var q: Quaternion = nova.track_get_key_value(faixa, k)
+					nova.track_set_key_value(faixa, k, q.slerp(media, CONTER_MEDIA[osso]))
+				continue
+			if not CONTER.has(osso):
+				continue
+			var referencia := parado.find_track(nova.track_get_path(faixa), Animation.TYPE_ROTATION_3D)
+			if referencia < 0:
+				continue
+			var alvo := parado.rotation_track_interpolate(referencia, 0.0)
+			for k in nova.track_get_key_count(faixa):
+				var atual: Quaternion = nova.track_get_key_value(faixa, k)
+				nova.track_set_key_value(faixa, k, atual.slerp(alvo, CONTER[osso]))
+		nova.loop_mode = Animation.LOOP_LINEAR
+		_corridas.add_animation(nome, nova)
+	return _corridas
+

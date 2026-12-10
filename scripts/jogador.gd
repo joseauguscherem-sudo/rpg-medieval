@@ -662,6 +662,9 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	vulneravel = maxf(0.0, vulneravel - delta)
 	if arma != "arco" and not dando_dash and not selecionando_sombra:
 		combate_arma.atualizar(i, delta)
+	# agachado, o Shift, o Alt e o pulo levantam primeiro
+	if agachado and (i["dash"] or i["esquivar"] or i["pular"]) and is_on_floor():
+		_tentar_agachar(false)
 	if enraizado <= 0.0 and not dando_dash and not agachado:
 		if i["esquivar"] and is_on_floor() and _recarga_esquiva <= 0.0 and vigor >= 13.0:
 			_iniciar_dash(dir, true)
@@ -1254,7 +1257,7 @@ func _atualizar_desenho(delta: float) -> void:
 	var local := visual.global_basis.inverse() * velocity
 	var puxada := carga * 2.0 if carregando else curva_de_puxada(_t_tiro) if _t_tiro >= 0.0 else 1.0
 	boneco.em_combate = _combate > 0.0
-	boneco.agachar(agachado and not morto, andando)
+	boneco.agachar(agachado and not morto)
 	boneco.atualizar(delta, nome, Vector2(local.x, -local.z), com_arco, _soltando > 0.0, puxada)
 	animacao_atual = "atirar" if com_arco else nome
 	boneco.piscar(_sem_dano < 0.18 and not morto)

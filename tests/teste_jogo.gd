@@ -92,6 +92,7 @@ func _rodar() -> void:
 	await _testa_habilidades_todas()
 	await _testa_evolucao_e_itens()
 	await _testa_chefe()
+	await _testa_agachado()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -912,4 +913,37 @@ func _testa_chefe() -> void:
 		n.queue_free()
 	j.durabilidade_de_teste = false
 	await _espera(0.5)
+
+
+## Agachado dá pra usar tudo, e os pés continuam no chão (antes o corpo afundava).
+func _testa_agachado() -> void:
+	for arma in ["espada", "adaga", "cajado"]:
+		j.equipar(arma)
+		await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.15)
+		await _toque("agachar")
+		await _espera(0.4)
+		var l := _alvo_parado(1.7 if arma != "cajado" else 3.5)
+		if arma == "cajado":
+			await _mirar_no(l.global_position + Vector3.UP * 0.5)
+		var antes := l.vida
+		var sk := j.boneco._esqueleto
+		var mais_baixo := 9.0
+		await _toque("hab_e")
+		for quadro in 70:
+			await _espera(0.0167)
+			for osso in ["foot_l", "foot_r", "ball_l", "ball_r"]:
+				var y: float = (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(osso)).origin).y
+				mais_baixo = minf(mais_baixo, y - j.global_position.y)
+		_checa("%s agachado: a habilidade funciona" % arma, l.vida < antes and j.agachado)
+		_checa("%s agachado: os pés não atravessam o chão" % arma, mais_baixo > -0.08, "%.2f m" % mais_baixo)
+		l.queue_free()
+		await _toque("agachar")
+		await _espera(0.6)
+	await _toque("agachar")
+	await _espera(0.3)
+	j.recarga_dash = 0.0
+	j.equipar("espada")
+	await _toque("dash")
+	_checa("Shift agachado levanta e usa a investida", not j.agachado and j.dando_dash)
+	await _espera(0.6)
 

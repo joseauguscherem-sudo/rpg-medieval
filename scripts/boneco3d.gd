@@ -11,8 +11,10 @@ const DURACAO_ROLAR := 0.62
 const ESTADOS := {
 	"parado": ["Idle", 1.0],
 	"prontidao": ["Sword_Idle", 1.0],
-	"andar": ["Jog_Fwd", 0.95],
-	"correr": ["Sprint", 1.05],
+	"andar": ["passo/Jog_Fwd", 0.95],
+	"correr": ["passo/Sprint", 1.05],
+	"agachado": ["Crouch_Idle", 1.0],
+	"agachado_andando": ["Crouch_Fwd", 1.15],
 	"atras": ["Walk", -1.5],
 	"lado": ["Walk", 1.6],
 	"pular": ["Jump_Start", 1.7],
@@ -34,7 +36,7 @@ var _arco_costas: Node3D
 var _aljava: Node3D
 var _arma_equipada := "arco"
 var _pose_armas: PoseArmas
-var _pose_agachar: PoseAgachar
+var _agachado := false
 var _salto_curto := 0.0
 var _golpe_corpo: Tween
 var _arma_visual: Node3D
@@ -144,9 +146,8 @@ func _atualizar_golpe(delta: float) -> void:
 		_arvore.set("parameters/tempo/scale", 1.0)
 
 
-func agachar(sim: bool, andando: bool) -> void:
-	_pose_agachar.agachado = sim
-	_pose_agachar.andando = andando
+func agachar(sim: bool) -> void:
+	_agachado = sim
 
 
 func saltar_de_novo() -> void:
@@ -188,8 +189,6 @@ func _ready() -> void:
 	_montar_arco()
 	_montar_aljava()
 	_montar_arvore()
-	_pose_agachar = PoseAgachar.new()
-	_esqueleto.add_child(_pose_agachar)
 	_rastro = Rastro.new()
 	add_child(_rastro)
 	_vermelho = Efeitos.material_luz(Color(1.0, 0.4, 0.3), 0.22)
@@ -247,8 +246,9 @@ func _montar_arvore() -> void:
 	arvore.connect_node("mistura", 0, "pernas")
 	arvore.connect_node("mistura", 1, "cima")
 
-	# golpes: entram por cima de tudo (ou só do tronco, se estiver andando)
+	# golpes: entram por cima de tudo (ou só do tronco, se estiver andando ou agachado)
 	tocador.add_animation_library("golpe", Golpes.biblioteca(tocador))
+	tocador.add_animation_library("passo", Golpes.corridas(tocador))
 	var qual := AnimationNodeTransition.new()
 	qual.xfade_time = 0.0
 	qual.allow_transition_to_self = true
@@ -425,7 +425,10 @@ func atualizar(delta: float, nome: String, local: Vector2, mirando_arco: bool, s
 		nome = "pousar"
 	elif nome == "parado" and em_combate and _arma_equipada in ["espada", "adaga"]:
 		nome = "prontidao"            # postura de luta enquanto tem inimigo atrás de você
-	andando_no_golpe = local.length() > 0.8
+	if _agachado and nome in ["parado", "andar", "correr", "atras", "lado", "pousar", "prontidao"]:
+		nome = "agachado_andando" if local.length() > 0.5 else "agachado"
+	# andando ou agachado, o golpe só usa o tronco: as pernas continuam no chão
+	andando_no_golpe = local.length() > 0.8 or _agachado
 	if nome == "morto" and golpe != "":
 		cancelar_golpe()
 
@@ -446,6 +449,7 @@ func atualizar(delta: float, nome: String, local: Vector2, mirando_arco: bool, s
 	if _pose_armas:
 		_pose_armas.ativa = livre
 		_pose_armas.golpeando = golpe != ""
+		_pose_armas.postura = "correndo" if nome in ["andar", "correr", "atras", "lado"] else ("parada" if nome in ["parado", "pousar"] else "")
 	var alvo := 1.0 if mirando_arco and livre else 0.0
 	_mistura = move_toward(_mistura, alvo, delta * 9.0) if livre else 0.0
 	_solto = soltou
