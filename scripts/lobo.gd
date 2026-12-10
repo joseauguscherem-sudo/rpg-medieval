@@ -27,12 +27,6 @@ const ATACANTES_POR_VEZ := 2
 const LIMITE_SUL := -57.0
 const DIST_DORMIR_IA := 80.0
 const TEMPO_CARCACA := 12.0
-const DIRECOES := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
-const PASTA := "res://assets/2d/lobo/"
-const METROS_POR_PIXEL := 0.022
-## Pixels do centro do desenho até as patas.
-const PATAS_ABAIXO_DO_CENTRO := 21.0
-const ANIMACOES := ["correr", "andar", "parado"]
 
 var jogador: Jogador
 var nivel := 3
@@ -55,7 +49,7 @@ var furia := 0.0
 
 var _escala := 1.0
 var _cor := Color(1, 1, 1)
-var _sprite: Sprite3D
+var _modelo: Lobo3D
 var _sombra: MeshInstance3D
 var _col: CollisionShape3D
 var _acerto: Acerto
@@ -71,12 +65,10 @@ var _energia: CPUParticles3D
 var _rastros: Array[MeshInstance3D] = []
 var _alvo_anel: MeshInstance3D
 var _alvo_anel_dentro: MeshInstance3D
-var _t_fantasma := 0.0
+var _t_poeira := 0.0
 ## Onde ele pode renascer (vazio = renasce em casa). Preenchido por Ninhos.
 var area := Rect2()
 var floresta: Floresta
-var _texturas := {}
-var _animacoes := {}
 var _destino := Vector3.ZERO
 var _espera := 0.0
 var _t := 0.0
@@ -88,7 +80,6 @@ var _t_morto := 0.0
 var _distancia := 0.0
 var _rumo := 0.0
 var _rumo_visto := 0.0
-var _setor := 4
 var _sentido := 1.0
 var _angulo_cerco := 0.0
 # habilidades
@@ -155,29 +146,10 @@ func _ready() -> void:
 	_acerto.add_child(_acerto_col)
 	_carcaca.add_child(_acerto)
 
-	for d in DIRECOES:
-		_texturas[d] = load(PASTA + d + ".png")
-	for nome in ANIMACOES:
-		_animacoes[nome] = {}
-		for d in DIRECOES:
-			var quadros: Array[Texture2D] = []
-			while ResourceLoader.exists("%s%s/%s/frame_%03d.png" % [PASTA, nome, d, quadros.size()]):
-				quadros.append(load("%s%s/%s/frame_%03d.png" % [PASTA, nome, d, quadros.size()]))
-			if not quadros.is_empty():
-				_animacoes[nome][d] = quadros
-
-	# preso pelas patas e sempre de frente pra câmera, com sombra redonda embaixo
-	_sprite = Sprite3D.new()
-	_sprite.texture = _texturas["south"]
-	_sprite.pixel_size = METROS_POR_PIXEL * _escala
-	_sprite.offset = Vector2(0, PATAS_ABAIXO_DO_CENTRO)
-	_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_sprite.visibility_range_end = 90.0
-	_sprite.modulate = _cor
-	add_child(_sprite)
+	_modelo = Lobo3D.new()
+	_modelo.tamanho = _escala
+	_modelo.cor = _cor
+	_carcaca.add_child(_modelo)
 	_sombra = Sombra.nova(0.75 * _escala)
 	_sombra.top_level = true
 	_sombra.visibility_range_end = 70.0
@@ -360,15 +332,11 @@ func _morrer() -> void:
 	var ganho := jogador.ganhar_xp(xp_do_nivel(nivel, alfa), nivel)
 	Efeitos.numero(get_parent(), global_position + Vector3(0, 1.6, 0), "+%d XP" % ganho, Color(0.5, 0.85, 1.0))
 	Som.no_mundo(get_parent(), "lobo_morre", global_position + Vector3.UP, 2.0)
-	var camera := get_viewport().get_camera_3d()
-	_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	_sprite.modulate = _cor.darkened(0.25)
-	if camera:
-		var d := camera.global_position - global_position
-		_sprite.rotation.y = atan2(d.x, d.z)
+	_modelo.brilhar(Color(0, 0, 0, 0))
+	_modelo.ligar(true)
+	_modelo.tocar("Death", 1.2)
 	var t := create_tween().set_parallel()
-	t.tween_property(_sprite, "rotation:z", PI / 2.0 * _sentido, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	t.tween_property(_sprite, "position:y", 0.3 * _escala, 0.45).set_ease(Tween.EASE_IN)
+	t.tween_interval(0.45)
 	for f in _flechas:
 		if is_instance_valid(f):
 			t.tween_property(f, "position:y", f.position.y * 0.35, 0.45)
@@ -379,11 +347,11 @@ func _renascer(onde: Vector3) -> void:
 	vida = vida_max
 	_col.disabled = false
 	_acerto_col.disabled = false
-	_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_sprite.rotation = Vector3.ZERO
-	_sprite.position = Vector3.ZERO
-	_sprite.modulate = _cor
-	_sprite.visible = true
+	_modelo.sumir(1.0)
+	_modelo.visible = true
+	_modelo.position = Vector3.ZERO
+	_modelo.ligar(true)
+	_modelo.tocar("Idle")
 	_sombra.visible = true
 	_recarga_garra = 3.0
 	_recarga_salto = 5.0
@@ -403,12 +371,12 @@ func _processar_morte(delta: float) -> void:
 	_t_morto += delta
 	var sumindo := clampf((TEMPO_CARCACA - _t_morto) / 2.0, 0.0, 1.0)
 	if _t_morto > TEMPO_CARCACA - 2.0:
-		_sprite.modulate.a = sumindo
+		_modelo.sumir(sumindo)
 		for f in _flechas:
 			if is_instance_valid(f):
 				f.scale = Vector3.ONE * maxf(0.05, sumindo)
-	if _t_morto >= TEMPO_CARCACA and _sprite.visible:
-		_sprite.visible = false
+	if _t_morto >= TEMPO_CARCACA and _modelo.visible:
+		_modelo.visible = false
 		_sombra.visible = false
 		_limpar_flechas()
 	if _t_morto < renasce_em:
@@ -504,10 +472,10 @@ func _physics_process(delta: float) -> void:
 			_carregar_habilidade(plano)
 		Estado.GARRA:
 			desejada = _dir_bote * 17.0
-			_t_fantasma -= delta
-			if _t_fantasma <= 0.0:
-				_t_fantasma = 0.05
-				Efeitos.fantasma(get_parent(), _sprite, Color(1.0, 0.55, 0.2))
+			_t_poeira -= delta
+			if _t_poeira <= 0.0:
+				_t_poeira = 0.06
+				Efeitos.explosao(get_parent(), global_position + Vector3(0, 0.15, 0), Color(0.55, 0.45, 0.3), 5, 1.6, false)
 			if not _mordeu and distancia < 1.5 * _escala and absf(para.y) < 0.9:
 				_mordeu = true
 				Efeitos.golpe_de_garra(get_parent(), jogador.global_position + Vector3(0, 1.05, 0), _dir_bote)
@@ -724,91 +692,55 @@ static func cor_do_nivel(diferenca: int) -> Color:
 		return Color(0.45, 0.95, 0.35)      # verde
 	return Color(0.68, 0.68, 0.68)          # cinza: bem mais fraco que você
 
-func _quadros(nome: String, direcao: String) -> Array:
-	var tentativas := [direcao]
-	tentativas.append_array(Jogador.VIZINHAS[direcao])
-	for d in tentativas:
-		if _animacoes[nome].has(d):
-			return [_animacoes[nome][d], false]
-		var oposta: String = Jogador.ESPELHOS.get(d, "")
-		if _animacoes[nome].has(oposta):
-			return [_animacoes[nome][oposta], true]
-	return []
-
-
-func _atualizar_desenho(delta: float, rapidez: float, distancia: float) -> void:
-	var camera := get_viewport().get_camera_3d()
-	if camera:
-		var da_camera := global_position - camera.global_position
-		var angulo_visao := atan2(-da_camera.x, -da_camera.z)
-		var relativo := wrapf(_rumo_visto - angulo_visao, -PI, PI)
-		# só troca de desenho com folga, pra não piscar entre duas direções
-		if absf(wrapf(relativo + _setor * PI / 4.0, -PI, PI)) > deg_to_rad(29.0):
-			_setor = wrapi(roundi(-relativo / (PI / 4.0)), 0, 8)
-	var direcao: String = DIRECOES[_setor]
-
-	var nome := "parado"
-	if rapidez > 3.0:
-		nome = "correr"
-	elif rapidez > 0.25:
-		nome = "andar" if not _animacoes["andar"].is_empty() else "correr"
-	if estado == Estado.ARMANDO or estado == Estado.CARREGANDO:
-		nome = "parado"
-	_distancia += rapidez * delta if nome != "parado" else delta
-
-	var textura: Texture2D = _texturas[direcao]
-	var espelhado := false
-	var animado := false
-	var escolha := _quadros(nome, direcao)
-	if not escolha.is_empty() and estado != Estado.DORMINDO:
-		var quadros: Array = escolha[0]
-		espelhado = escolha[1]
-		animado = true
-		var passo := 0.34 if nome == "correr" else (0.2 if nome == "andar" else 0.16)
-		textura = quadros[int(_distancia / passo) % quadros.size()]
-	_sprite.texture = textura
-	_sprite.flip_h = espelhado
+func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void:
 	_sombra.global_position = Vector3(global_position.x, 0.06, global_position.z)
+	_modelo.ligar(distancia < 60.0)
 
-	var altura := 0.0           # acima do chão (o desenho já se apoia nas patas)
-	var cor := _cor
-	var escala := Vector3.ONE
+	var nome := "Idle"
+	var ritmo := 1.0
+	if rapidez > 3.0:
+		nome = "Gallop"
+		ritmo = clampf(rapidez / 6.0, 0.8, 1.6)
+	elif rapidez > 0.25:
+		nome = "Walk"
+		ritmo = clampf(rapidez / 1.5, 0.7, 2.0)
+
+	var altura := 0.0
+	var brilho := Color(0, 0, 0, 0)
 	var tremor := Vector3.ZERO
 	if estado == Estado.DORMINDO:
-		escala.y = 0.62 + sin(_distancia * 1.6) * 0.025
-		cor = _cor.darkened(0.2)
+		nome = "Idle_2_HeadLow"
+		ritmo = 0.4
 	elif estado == Estado.ARMANDO:
-		escala = Vector3(1.08, 0.8, 1.0)
-		cor = Color(1.0, 0.5, 0.4)
+		nome = "Idle_2_HeadLow"
+		brilho = Color(1.0, 0.3, 0.1, 0.3)
 	elif estado == Estado.CARREGANDO:
 		var f := clampf(_t / _duracao_carga, 0.0, 1.0)
-		if _habilidade == "uivo":
-			escala.y = 1.0 + 0.16 * f
-		else:
-			escala = Vector3(1.0 + 0.12 * f, 1.0 - 0.22 * f, 1.0)     # vai se encolhendo
+		nome = "Idle_2" if _habilidade == "uivo" else "Idle_2_HeadLow"
+		ritmo = 1.0
 		tremor = Vector3(randf_range(-0.03, 0.03), 0, randf_range(-0.03, 0.03)) * f
-		cor = _cor.lerp(Color(1.0, 0.45, 0.3), f * (0.6 + 0.4 * absf(sin(_t * 14.0))))
-	elif estado == Estado.GARRA:
-		escala = Vector3(1.18, 0.9, 1.0)
-		cor = Color(1.0, 0.7, 0.6)
-	elif estado == Estado.BOTE:
-		altura += sin(clampf(_t / DURACAO_BOTE, 0.0, 1.0) * PI) * 0.55
-		escala = Vector3(1.12, 0.94, 1.0)
+		brilho = Color(1.0, 0.35, 0.08, f * (0.3 + 0.25 * absf(sin(_t * 14.0))))
+	elif estado == Estado.GARRA or estado == Estado.BOTE:
+		nome = "Attack"
+		ritmo = 2.0
+		if estado == Estado.BOTE:
+			altura = sin(clampf(_t / DURACAO_BOTE, 0.0, 1.0) * PI) * 0.45
 	elif estado == Estado.SALTO:
-		altura += sin(clampf(_t / 0.55, 0.0, 1.0) * PI) * 2.2
+		nome = "Gallop_Jump"
+		ritmo = 1.4
+		altura = sin(clampf(_t / 0.55, 0.0, 1.0) * PI) * 2.0
 	elif estado == Estado.UIVANDO:
-		escala.y = 1.14
-	elif nome == "parado" and not animado:
-		escala.y = 1.0 + sin(_distancia * 2.4) * 0.028            # respira
-	elif nome != "parado":
-		altura += absf(sin(_distancia * 3.4)) * (0.07 if nome == "correr" else 0.025)
-	if furia > 0.0 and estado != Estado.CARREGANDO:
-		cor = cor.lerp(Color(1.0, 0.45, 0.35), 0.35 + 0.15 * sin(furia * 9.0))
+		nome = "Idle_2"
 	if _atordoado > 0.1:
-		cor = Color(1.0, 0.4, 0.4)
-	_sprite.position = Vector3(0, altura, 0) + tremor
-	_sprite.scale = escala
-	_sprite.modulate = cor
+		brilho = Color(1.0, 0.1, 0.1, 0.5)
+		if not estado in [Estado.GARRA, Estado.BOTE, Estado.SALTO, Estado.CARREGANDO]:
+			nome = "Idle_HitReact_Left"
+			ritmo = 1.5
+	elif furia > 0.0 and estado != Estado.CARREGANDO:
+		brilho = Color(1.0, 0.3, 0.2, 0.18 + 0.08 * sin(furia * 9.0))
+	_modelo.tocar(nome, ritmo)
+	_modelo.brilhar(brilho)
+	_modelo.position = Vector3(0, altura, 0) + tremor
 
 	var machucado := vida < vida_max and distancia <= jogador.classe.visao * 4.0
 	_mostrar_barra(machucado)

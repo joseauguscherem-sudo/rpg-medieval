@@ -1,7 +1,7 @@
 # RPG medieval co-op — instruções para qualquer assistente de código
 
-Jogo do José para jogar com amigos (até 4). **Godot 4.7.2** (GDScript), mundo 3D, personagens em
-pixel art 2D, câmera atrás do ombro. Pasta na Área de Trabalho (`C:\Users\José\Desktop\rpg`; o
+Jogo do José para jogar com amigos (até 4). **Godot 4.7.2** (GDScript), mundo e personagens 3D
+(modelos CC0), câmera atrás do ombro. Pasta na Área de Trabalho (`C:\Users\José\Desktop\rpg`; o
 caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 
 ## Como falar com o José
@@ -56,6 +56,16 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
   verde (até 2), amarelo-alaranjado (3+), laranja (10+), vermelho (15+), preto (100+), cinza (bem abaixo).
 - Jogador: vida +15% e dano +10% por nível.
 
-## Desenhos (PixelLab)
-Arqueiro `08120893-05ce-4b3d-bf23-df0f4c5a8bab`, lobo `763608aa-b12e-49a0-829d-c49b6b8968eb`.
-Detalhes em `.claude/skills/rpg-animacoes/SKILL.md`.
+## Modelos 3D (trocados em 2026-12-10)
+- O José achou o 2D com cara de foto e travado, e **reprovou personagem cabeçudo/de brinquedo** (KayKit).
+  Quer adulto, bonito, com animação solta.
+- Boneco: `assets/3d/heroi/` (Quaternius: corpo, roupa de camponês e animações, CC0). Montagem em
+  `scripts/boneco3d.gd`; a puxada do arco é feita nos ossos em `scripts/pose_arco.gd`. Texturas em 1K.
+- Lobo: `assets/3d/lobo/` (Quaternius, CC0), `scripts/lobo3d.gd`.
+- Roda de habilidades no canto: `scripts/roda.gd` (Q, E, F vazio, Shift em volta; R = ult no meio).
+- `assets/2d/` é o visual antigo, sem uso.
+
+## O que o José pediu e ainda falta
+- Menus de armas e habilidades, itens que deixam mais forte, os três níveis e salvar o progresso.
+- 4 habilidades + ult por arma, **cada arma com mistura diferente** (ataque, defesa, mobilidade).
+- Refazer o disparo múltiplo (ele achou ruim). Chuva de flechas na ult.

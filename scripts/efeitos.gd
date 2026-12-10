@@ -246,20 +246,6 @@ static func mordida(pai: Node, onde: Vector3, direcao: Vector3) -> void:
 		_corte(pai, Transform3D(giro, onde - giro.y * 0.3), lua, Color(1.0, 0.9, 0.85), 0.0)
 
 
-## Rastro: cópia do desenho que fica pra trás e some.
-static func fantasma(pai: Node, original: Sprite3D, cor: Color) -> void:
-	var f := original.duplicate() as Sprite3D
-	for filho in f.get_children():
-		filho.queue_free()
-	pai.add_child(f)
-	f.global_position = original.global_position
-	f.modulate = Color(cor.r, cor.g, cor.b, 0.55)
-	f.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
-	var t := f.create_tween()
-	t.tween_property(f, "modulate:a", 0.0, 0.28)
-	t.tween_callback(f.queue_free)
-
-
 ## Anel fino deitado no chão.
 static func anel(raio: float, espessura: float, cor: Color, alfa: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()

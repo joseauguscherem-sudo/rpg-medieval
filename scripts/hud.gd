@@ -16,12 +16,6 @@ var _mira: Panel
 var _barra_carga: ProgressBar
 var _cheio_carga: StyleBoxFlat
 var _txt_zoom: Label
-var _caixa_e: Panel
-var _sombra_q: ColorRect
-var _txt_q: Label
-var _sombra_e: ColorRect
-var _txt_e: Label
-var _txt_dash: Label
 var _aviso: Label
 var _tempo_aviso := 0.0
 var _ferida: ColorRect
@@ -77,11 +71,11 @@ func _ready() -> void:
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_ajuda = _rotulo(14)
-	_ajuda.text = "WASD andar   Shift dash (segure pra correr)   Espaço pular\nClique: atirar   Q: disparo múltiplo   E (segure): flecha carregada\nBotão direito: mirar (rodinha ajusta o zoom)   M: mapa\nH: esconde ajuda   Esc solta o mouse   F11 tela cheia   F3 desempenho"
+	_ajuda.text = "WASD andar   Shift rolar (segure pra correr)   Espaço pular\nClique: atirar   Q: disparo múltiplo   E (segure): flecha carregada\nBotão direito: mirar (rodinha ajusta o zoom)   M: mapa\nH: esconde ajuda   Esc solta o mouse   F11 tela cheia   F3 desempenho"
 	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -104, 460, 90))
 
 	_perf = _rotulo(13)
-	_ancorar(_perf, Control.PRESET_BOTTOM_RIGHT, Rect2(-230, -90, 214, 76))
+	_ancorar(_perf, Control.PRESET_TOP_RIGHT, Rect2(-230, 210, 214, 76))
 	_perf.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_perf.visible = false
 
@@ -134,16 +128,6 @@ func _process(delta: float) -> void:
 		_cheio_carga.bg_color = Color(1.0, 0.7, 0.2)
 	else:
 		_cheio_carga.bg_color = Color(0.85, 0.85, 0.85)
-
-	# habilidade E e dash
-	var recarga_q := jogador.recarga_multi
-	_sombra_q.size.y = 54.0 * recarga_q / Jogador.MULTI_RECARGA
-	_txt_q.text = "%.1f" % recarga_q if recarga_q > 0.0 else "Q x%d" % jogador.quantidade_multi()
-	var recarga := jogador.recarga_carregada
-	_sombra_e.size.y = 54.0 * recarga / Jogador.CARGA_RECARGA
-	_txt_e.text = "%.1f" % recarga if recarga > 0.0 else "E"
-	_caixa_e.modulate = Color(1, 1, 1) if recarga <= 0.0 else Color(0.7, 0.7, 0.7)
-	_txt_dash.text = "Shift  %s%s" % [c.dash_nome, "" if jogador.recarga_dash <= 0.0 else "  (%.1f)" % jogador.recarga_dash]
 
 	_tempo_aviso -= delta
 	_aviso.visible = _tempo_aviso > 0.0
@@ -201,60 +185,11 @@ func _montar_mira() -> void:
 
 
 func _montar_habilidades() -> void:
-	# quadradinho do Q, à esquerda do E
-	var caixa_q := Panel.new()
-	var sb_q := StyleBoxFlat.new()
-	sb_q.bg_color = Color(0.08, 0.14, 0.09, 0.85)
-	sb_q.set_border_width_all(2)
-	sb_q.border_color = Color(0.85, 0.75, 0.35)
-	sb_q.set_corner_radius_all(6)
-	caixa_q.add_theme_stylebox_override("panel", sb_q)
-	caixa_q.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ancorar(caixa_q, Control.PRESET_CENTER_BOTTOM, Rect2(-89, -98, 54, 54))
-	add_child(caixa_q)
-	_sombra_q = ColorRect.new()
-	_sombra_q.color = Color(0, 0, 0, 0.6)
-	_sombra_q.size = Vector2(54, 0)
-	_sombra_q.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caixa_q.add_child(_sombra_q)
-	_txt_q = Label.new()
-	_txt_q.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_txt_q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_txt_q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_txt_q.add_theme_font_size_override("font_size", 18)
-	_txt_q.add_theme_color_override("font_outline_color", Color.BLACK)
-	_txt_q.add_theme_constant_override("outline_size", 4)
-	caixa_q.add_child(_txt_q)
-
-	_caixa_e = Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.14, 0.09, 0.85)
-	sb.set_border_width_all(2)
-	sb.border_color = Color(0.45, 0.9, 0.4)
-	sb.set_corner_radius_all(6)
-	_caixa_e.add_theme_stylebox_override("panel", sb)
-	_caixa_e.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ancorar(_caixa_e, Control.PRESET_CENTER_BOTTOM, Rect2(-27, -98, 54, 54))
-	add_child(_caixa_e)
-
-	_sombra_e = ColorRect.new()
-	_sombra_e.color = Color(0, 0, 0, 0.6)
-	_sombra_e.size = Vector2(54, 0)
-	_sombra_e.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caixa_e.add_child(_sombra_e)
-
-	_txt_e = Label.new()
-	_txt_e.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_txt_e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_txt_e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_txt_e.add_theme_font_size_override("font_size", 22)
-	_txt_e.add_theme_color_override("font_outline_color", Color.BLACK)
-	_txt_e.add_theme_constant_override("outline_size", 4)
-	_caixa_e.add_child(_txt_e)
-
-	_txt_dash = _rotulo(13)
-	_ancorar(_txt_dash, Control.PRESET_CENTER_BOTTOM, Rect2(-150, -36, 300, 22))
-	_txt_dash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var roda := Roda.new()
+	roda.jogador = jogador
+	roda.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ancorar(roda, Control.PRESET_BOTTOM_RIGHT, Rect2(-238, -244, 214, 214))
+	add_child(roda)
 
 
 ## Prende o controle num canto/centro com uma posição e tamanho.

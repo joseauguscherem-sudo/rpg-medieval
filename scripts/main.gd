@@ -9,6 +9,7 @@ extends Node3D
 ##   --medir                 imprime o desempenho antes de fechar
 ##   --quadros=n             quantos quadros esperar antes da foto
 ##   --mapa                  abre o mapa grande
+##   --dash                  dá um dash logo antes da foto
 ##   --multi                 solta o disparo múltiplo
 ##   --lobo=nivel,metros     põe um lobo na frente, já atacando (pra ver os golpes)
 
@@ -86,6 +87,8 @@ func _process(_delta: float) -> void:
 	if not _args.has("captura"):
 		return
 	_frames += 1
+	if _args.has("dash") and _frames == int(_args.get("quadros", "90")) - 11:
+		Input.action_press("dash")
 	if _frames == int(_args.get("quadros", "90")):
 		await RenderingServer.frame_post_draw
 		if _args.has("medir"):

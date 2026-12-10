@@ -18,5 +18,5 @@ dash_duracao = 0.25
 dash_recarga = 1.2
 dash_custo = 18.0
 dash_invulneravel = true
-dash_para_tras_parado = true
+dash_para_tras_parado = false
 dash_cor = Color(0.55, 0.8, 0.25, 1)

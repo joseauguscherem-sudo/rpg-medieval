@@ -6,7 +6,7 @@ extends Node3D
 const MADEIRA := Color(0.45, 0.28, 0.14)
 const CIPO := Color(0.25, 0.45, 0.18)
 const COURO := Color(0.3, 0.17, 0.09)
-const MANGA := Color(0.24, 0.35, 0.18)
+const MANGA := Color(0.24, 0.16, 0.12)
 const PELE := Color(0.86, 0.66, 0.52)
 ## Tudo é montado em cima de UMA linha: da mão que puxa até o meio da tela.
 ## A flecha fica nessa linha e o arco fica em pé, atravessado nela, sem tombar.

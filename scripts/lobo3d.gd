@@ -1,0 +1,61 @@
+class_name Lobo3D
+extends Node3D
+## O corpo do lobo: modelo 3D animado (Quaternius, CC0). Quem decide o que ele faz é o Lobo.
+
+const MODELO := "res://assets/3d/lobo/lobo.glb"
+const ESCALA := 0.36
+const REPETEM := ["Idle", "Idle_2", "Idle_2_HeadLow", "Walk", "Gallop"]
+
+var tamanho := 1.0
+var cor := Color.WHITE
+
+var _tocador: AnimationPlayer
+var _malhas: Array[MeshInstance3D] = []
+var _atual := ""
+var _brilho: StandardMaterial3D
+
+
+func _ready() -> void:
+	var modelo: Node3D = (load(MODELO) as PackedScene).instantiate()
+	modelo.scale = Vector3.ONE * ESCALA * tamanho
+	modelo.rotation.y = PI                # o modelo olha pra +Z; o jogo, pra -Z
+	add_child(modelo)
+	for m: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
+		m.visibility_range_end = 90.0
+		_malhas.append(m)
+		for s in m.mesh.get_surface_count():
+			var tinta := m.mesh.surface_get_material(s).duplicate() as BaseMaterial3D
+			tinta.albedo_color *= cor
+			m.set_surface_override_material(s, tinta)
+	_tocador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
+	for nome in REPETEM:
+		_tocador.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	tocar("Idle")
+	_tocador.seek(randf() * 2.0)          # a matilha não respira toda junta
+
+
+func tocar(nome: String, ritmo := 1.0) -> void:
+	if nome != _atual:
+		_atual = nome
+		_tocador.play(nome, 0.15)
+	_tocador.speed_scale = ritmo
+
+
+## Luz por cima do corpo (aviso de golpe, dano, fúria). Alfa 0 apaga.
+func brilhar(luz: Color) -> void:
+	_brilho.albedo_color = luz
+	var usar: Material = _brilho if luz.a > 0.01 else null
+	for m in _malhas:
+		m.material_overlay = usar
+
+
+## 1 = inteiro, 0 = sumiu.
+func sumir(quanto: float) -> void:
+	for m in _malhas:
+		m.transparency = 1.0 - quanto
+
+
+## Longe demais não vale o processamento de animar.
+func ligar(sim: bool) -> void:
+	_tocador.active = sim

@@ -111,8 +111,8 @@ func _testa_movimento() -> void:
 	Input.action_press("direita")
 	Input.action_press("dash")
 	await _espera(1.0)
-	_checa("correr na diagonal usa a corrida em diagonal", j.correndo and j.animacao_atual == "correr" and j.direcao_sprite == "north-east",
-		"%s %s" % [j.animacao_atual, j.direcao_sprite])
+	_checa("correr na diagonal usa a corrida em diagonal", j.correndo and j.animacao_atual == "correr",
+		j.animacao_atual)
 
 	await _por(Vector3(0, 0.05, 8))
 	await _espera(1.2)
@@ -311,9 +311,9 @@ func _testa_lobos() -> void:
 	_checa("3 flechas derrubam um lobo nível 3", so.estado == Lobo.Estado.MORTO, "vida %.0f" % so.vida_max)
 	_checa("e dá XP", j.xp + (40 if j.nivel > 1 else 0) > xp_antes, "+%d XP" % (j.xp + (40 if j.nivel > 1 else 0) - xp_antes))
 	await _espera(5.0)
-	_checa("o corpo continua lá com a flecha", is_instance_valid(flecha) and so._sprite.visible)
+	_checa("o corpo continua lá com a flecha", is_instance_valid(flecha) and so._modelo.visible)
 	await _espera(8.0)
-	_checa("depois o corpo e a flecha somem juntos", not is_instance_valid(flecha) and not so._sprite.visible)
+	_checa("depois o corpo e a flecha somem juntos", not is_instance_valid(flecha) and not so._modelo.visible)
 	await _espera(3.0)
 	_checa("o lobo nasce de novo", so.estado != Lobo.Estado.MORTO and so.vida == so.vida_max)
 	so.queue_free()

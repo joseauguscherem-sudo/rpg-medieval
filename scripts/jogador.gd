@@ -25,7 +25,7 @@ const FOLEGO_PRA_CORRER := 0.3        # depois de cansar, precisa recuperar 30%
 const FOV_NORMAL := 70.0
 const ALTURA_OMBRO := 1.55
 const ALTURA_CABECA := 1.64
-const DIST_CAMERA_NORMAL := 4.2
+const DIST_CAMERA_NORMAL := 3.5
 const OMBRO_NORMAL := 0.75
 const SUAVIDADE_CAMERA := 14.0
 const ZOOM_MIRA_PADRAO := 1.5
@@ -52,34 +52,13 @@ const SEM_DANO_PRA_CURAR := 6.0
 const CURA_POR_SEG := 3.0
 const TEMPO_CAIDO := 3.0
 # --- desenho ---
-## Um por direção, na ordem em que se gira para a direita. "north" = de costas.
-const DIRECOES := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
-const PASTA_SPRITES := "res://assets/2d/arqueiro/"
-const METROS_POR_PIXEL := 0.0161
-## Quanto a câmera pode olhar pra baixo e pra cima (o desenho foi feito visto quase de frente).
-const PITCH_BAIXO := -0.6
-const PITCH_CIMA := 0.65
-## Distância (em pixels) do centro do desenho até os pés no desenho parado.
-const PE_ABAIXO_DO_CENTRO := 56.0
-## Animações em assets/2d/arqueiro/<nome>/<direção>/frame_000.png
-const ANIMACOES := ["atirar", "andar", "correr", "pular", "parado"]
-const ESPELHOS := {
-	"west": "east", "east": "west",
-	"north-west": "north-east", "north-east": "north-west",
-	"south-west": "south-east", "south-east": "south-west",
-}
-## Sem animação numa direção, usa a de um lado próximo (melhor que deslizar parado).
-const VIZINHAS := {
-	"north-east": ["north", "east"], "north-west": ["north", "west"],
-	"south-east": ["east", "south"], "south-west": ["west", "south"],
-	"north": ["north-east", "north-west"], "south": ["south-east", "south-west"],
-	"east": ["north-east", "south-east"], "west": ["north-west", "south-west"],
-}
-# --- camadas de colisão ---
 const CAMADA_MUNDO := 1
 const CAMADA_VEGETACAO := 2
 const CAMADA_INIMIGOS := 4
 const CAMADA_JOGADOR := 8
+## Quanto a câmera pode olhar pra baixo e pra cima.
+const PITCH_BAIXO := -1.0
+const PITCH_CIMA := 0.65
 
 @export var classe: ClassData
 
@@ -125,17 +104,12 @@ var pivo: Node3D
 var braco: SpringArm3D
 var camera: Camera3D
 var maos: ArcoNaMao
-## Só guarda pra onde o boneco está virado (o desenho 2D sempre encara a câmera).
+## Pra onde o boneco está virado.
 var visual: Node3D
-var sprite: Sprite3D
+var boneco: Boneco3D
 var sombra: MeshInstance3D
-var direcao_sprite := "north"
 var animacao_atual := ""
 
-var _texturas := {}
-var _animacoes := {}
-var _pes := {}                 # ajuste de altura por animação/direção (em pixels)
-var _setor := 0
 var _t_tiro := -1.0
 var _soltou := false
 var _tiro_pedido := false
@@ -143,13 +117,10 @@ var _soltando := 0.0
 var _t_dash := 0.0
 var _dir_dash := Vector3.ZERO
 var _distancia := 0.0
-var _tempo_parado := 0.0
 var _sem_dano := 100.0
 var _combate := 0.0
 var _t_caido := 0.0
 var _tempo_sem_gastar := 0.0
-var _no_ar := false
-var _pouso := 0.0
 var _corpo_escondido := false
 var _yaw := 0.0
 var _pitch := -0.2
@@ -213,48 +184,11 @@ func _montar_corpo() -> void:
 	visual = Node3D.new()
 	add_child(visual)
 
-	for d in DIRECOES:
-		_texturas[d] = load(PASTA_SPRITES + d + ".png")
-	_carregar_animacoes()
-	# o desenho fica preso pelos pés e encara a câmera de qualquer ângulo
-	sprite = Sprite3D.new()
-	sprite.texture = _texturas[direcao_sprite]
-	sprite.pixel_size = METROS_POR_PIXEL
-	sprite.offset = Vector2(0, PE_ABAIXO_DO_CENTRO)
-	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sprite)
+	boneco = Boneco3D.new()
+	visual.add_child(boneco)
 	sombra = Sombra.nova(0.62)
 	sombra.top_level = true
 	add_child(sombra)
-
-
-## Carrega o que já existir de animação e mede onde ficam os pés em cada uma,
-## pra o boneco não "pular" na tela ao trocar de animação.
-func _carregar_animacoes() -> void:
-	for nome in ANIMACOES:
-		_animacoes[nome] = {}
-		_pes[nome] = {}
-		for d in DIRECOES:
-			var quadros: Array[Texture2D] = []
-			while ResourceLoader.exists("%s%s/%s/frame_%03d.png" % [PASTA_SPRITES, nome, d, quadros.size()]):
-				quadros.append(load("%s%s/%s/frame_%03d.png" % [PASTA_SPRITES, nome, d, quadros.size()]))
-			if quadros.is_empty():
-				continue
-			_animacoes[nome][d] = quadros
-			var ajustes := PackedFloat32Array()
-			var mais_baixo := -1000.0
-			for q in quadros:
-				var usado := q.get_image().get_used_rect()
-				var pe := usado.end.y - q.get_height() / 2.0 - PE_ABAIXO_DO_CENTRO
-				ajustes.append(pe)
-				mais_baixo = maxf(mais_baixo, pe)
-			# no pulo quem sobe é a física: cada quadro encosta o pé no chão
-			if nome != "pular":
-				ajustes.fill(mais_baixo)
-			_pes[nome][d] = ajustes
 
 
 func _montar_camera() -> void:
@@ -540,6 +474,7 @@ func _iniciar_dash(dir: Vector3) -> void:
 		d = -frente if classe.dash_para_tras_parado else frente
 	d.y = 0.0
 	_dir_dash = d.normalized()
+	boneco.rolar(visual.global_basis.inverse() * _dir_dash)
 	vigor -= classe.dash_custo
 	_tempo_sem_gastar = 0.0
 	dando_dash = true
@@ -804,128 +739,33 @@ static func curva_de_puxada(t: float) -> float:
 
 ## Procura os quadros da direção; se não houver, usa o lado oposto espelhado
 ## e depois os lados vizinhos. Devolve [direção usada, espelhado] ou [].
-func _procurar(nome: String, direcao: String, com_vizinhas: bool) -> Array:
-	var tentativas := [direcao]
-	if com_vizinhas:
-		tentativas.append_array(VIZINHAS[direcao])
-	for d in tentativas:
-		if _animacoes[nome].has(d):
-			return [d, false]
-		var oposta: String = ESPELHOS.get(d, "")
-		if _animacoes[nome].has(oposta):
-			return [oposta, true]
-	return []
-
-
 func _atualizar_desenho(delta: float) -> void:
-	# a direção só troca com folga, pra não ficar tremendo entre duas
-	var relativo := wrapf(visual.rotation.y - _yaw, -PI, PI)
-	if absf(wrapf(relativo + _setor * PI / 4.0, -PI, PI)) > deg_to_rad(29.0):
-		_setor = wrapi(roundi(-relativo / (PI / 4.0)), 0, 8)
-	direcao_sprite = DIRECOES[_setor]
-	var com_arco := atirando or carregando
-	# atirando de costas, mostra em 3/4 pra dar pra ver o braço puxando a corda
-	if com_arco and direcao_sprite == "north":
-		direcao_sprite = "north-east"
-
 	var rapidez := Vector2(velocity.x, velocity.z).length()
 	var no_ar := not is_on_floor()
-	if _no_ar and not no_ar:
-		_pouso = 0.12
-	_no_ar = no_ar
-	_pouso = maxf(0.0, _pouso - delta)
 	var andando := rapidez > 0.5 and not no_ar and not dando_dash and not morto
 	if andando:
 		var passos_antes := int(_distancia / 1.15)
 		_distancia += rapidez * delta
-		_tempo_parado = 0.0
 		if int(_distancia / 1.15) != passos_antes:
 			Som.tocar(self, "passo", -14.0 if not correndo else -10.0, 0.15)
-	else:
-		_tempo_parado += delta
 
 	var nome := "parado"
-	if com_arco:
-		nome = "atirar"
-	elif no_ar:
-		nome = "pular"
+	if morto:
+		nome = "morto"
+	elif no_ar and not dando_dash:
+		nome = "pular" if velocity.y > 1.0 else "cair"
 	elif andando:
 		nome = "correr" if correndo else "andar"
-
-	var textura: Texture2D = _texturas[direcao_sprite]
-	var espelhado := false
-	var animado := false
-	var ajuste := 0.0
-	var escolha := _procurar(nome, direcao_sprite, nome == "andar" or nome == "correr")
-	if nome == "correr" and escolha.is_empty():
-		nome = "andar"
-		escolha = _procurar(nome, direcao_sprite, true)
-	if not escolha.is_empty() and not morto:
-		animado = true
-		var quadros: Array = _animacoes[nome][escolha[0]]
-		espelhado = escolha[1]
-		var ultimo := quadros.size() - 1
-		var indice := 0
-		match nome:
-			"atirar":
-				# vai até a corda toda; o último quadro é a soltura
-				var cheio := maxi(0, ultimo - 1)
-				if carregando:
-					indice = roundi(minf(1.0, carga * 2.0) * cheio)
-				elif _soltando > 0.0:
-					indice = ultimo
-				elif _t_tiro < TIRO_PUXAR:
-					indice = roundi(curva_de_puxada(_t_tiro) * cheio)
-				else:
-					indice = ultimo
-			"pular":
-				# já sai do chão com as pernas dobradas (sem agachar no ar)
-				if velocity.y > 2.0:
-					indice = 4
-				elif velocity.y > -1.0:
-					indice = 5
-				elif velocity.y > -5.0:
-					indice = 6
-				else:
-					indice = 7
-			"correr":
-				indice = int(_distancia / 0.4) % quadros.size()
-			"andar":
-				indice = int(_distancia / 0.24) % quadros.size()
-			"parado":
-				# respiração: vai e volta
-				var ciclo := int(_tempo_parado / 0.22) % maxi(1, ultimo * 2)
-				indice = ciclo if ciclo <= ultimo else ultimo * 2 - ciclo
-		indice = clampi(indice, 0, ultimo)
-		textura = quadros[indice]
-		ajuste = _pes[nome][escolha[0]][indice]
-	animacao_atual = nome if animado else ""
-	sprite.texture = textura
-	sprite.flip_h = espelhado
-	# o ponto de apoio é o pé: o desenho sobe a partir dele
-	sprite.offset = Vector2(0, PE_ABAIXO_DO_CENTRO + ajuste)
-
-	var altura := 0.0
-	var escala := Vector3.ONE
-	if andando and not animado:
-		altura = absf(sin(_distancia * 2.6)) * 0.06
-	if not animado and not andando and not no_ar:
-		escala.y = 1.0 + sin(_tempo_parado * 2.4) * 0.012     # respira
-	if _pouso > 0.0 and not com_arco:
-		escala.y = 1.0 - _pouso * 1.1                          # amortece a queda
-		escala.x = 1.0 + _pouso * 0.6
-	sprite.position.y = altura
-	sprite.scale = escala
-	sprite.modulate = Color(1, 1, 1)
-	if morto:
-		sprite.scale.y = 0.4
-		sprite.modulate = Color(0.6, 0.35, 0.35)
-	elif _sem_dano < 0.18:
-		sprite.modulate = Color(1.0, 0.45, 0.45)
+	var com_arco := (atirando or carregando) and not morto
+	var local := visual.global_basis.inverse() * velocity
+	var puxada := carga * 2.0 if carregando else curva_de_puxada(_t_tiro) if _t_tiro >= 0.0 else 1.0
+	boneco.atualizar(delta, nome, Vector2(local.x, -local.z), com_arco, _soltando > 0.0, puxada)
+	animacao_atual = "atirar" if com_arco else nome
+	boneco.piscar(_sem_dano < 0.18 and not morto)
 
 	# na mira (ou com a câmera colada) o corpo some
 	_corpo_escondido = mirando or braco.get_hit_length() < 0.9
-	sprite.visible = not _corpo_escondido
+	boneco.esconder(_corpo_escondido)
 
 
 ## A flecha carregada: folhas girando, energia sendo sugada, círculo no chão

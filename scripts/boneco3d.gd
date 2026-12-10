@@ -1,0 +1,302 @@
+class_name Boneco3D
+extends Node3D
+## Personagem 3D de roupa simples (Quaternius, CC0). As pernas seguem o movimento e o
+## tronco pode atirar ao mesmo tempo. O dash é um rolamento na direção do impulso.
+
+const PASTA := "res://assets/3d/heroi/"
+const PECAS := ["roupa", "cabeca", "cabelo", "sobrancelha"]
+const COR_CABELO := Color(0.3, 0.19, 0.11)
+const DURACAO_ROLAR := 0.62
+## Estado das pernas → [animação, velocidade]
+const ESTADOS := {
+	"parado": ["Idle", 1.0],
+	"andar": ["Jog_Fwd", 0.95],
+	"correr": ["Sprint", 1.05],
+	"atras": ["Walk", -1.5],
+	"lado": ["Walk", 1.6],
+	"pular": ["Jump_Start", 1.7],
+	"cair": ["Jump", 1.0],
+	"pousar": ["Jump_Land", 1.8],
+	"rolar": ["Roll", 1.0],
+	"morto": ["Death01", 1.0],
+}
+
+var estado := ""
+var _giro: Node3D
+var _modelo: Node3D
+var _esqueleto: Skeleton3D
+var _arvore: AnimationTree
+var _pose: PoseArco
+var _malhas: Array[MeshInstance3D] = []
+var _arco: Node3D                 # na mão, quando atira
+var _arco_costas: Node3D
+var _cordas: Array[MeshInstance3D] = []
+var _flecha: Node3D
+var _mistura := 0.0
+var _puxada := 0.0
+var _solto := false
+var _t_rolar := -1.0
+var _pouso := 0.0
+var _no_ar := false
+var _vermelho: StandardMaterial3D
+
+
+func _ready() -> void:
+	_giro = Node3D.new()
+	add_child(_giro)
+	_modelo = (load(PASTA + "animacoes.glb") as PackedScene).instantiate()
+	_modelo.rotation.y = PI               # o modelo olha pra +Z; o jogo, pra -Z
+	_giro.add_child(_modelo)
+	_esqueleto = _modelo.find_children("*", "Skeleton3D", true, false)[0]
+	for m: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		m.visible = false                 # o manequim que vem com as animações
+	for peca in PECAS:
+		_vestir(peca)
+	_montar_arco()
+	_montar_aljava()
+	_montar_arvore()
+	_vermelho = Efeitos.material_luz(Color(1.0, 0.15, 0.1), 0.45)
+
+
+## Passa as malhas de uma peça pro esqueleto que é animado (mesmos ossos).
+func _vestir(peca: String) -> void:
+	var cena: Node = (load(PASTA + peca + ".gltf") as PackedScene).instantiate()
+	for m: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
+		m.get_parent().remove_child(m)
+		m.owner = null
+		_esqueleto.add_child(m)
+		m.skeleton = NodePath("..")
+		if peca == "cabelo" or peca == "sobrancelha":      # vem cinza: tinge de castanho
+			var tinta := m.mesh.surface_get_material(0).duplicate() as BaseMaterial3D
+			tinta.albedo_color = COR_CABELO
+			m.set_surface_override_material(0, tinta)
+		_malhas.append(m)
+	cena.free()
+
+
+func _montar_arvore() -> void:
+	var tocador: AnimationPlayer = _modelo.find_children("*", "AnimationPlayer", true, false)[0]
+	var arvore := AnimationNodeBlendTree.new()
+	var troca := AnimationNodeTransition.new()
+	troca.xfade_time = 0.14
+	troca.input_count = ESTADOS.size()
+	arvore.add_node("pernas", troca)
+	var i := 0
+	for nome in ESTADOS:
+		troca.set_input_name(i, nome)
+		var a := AnimationNodeAnimation.new()
+		a.animation = ESTADOS[nome][0]
+		arvore.add_node("a_" + nome, a)
+		arvore.add_node("v_" + nome, AnimationNodeTimeScale.new())
+		arvore.connect_node("v_" + nome, 0, "a_" + nome)
+		arvore.connect_node("pernas", i, "v_" + nome)
+		i += 1
+
+	var cima := AnimationNodeAnimation.new()
+	cima.animation = "Pistol_Aim_Neutral"          # mãos fechadas; os braços a PoseArco ajeita
+	arvore.add_node("cima", cima)
+	var mistura := AnimationNodeBlend2.new()
+	mistura.filter_enabled = true
+	var mira := tocador.get_animation("Pistol_Aim_Neutral")
+	var tronco := _esqueleto.find_bone("spine_01")
+	for t in mira.get_track_count():
+		var caminho := mira.track_get_path(t)
+		var osso := _esqueleto.find_bone(String(caminho.get_concatenated_subnames()))
+		while osso >= 0 and osso != tronco:
+			osso = _esqueleto.get_bone_parent(osso)
+		if osso == tronco:
+			mistura.set_filter_path(caminho, true)
+	arvore.add_node("mistura", mistura)
+	arvore.connect_node("mistura", 0, "pernas")
+	arvore.connect_node("mistura", 1, "cima")
+	arvore.connect_node("output", 0, "mistura")
+
+	_arvore = AnimationTree.new()
+	_arvore.tree_root = arvore
+	_modelo.add_child(_arvore)
+	_arvore.anim_player = _arvore.get_path_to(tocador)
+	_arvore.active = true
+	for nome in ESTADOS:
+		var ritmo: float = ESTADOS[nome][1]
+		if nome == "rolar":
+			ritmo = tocador.get_animation("Roll").length / DURACAO_ROLAR
+		_arvore.set("parameters/v_%s/scale" % nome, ritmo)
+	_ir("parado")
+
+	_pose = PoseArco.new()
+	_pose.depois = _armar_corda
+	_esqueleto.add_child(_pose)
+
+
+## Prende um objeto num osso, informando onde ele fica com o boneco parado em T.
+func _prender(osso: String, no: Node3D, no_modelo: Transform3D) -> void:
+	var b := BoneAttachment3D.new()
+	b.bone_name = osso
+	_esqueleto.add_child(b)
+	b.add_child(no)
+	no.transform = _esqueleto.get_bone_global_rest(_esqueleto.find_bone(osso)).affine_inverse() * no_modelo
+
+
+func _material(cor: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	return m
+
+
+## Arco de madeira feito de gomos; devolve as duas pontas pra prender a corda.
+func _gomos(pai: Node3D) -> Array[Vector3]:
+	var madeira := _material(Color(0.36, 0.21, 0.09))
+	var pontos: Array[Vector3] = []
+	for i in 11:
+		var f := i / 10.0 * 2.0 - 1.0                 # -1..1, de uma ponta à outra
+		pontos.append(Vector3(0, f * 0.66, 0.22 * f * f))     # pontas voltadas pro arqueiro
+	for i in 10:
+		_vara(pai, pontos[i], pontos[i + 1], 0.026 - absf(i - 4.5) * 0.0028, madeira)
+	return [pontos[0], pontos[10]]
+
+
+func _montar_arco() -> void:
+	var corda := _material(Color(0.92, 0.9, 0.8))
+	_arco = Node3D.new()
+	_arco.top_level = true
+	add_child(_arco)
+	_gomos(_arco)
+	for i in 2:
+		var fio := _vara(_arco, Vector3.ZERO, Vector3.UP, 0.004, corda)
+		_cordas.append(fio)
+	_arco.visible = false
+
+	_arco_costas = Node3D.new()
+	var pontas := _gomos(_arco_costas)
+	_vara(_arco_costas, pontas[0], pontas[1], 0.004, corda)
+	_prender("spine_03", _arco_costas, Transform3D(Basis.from_euler(Vector3(0, PI, 0.7)), Vector3(0.02, 1.25, -0.19)))
+
+	_flecha = Node3D.new()
+	_flecha.top_level = true
+	add_child(_flecha)
+	_vara(_flecha, Vector3.ZERO, Vector3(0, 0, -0.85), 0.009, _material(Color(0.55, 0.4, 0.2)))
+	_vara(_flecha, Vector3(0, 0, -0.85), Vector3(0, 0, -0.95), 0.022, _material(Color(0.7, 0.72, 0.76)))
+	_vara(_flecha, Vector3(0, -0.035, -0.06), Vector3(0, 0.035, -0.06), 0.012, _material(Color(0.45, 0.7, 0.25)))
+	_flecha.visible = false
+
+
+func _montar_aljava() -> void:
+	var aljava := Node3D.new()
+	_vara(aljava, Vector3(0, -0.26, 0), Vector3(0, 0.24, 0), 0.07, _material(Color(0.3, 0.17, 0.08)))
+	for i in 4:
+		var onde := Vector3(cos(i * 1.7) * 0.035, 0, sin(i * 1.7) * 0.035)
+		_vara(aljava, onde + Vector3(0, 0.2, 0), onde + Vector3(0, 0.38, 0), 0.006, _material(Color(0.55, 0.4, 0.2)))
+		_vara(aljava, onde + Vector3(0, 0.32, 0), onde + Vector3(0, 0.41, 0), 0.018, _material(Color(0.45, 0.7, 0.25)))
+	_prender("spine_03", aljava, Transform3D(Basis.from_euler(Vector3(0, 0, 0.45)), Vector3(-0.09, 1.24, -0.22)))
+
+
+func _vara(pai: Node3D, a: Vector3, b: Vector3, raio: float, material: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = raio
+	c.bottom_radius = raio
+	c.height = 1.0
+	c.radial_segments = 6
+	c.rings = 0
+	m.mesh = c
+	m.material_override = material
+	pai.add_child(m)
+	_esticar(m, a, b)
+	return m
+
+
+func _esticar(m: MeshInstance3D, a: Vector3, b: Vector3) -> void:
+	var d := b - a
+	var base := Basis(Quaternion(Vector3.UP, d.normalized()))
+	m.transform = Transform3D(Basis(base.x, base.y * d.length(), base.z), (a + b) / 2.0)
+
+
+func _osso_no_mundo(nome: String) -> Vector3:
+	return _esqueleto.global_transform * _esqueleto.get_bone_global_pose(_esqueleto.find_bone(nome)).origin
+
+
+## Chamado pela PoseArco: com os braços no lugar, põe arco, corda e flecha nas mãos.
+func _armar_corda() -> void:
+	var base := global_basis.orthonormalized()
+	_arco.global_transform = Transform3D(base, _osso_no_mundo("hand_l"))
+	var mao := _arco.to_local(_osso_no_mundo("hand_r"))
+	var puxando := not _solto
+	var encaixe := mao if puxando else Vector3(0, 0, 0.22)
+	_esticar(_cordas[0], Vector3(0, -0.66, 0.22), encaixe)
+	_esticar(_cordas[1], encaixe, Vector3(0, 0.66, 0.22))
+	_flecha.visible = _arco.visible and puxando
+	if _flecha.visible:
+		var de := _arco.to_global(mao) + Vector3(0, 0.04, 0)          # apoiada em cima da mão
+		var para := _arco.global_position + Vector3(0, 0.04, 0)
+		_flecha.global_transform = Transform3D(Basis.looking_at((para - de).normalized(), Vector3.UP), de)
+
+
+func _ir(novo: String) -> void:
+	if novo == estado:
+		return
+	estado = novo
+	_arvore.set("parameters/pernas/transition_request", novo)
+
+
+## "nome": parado, andar, correr, pular, cair ou morto.
+## "local": movimento visto pelo boneco (x = direita, y = frente).
+func atualizar(delta: float, nome: String, local: Vector2, mirando_arco: bool, soltou: bool, puxada := 1.0) -> void:
+	var no_ar := nome == "pular" or nome == "cair"
+	if _no_ar and not no_ar:
+		_pouso = 0.14
+	_no_ar = no_ar
+	_pouso = maxf(0.0, _pouso - delta)
+
+	if nome == "andar" or nome == "correr":
+		var lado := absf(atan2(local.x, local.y))            # 0 = pra frente
+		if lado > deg_to_rad(130.0):
+			nome = "atras"
+		elif lado > deg_to_rad(50.0):
+			nome = "lado"
+	elif nome == "parado" and _pouso > 0.0:
+		nome = "pousar"
+
+	if _t_rolar >= 0.0:
+		_t_rolar += delta
+		if _t_rolar >= DURACAO_ROLAR or nome == "morto":
+			_t_rolar = -1.0
+			_giro.rotation.y = 0.0
+		else:
+			nome = "rolar"
+	_ir(nome)
+
+	var livre := nome != "rolar" and nome != "morto"
+	var alvo := 1.0 if mirando_arco and livre else 0.0
+	_mistura = move_toward(_mistura, alvo, delta * 9.0) if livre else 0.0
+	_solto = soltou
+	_puxada = 1.0 if soltou else clampf(puxada, 0.0, 1.0)
+	_arvore.set("parameters/mistura/blend_amount", _mistura)
+	_pose.peso = _mistura
+	_pose.puxada = _puxada
+	var na_mao := _mistura > 0.45
+	_arco.visible = na_mao and is_visible_in_tree()
+	_arco_costas.visible = not na_mao
+	if not _arco.visible:
+		_flecha.visible = false
+
+
+## Rolamento pro lado do impulso ("direcao" vista pelo boneco, com -Z na frente).
+func rolar(direcao: Vector3) -> void:
+	direcao.y = 0.0
+	if direcao.length() < 0.1:
+		return
+	_giro.rotation.y = atan2(-direcao.x, -direcao.z)
+	_t_rolar = 0.0
+	estado = ""                    # recomeça mesmo se já estava rolando
+
+
+func esconder(sim: bool) -> void:
+	visible = not sim
+	if sim:
+		_arco.visible = false
+		_flecha.visible = false
+
+
+func piscar(sim: bool) -> void:
+	for m in _malhas:
+		m.material_overlay = _vermelho if sim else null
