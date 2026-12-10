@@ -1,6 +1,7 @@
 class_name CombateArmas
 extends RefCounted
 ## Temporização, input e consultas físicas compartilhados. Cada arma define seus golpes.
+## Os tempos de cada golpe vêm de golpes.gd, os mesmos que o boneco usa pra animar.
 
 const RECARGAS := {"espada": [5.0, 4.0, 8.0], "adaga": [6.0, 4.0, 6.0], "cajado": [7.0, 4.0, 8.0]}
 const TECLAS := ["prender", "especial", "veneno", "chuva"]
@@ -17,9 +18,13 @@ var _buffer := -1
 var _tempo_buffer := 0.0
 
 
-func atualizar(i: Dictionary, delta: float) -> void:
+## As recargas andam sempre, mesmo no meio de um dash.
+func passar_tempo(delta: float) -> void:
 	for n in recargas.size():
 		recargas[n] = maxf(0.0, recargas[n] - delta)
+
+
+func atualizar(i: Dictionary, delta: float) -> void:
 	_recuperacao = maxf(0.0, _recuperacao - delta)
 	guarda = maxf(0.0, guarda - delta)
 	jogador.boneco.mostrar_guarda(guarda)
@@ -67,19 +72,22 @@ func especial(_n: int) -> bool:
 	return false
 
 
-func preparar(estilo: String, atraso: float, duracao: float, efeito: Callable) -> void:
+func preparar(estilo: String, efeito: Callable, cor := Color.TRANSPARENT) -> void:
 	jogador.visual.rotation.y = jogador._yaw
-	jogador.boneco.golpear(estilo)
-	_tempo_impacto = atraso
+	jogador.boneco.golpear(estilo, cor)
+	var dados: Dictionary = Golpes.DADOS[estilo]
+	_tempo_impacto = dados["impacto"]
 	_impacto = efeito
-	_recuperacao = duracao
+	_recuperacao = dados["trava"]
 
 
 func cancelar() -> void:
 	_impacto = Callable()
 	_buffer = -1
+	_recuperacao = 0.0
 	guarda = 0.0
 	jogador.boneco.mostrar_guarda(0.0)
+	jogador.boneco.cancelar_golpe()
 
 
 func executando() -> bool:
@@ -103,9 +111,41 @@ func alvos_perto(alcance: float, cone: float) -> Array[Lobo]:
 		if absf(plano.y) > 1.6:
 			continue
 		plano.y = 0.0
-		if frente.dot(plano.normalized()) >= cone and linha_livre(origem, alvo.global_position):
+		# bicho grande conta mesmo com o centro um pouco fora do cone
+		var folga := 0.35 if plano.length() < 1.6 else 0.0
+		if frente.dot(plano.normalized()) >= cone - folga and linha_livre(origem, alvo.global_position):
 			alvos.append(alvo)
 	return alvos
+
+
+## Dano num inimigo: força, nível da arma, itens, crítico, tranco e a pausa que dá peso.
+func acertar(alvo: Lobo, base: float, cor: Color, pausa := 0.05) -> void:
+	var dano := base * jogador.multiplicador_dano()
+	if jogador.foi_critico():
+		dano *= 1.6
+		Efeitos.numero(jogador.get_parent(), alvo.global_position + Vector3.UP * 1.9, "CRÍTICO", Color("#f7d491"))
+	alvo.dano_area(dano, cor, true)
+	if pausa > 0.0:
+		jogador.boneco.parar(pausa)
+
+
+## Os alvos de treino da vila também apanham.
+func ferir_treino(centro: Vector3, alcance: float, cone: float, base: float) -> int:
+	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
+	var quantos := 0
+	for alvo: Alvo in jogador.get_tree().get_nodes_in_group("treino"):
+		var plano := alvo.global_position - centro
+		plano.y = 0.0
+		if plano.length() > alcance or (cone > -1.0 and frente.dot(plano.normalized()) < cone - 0.35):
+			continue
+		var de_frente := (jogador.global_position - alvo.global_position)
+		de_frente.y = 0.0
+		alvo.receber_flecha(base * jogador.multiplicador_dano(), alvo.global_position + Vector3.UP * 1.3 + de_frente.normalized() * 0.2)
+		quantos += 1
+	if quantos > 0:
+		Som.no_mundo(jogador.get_parent(), "acerto", centro + Vector3.UP, 0.0)
+		jogador.boneco.parar(0.05)
+	return quantos
 
 
 func linha_livre(de: Vector3, ate: Vector3) -> bool:

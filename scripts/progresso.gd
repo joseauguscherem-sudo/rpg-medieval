@@ -9,7 +9,7 @@ static func salvar(j: Jogador) -> void:
 	if not ativo:
 		return
 	var c := ConfigFile.new()
-	for campo in ["nivel", "xp", "pontos", "atributos", "moedas"]:
+	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "equipamento", "inventario"]:
 		c.set_value("jogador", campo, j.get(campo))
 	if j.arma_escolhida:
 		c.set_value("jogador", "arma", j.arma)
@@ -27,6 +27,12 @@ static func carregar(j: Jogador) -> void:
 	var salvos: Dictionary = c.get_value("jogador", "atributos", {})
 	for chave in j.atributos:
 		j.atributos[chave] = salvos.get(chave, 0)
+	# progresso antigo não tinha nível por arma: começa no nível do personagem pra nada sumir
+	var armas: Dictionary = c.get_value("jogador", "maestria", {})
+	for id in j.maestria:
+		j.maestria[id] = armas.get(id, [maxi(1, j.nivel), 0]).duplicate()
+	j.equipamento = c.get_value("jogador", "equipamento", {}).duplicate(true)
+	j.inventario = c.get_value("jogador", "inventario", []).duplicate(true)
 	var arma: String = c.get_value("jogador", "arma", "")
 	if ArmasIniciais.IDS.has(arma):
 		j.equipar(arma)

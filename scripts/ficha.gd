@@ -3,7 +3,6 @@ extends Control
 ## Menu do Tab: Personagem (boneco e equipamento), Evolução (atributos) e Armas.
 ## Não pausa o jogo, porque vai ser co-op.
 
-const ESPACOS := ["Capacete", "Colete", "Luvas", "Acessório", "Capa", "Mascote"]
 var jogador: Jogador
 
 var _fundo: PanelContainer
@@ -12,6 +11,9 @@ var _aviso: Label
 var _boneco: Boneco3D
 var _linhas := {}
 var _armas: VBoxContainer
+var _vestidos: VBoxContainer
+var _mochila: VBoxContainer
+var _visto := ""                 # pra só redesenhar a lista quando mudar
 
 
 func _ready() -> void:
@@ -22,7 +24,7 @@ func _ready() -> void:
 	_aviso.add_theme_color_override("font_color", Color(1.0, 0.86, 0.4))
 	_aviso.add_theme_color_override("font_outline_color", Color.BLACK)
 	_aviso.add_theme_constant_override("outline_size", 5)
-	_aviso.position = Vector2(22, 128)
+	_aviso.position = Vector2(22, 134)
 	add_child(_aviso)
 
 	var centro := CenterContainer.new()
@@ -41,7 +43,7 @@ func _ready() -> void:
 	centro.add_child(_fundo)
 
 	var abas := TabContainer.new()
-	abas.custom_minimum_size = Vector2(660, 390)
+	abas.custom_minimum_size = Vector2(840, 430)
 	abas.tab_focus_mode = Control.FOCUS_NONE
 	_fundo.add_child(abas)
 	_montar_personagem(abas)
@@ -80,15 +82,60 @@ func _montar_personagem(abas: TabContainer) -> void:
 	tela.add_child(_boneco)
 
 	var lista := VBoxContainer.new()
-	lista.add_theme_constant_override("separation", 10)
-	lista.alignment = BoxContainer.ALIGNMENT_CENTER
+	lista.add_theme_constant_override("separation", 6)
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pagina.add_child(lista)
-	for nome in ESPACOS:
-		var espaco := Button.new()
-		espaco.text = "%s:  vazio" % nome
-		espaco.disabled = true
-		espaco.custom_minimum_size = Vector2(300, 38)
-		lista.add_child(espaco)
+	_vestidos = VBoxContainer.new()
+	_vestidos.add_theme_constant_override("separation", 2)
+	lista.add_child(_vestidos)
+	var rotulo := Label.new()
+	rotulo.text = "Mochila (clique pra vestir)"
+	rotulo.modulate = Color(0.85, 0.72, 0.38)
+	lista.add_child(rotulo)
+	var rolagem := ScrollContainer.new()
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lista.add_child(rolagem)
+	_mochila = VBoxContainer.new()
+	_mochila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.add_child(_mochila)
+
+
+func _listar_itens() -> void:
+	_visto = str(jogador.equipamento) + str(jogador.inventario)
+	for caixa in [_vestidos, _mochila]:
+		for filho in caixa.get_children():
+			caixa.remove_child(filho)
+			filho.queue_free()
+	for espaco in Itens.ESPACOS:
+		var linha := Label.new()
+		linha.add_theme_font_size_override("font_size", 14)
+		var peca: Dictionary = jogador.equipamento.get(espaco, {})
+		if peca.is_empty():
+			linha.text = "%s:  vazio" % Itens.NOMES_ESPACO[espaco]
+			linha.modulate = Color(0.6, 0.6, 0.6)
+		else:
+			linha.text = "%s:  %s   %s" % [Itens.NOMES_ESPACO[espaco], peca["nome"], Itens.resumo(peca)]
+			linha.add_theme_color_override("font_color", Itens.CORES[peca["raridade"]])
+		_vestidos.add_child(linha)
+	if jogador.inventario.is_empty():
+		var nada := Label.new()
+		nada.text = "Nada ainda. Os monstros deixam cair peças."
+		nada.modulate = Color(0.6, 0.6, 0.6)
+		_mochila.add_child(nada)
+	for i in jogador.inventario.size():
+		var peca: Dictionary = jogador.inventario[i]
+		var atual: Dictionary = jogador.equipamento.get(peca["espaco"], {})
+		var melhor := atual.is_empty() or Itens.poder(peca) > Itens.poder(atual)
+		var botao := Button.new()
+		botao.focus_mode = Control.FOCUS_NONE
+		botao.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		botao.add_theme_font_size_override("font_size", 14)
+		botao.add_theme_color_override("font_color", Itens.CORES[peca["raridade"]])
+		botao.text = "%s%s · %s   %s" % ["▲ " if melhor else "", Itens.NOMES_ESPACO[peca["espaco"]], peca["nome"], Itens.resumo(peca)]
+		botao.clip_text = true
+		botao.pressed.connect(jogador.vestir.bind(i))
+		_mochila.add_child(botao)
 
 
 func _montar_evolucao(abas: TabContainer) -> void:
@@ -146,7 +193,12 @@ func _listar_habilidades() -> void:
 		return
 	var id := jogador.arma
 	var nomes: Array = ArmasIniciais.DADOS[id]
-	titulo.text = nomes[0]
+	var m: Array = jogador.maestria[id]
+	titulo.text = "%s  ·  nível %d   (+%d%% de dano)" % [nomes[0], m[0], roundi((m[0] - 1) * Jogador.DANO_POR_NIVEL_DE_ARMA * 100.0)]
+	var dica := Label.new()
+	dica.text = "Sobe derrotando inimigos com ela. Nos níveis 10 e 20 os golpes ficam maiores."
+	dica.modulate = Color(0.75, 0.8, 0.72)
+	_armas.add_child(dica)
 	for n in 5:
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 11)
@@ -159,13 +211,20 @@ func _listar_habilidades() -> void:
 			arte.custom_minimum_size = Vector2(49, 49)
 			linha.add_child(arte)
 		var rotulo := Label.new()
-		rotulo.text = "%s  ·  %s\n%s" % [["Q", "E", "F", "R", "Shift"][n], nomes[n + 2], ArmasIniciais.DESCRICOES[id][n]]
+		var trava := ""
+		if n < 4:
+			var tecla: String = Jogador.LIBERA.keys()[n]
+			if not jogador.liberada(tecla):
+				trava = "   (libera no nível %d)" % Jogador.LIBERA[tecla]
+				linha.modulate = Color(0.55, 0.55, 0.55)
+		rotulo.text = "%s  ·  %s%s\n%s" % [["Q", "E", "F", "R", "Shift"][n], nomes[n + 2], trava, ArmasIniciais.DESCRICOES[id][n]]
 		linha.add_child(rotulo)
 
 
 func abrir(sim: bool) -> void:
 	if sim:
 		_listar_habilidades()
+		_listar_itens()
 		_boneco.equipar("" if jogador.sem_arma else jogador.arma)
 	_fundo.visible = sim
 	jogador.em_menu = sim
@@ -178,6 +237,8 @@ func _process(delta: float) -> void:
 	if not _fundo.visible:
 		return
 	_boneco.rotation.y += delta * 0.5
+	if _visto != str(jogador.equipamento) + str(jogador.inventario):
+		_listar_itens()
 	_titulo.text = "Nível %d   ·   pontos livres: %d" % [jogador.nivel, jogador.pontos]
 	for chave in _linhas:
 		_linhas[chave][0].text = str(jogador.atributos[chave])

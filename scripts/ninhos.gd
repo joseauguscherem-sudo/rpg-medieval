@@ -19,6 +19,17 @@ const TOCA := [
 const LONGE_DA_TRILHA := 7.0
 
 
+## Em toda partida há pelo menos um lobo raro de cada tipo, pra dar pra ver os poderes.
+static func _garantir_raros(pai: Node) -> void:
+	var comuns: Array = pai.get_children().filter(func(n): return n is Lobo and not n.alfa \
+		and not n.guardiao and n.raridade.is_empty() and n.nivel >= 4 and n.nivel <= 8)
+	comuns.shuffle()
+	var faltam := ["da Geada", "da Peçonha", "do Trovão"].filter(func(t):
+		return not pai.get_children().any(func(n): return n is Lobo and n.raridade == t))
+	for i in mini(faltam.size(), comuns.size()):
+		comuns[i].tornar_raro(faltam[i])
+
+
 static func povoar(pai: Node, jogador: Jogador, floresta: Floresta) -> void:
 	var bando := 0
 	var centros: Array[Vector3] = []
@@ -36,12 +47,20 @@ static func povoar(pai: Node, jogador: Jogador, floresta: Floresta) -> void:
 				pai.add_child(lobo)
 	bando += 1
 	for t in TOCA:
+		if t[1] == 12:                      # o lugar do dono da toca é do chefe
+			var chefe := Lobisomem.new()
+			chefe.jogador = jogador
+			chefe.position = t[0]
+			chefe.percepcao = 16.0
+			chefe.floresta = floresta
+			pai.add_child(chefe)
+			continue
 		var lobo := _novo(jogador, t[0], t[1], t[2], bando)
 		lobo.percepcao = 15.0
 		lobo.dorme = t[2]
-		lobo.guardiao = t[1] == 12
 		lobo.floresta = floresta
 		pai.add_child(lobo)
+	_garantir_raros(pai)
 
 
 static func _novo(jogador: Jogador, onde: Vector3, nivel: int, alfa: bool, matilha: int) -> Lobo:
@@ -49,7 +68,7 @@ static func _novo(jogador: Jogador, onde: Vector3, nivel: int, alfa: bool, matil
 	lobo.jogador = jogador
 	lobo.position = onde
 	lobo.nivel = nivel
-	if not alfa and nivel <= 8 and randf() < 0.05:
+	if not alfa and nivel <= 8 and nivel >= 4 and randf() < 0.08:
 		lobo.raridade = ["da Geada", "da Peçonha", "do Trovão"].pick_random()
 	lobo.alfa = alfa
 	lobo.matilha = matilha

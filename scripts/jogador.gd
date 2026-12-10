@@ -9,8 +9,16 @@ signal levou_dano(quanto: float)
 signal morreu
 signal renasceu
 signal subiu_de_nivel(nivel: int)
+signal avisar(texto: String, cor: Color)
 
 const PONTOS_POR_NIVEL := 2
+const NIVEL_MAXIMO := 50
+const ARMA_MAXIMA := 100
+const DANO_POR_NIVEL_DE_ARMA := 0.02
+const MOCHILA := 24
+## Nível da arma que libera cada habilidade (Q, E, F, R). O clique e o Shift vêm de graça.
+const LIBERA := {"prender": 3, "especial": 1, "veneno": 5, "chuva": 8}
+const LETRA := {"prender": "Q", "especial": "E", "veneno": "F", "chuva": "R"}
 ## chave → [nome na ficha, o que cada ponto faz]
 const ATRIBUTOS := {
 	"vida": ["Vida", "+10 de vida"],
@@ -32,6 +40,108 @@ var armeiro: Armeiro
 var combate_arma := CombateArmas.new()
 var enraizado := 0.0
 var lento := 0.0
+var vulneravel := 0.0              # leva mais dano (golpe de pedra do chefe)
+## Cada arma sobe usando: id → [nível, xp]
+var maestria := {"espada": [1, 0], "adaga": [1, 0], "arco": [1, 0], "cajado": [1, 0]}
+var equipamento := {}              # espaço → peça
+var inventario: Array = []         # peças guardadas
+var tudo_liberado := false         # só para os testes
+var durabilidade_de_teste := false # só para os testes: não cai
+var _aviso_espera := 0.0
+
+
+func nivel_arma(id := "") -> int:
+	return maestria[arma if id.is_empty() else id][0]
+
+
+static func xp_arma_para_subir(n: int) -> int:
+	return roundi(20.0 + 10.0 * (n - 1) + 0.6 * (n - 1) * (n - 1))
+
+
+func ganhar_xp_arma(ganho: int) -> void:
+	if sem_arma:
+		return
+	var m: Array = maestria[arma]
+	m[1] += ganho
+	while m[0] < ARMA_MAXIMA and m[1] >= xp_arma_para_subir(m[0]):
+		m[1] -= xp_arma_para_subir(m[0])
+		m[0] += 1
+		var novidade := ""
+		for tecla in LIBERA:
+			if LIBERA[tecla] == m[0]:
+				novidade = "  ·  liberou %s: %s" % [LETRA[tecla], nome_habilidade(tecla)]
+		if m[0] == 10 or m[0] == 20:
+			novidade = "  ·  golpes maiores"
+		avisar.emit("%s nível %d%s" % [ArmasIniciais.DADOS[arma][0], m[0], novidade], Color(1.0, 0.85, 0.5))
+
+
+func nome_habilidade(tecla: String) -> String:
+	return ArmasIniciais.DADOS[arma][LIBERA.keys().find(tecla) + 2]
+
+
+func liberada(tecla: String) -> bool:
+	return tudo_liberado or nivel_arma() >= LIBERA[tecla]
+
+
+## Golpes e áreas crescem nos níveis 10 e 20 da arma.
+func evolucao() -> float:
+	var n := nivel_arma()
+	return 1.0 + (0.2 if n >= 10 else 0.0) + (0.2 if n >= 20 else 0.0)
+
+
+## Soma de um bônus em todas as peças equipadas.
+func bonus(chave: String) -> float:
+	var total := 0.0
+	for peca: Dictionary in equipamento.values():
+		total += peca["bonus"].get(chave, 0.0)
+	return total
+
+
+func foi_critico() -> bool:
+	return randf() < 0.03 * atributos["sorte"] + bonus("critico")
+
+
+## Item novo: veste se o espaço está vazio, senão vai pra mochila.
+func pegar_item(peca: Dictionary) -> void:
+	var espaco: String = peca["espaco"]
+	var vestiu := not equipamento.has(espaco)
+	if vestiu:
+		equipamento[espaco] = peca
+		_recalcular()
+	else:
+		inventario.append(peca)
+		if inventario.size() > MOCHILA:
+			inventario.sort_custom(func(a, b): return Itens.poder(a) > Itens.poder(b))
+			inventario.resize(MOCHILA)
+	var melhor := not vestiu and Itens.poder(peca) > Itens.poder(equipamento[espaco])
+	var resto := " — vestido" if vestiu else (" — melhor que o teu: Tab" if melhor else "")
+	avisar.emit(Itens.titulo(peca) + resto, Itens.CORES[peca["raridade"]])
+	Progresso.salvar(self)
+
+
+## Troca a peça da mochila com a que está vestida.
+func vestir(indice: int) -> void:
+	if indice < 0 or indice >= inventario.size():
+		return
+	var peca: Dictionary = inventario[indice]
+	inventario.remove_at(indice)
+	var espaco: String = peca["espaco"]
+	if equipamento.has(espaco):
+		inventario.append(equipamento[espaco])
+	equipamento[espaco] = peca
+	_recalcular()
+	Progresso.salvar(self)
+
+
+## Recalcula vida e vigor máximos sem curar de graça.
+func _recalcular() -> void:
+	var antes := vida
+	var antes_max := vida_max
+	var folego := vigor
+	_aplicar_nivel()
+	vida = clampf(antes + maxf(0.0, vida_max - antes_max), 0.0, vida_max)
+	vigor = minf(folego, vigor_max)
+
 
 func equipar(id: String) -> void:
 	if not ArmasIniciais.IDS.has(id):
@@ -326,8 +436,8 @@ static func xp_para_subir(l: int) -> int:
 
 
 func _aplicar_nivel() -> void:
-	vida_max = classe.vida * 10.0 + 10.0 * atributos["vida"]
-	vigor_max = classe.vigor * 10.0 + 8.0 * atributos["resistencia"]
+	vida_max = classe.vida * 10.0 + 10.0 * atributos["vida"] + bonus("vida")
+	vigor_max = classe.vigor * 10.0 + 8.0 * atributos["resistencia"] + bonus("vigor")
 	vida = vida_max
 
 
@@ -349,7 +459,8 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 	var ganho := maxi(1, roundi(base * fator))
 	xp += ganho
 	var subiu := false
-	while nivel < 20 and xp >= xp_para_subir(nivel):
+	ganhar_xp_arma(ganho)
+	while nivel < NIVEL_MAXIMO and xp >= xp_para_subir(nivel):
 		xp -= xp_para_subir(nivel)
 		nivel += 1
 		pontos += PONTOS_POR_NIVEL
@@ -365,7 +476,8 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 
 
 func multiplicador_dano() -> float:
-	return 1.0 + 0.05 * atributos["forca"]
+	var da_arma := 1.0 + DANO_POR_NIVEL_DE_ARMA * (nivel_arma() - 1)
+	return (1.0 + 0.05 * atributos["forca"]) * da_arma * (1.0 + bonus("dano"))
 
 
 func receber_dano(quanto: float) -> void:
@@ -373,8 +485,10 @@ func receber_dano(quanto: float) -> void:
 		return
 	if arma == "espada":
 		quanto = combate_arma.bloquear(quanto)
-	quanto *= 1.0 - minf(0.45, 0.03 * atributos["durabilidade"])
-	vida = maxf(0.0, vida - quanto)
+	quanto *= 1.0 - minf(0.6, 0.03 * atributos["durabilidade"] + bonus("defesa"))
+	if vulneravel > 0.0:
+		quanto *= 1.35
+	vida = maxf(1.0 if durabilidade_de_teste else 0.0, vida - quanto)
 	_sem_dano = 0.0
 	marcar_combate()
 	tremer(0.06)
@@ -433,6 +547,7 @@ func _renascer() -> void:
 	_limpar_sombra()
 	enraizado = 0.0
 	lento = 0.0
+	vulneravel = 0.0
 	global_position = ponto_inicial
 	_tentar_agachar(false)
 	velocity = Vector3.ZERO
@@ -514,6 +629,10 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	elif not sem_arma and arma in ["espada", "adaga"] and i["cancelar"]:
 		_alvo_fixo = buscar_alvo() if alvo_em_foco() == null else null
 	_atualizar_camera_alvo(delta)
+	_aviso_espera = maxf(0.0, _aviso_espera - delta)
+	if not sem_arma:
+		_filtrar_ataques(i)
+	combate_arma.passar_tempo(delta)
 	if arma == "arco" and not sem_arma:
 		_escolher_area(i, delta)
 	mirando = not sem_arma and arma == "arco" and i["mirar"]
@@ -540,6 +659,7 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 		_tentar_agachar(not agachado)
 	enraizado = maxf(0.0, enraizado - delta)
 	lento = maxf(0.0, lento - delta)
+	vulneravel = maxf(0.0, vulneravel - delta)
 	if arma != "arco" and not dando_dash and not selecionando_sombra:
 		combate_arma.atualizar(i, delta)
 	if enraizado <= 0.0 and not dando_dash and not agachado:
@@ -589,6 +709,27 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 			Som.tocar(self, "pulo", -6.0)
 	else:
 		velocity.y -= GRAVIDADE * delta
+
+
+## Tira do pedido o que ainda não pode: habilidade não liberada, ou atacar voando.
+func _filtrar_ataques(i: Dictionary) -> void:
+	for tecla in LIBERA:
+		var pedida: bool = i["especial"] or i["carregar"] if tecla == "especial" else i[tecla]
+		if pedida and not liberada(tecla):
+			_avisar_uma_vez("%s libera no nível %d da arma" % [LETRA[tecla], LIBERA[tecla]])
+			i[tecla] = false
+	if nuvem != null:
+		for chave in ["atirar", "clique", "especial", "carregar", "prender", "veneno", "chuva"]:
+			if i[chave] and chave != "carregar":
+				_avisar_uma_vez("Pousa pra atacar (Shift)")
+			i[chave] = false
+
+
+func _avisar_uma_vez(texto: String) -> void:
+	if _aviso_espera > 0.0:
+		return
+	_aviso_espera = 1.6
+	avisar.emit(texto, Color(0.85, 0.85, 0.8))
 
 
 func _tentar_agachar(baixo: bool) -> void:
@@ -1006,7 +1147,7 @@ func _disparar(c: float, prende := false) -> void:
 	var direcao := direcao_de_tiro(saida, ponto_mirado(), vel, gravidade)
 
 	var flecha := Flecha.new()
-	var critico: bool = randf() < 0.03 * atributos["sorte"]
+	var critico: bool = foi_critico()
 	flecha.velocidade = direcao * vel
 	flecha.dano = DANO_FLECHA * multiplicador_dano() * (1.0 if c <= 0.0 else multiplicador_carga(c))
 	if critico:
@@ -1112,6 +1253,7 @@ func _atualizar_desenho(delta: float) -> void:
 	var com_arco := (atirando or carregando) and not morto
 	var local := visual.global_basis.inverse() * velocity
 	var puxada := carga * 2.0 if carregando else curva_de_puxada(_t_tiro) if _t_tiro >= 0.0 else 1.0
+	boneco.em_combate = _combate > 0.0
 	boneco.agachar(agachado and not morto, andando)
 	boneco.atualizar(delta, nome, Vector2(local.x, -local.z), com_arco, _soltando > 0.0, puxada)
 	animacao_atual = "atirar" if com_arco else nome

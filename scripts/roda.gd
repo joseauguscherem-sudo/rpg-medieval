@@ -36,6 +36,7 @@ func _draw() -> void:
 		_casa_arma(c, RAIO_ULT, "R", 3, 0.0, 1.0)
 		var tinta: Color = CombateArmas.CORES[jogador.arma]
 		draw_arc(c, RAIO_ULT + 4.0, -PI / 2.0, -PI / 2.0 + maxf(0.01, TAU * jogador.foco), 42, tinta, 4.0, true)
+		_travas(c)
 		return
 	_casa(c + Vector2(0, -DIST), RAIO, "Q", "prender", jogador.recarga_prender, Jogador.PRENDER_RECARGA, true)
 	_casa(c + Vector2(-DIST, 0), RAIO, "E", "carregada", jogador.recarga_carregada, Jogador.CARGA_RECARGA, true)
@@ -44,6 +45,18 @@ func _draw() -> void:
 	_casa(c, RAIO_ULT, "R", "chuva", 1.0 - jogador.foco, 1.0, true)
 	# a barra de foco enche em volta da ult
 	draw_arc(c, RAIO_ULT + 5.0, -PI / 2.0, -PI / 2.0 + TAU * jogador.foco, 48, Color(0.45, 0.9, 1.0), 4.0, true)
+	_travas(c)
+
+
+## Cobre as habilidades que a arma ainda não liberou.
+func _travas(c: Vector2) -> void:
+	var casas := {"prender": Vector2(0, -DIST), "especial": Vector2(-DIST, 0), "veneno": Vector2(DIST, 0), "chuva": Vector2.ZERO}
+	for tecla in casas:
+		if jogador.liberada(tecla):
+			continue
+		var p: Vector2 = c + casas[tecla]
+		draw_circle(p, RAIO_ULT if tecla == "chuva" else RAIO, Color(0.02, 0.02, 0.02, 0.82))
+		_texto(p + Vector2(0, 5), "nv %d" % Jogador.LIBERA[tecla], 15, Color(0.75, 0.72, 0.62))
 
 
 func _casa_arma(p: Vector2, r: float, tecla: String, id: int, recarga: float, total: float) -> void:

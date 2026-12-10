@@ -4,6 +4,7 @@ extends CanvasLayer
 const LOCAL := Vector3(3.25, 0.05, -1.7)
 const DISTANCIA := 3.2
 const TEMPO_E := 0.55
+const PRECO_DO_FARDO := 60
 
 var jogador: Jogador
 var _tela: Control
@@ -30,7 +31,7 @@ func _montar_banca() -> void:
 	get_parent().add_child.call_deferred(banca)
 	var npc := Boneco3D.new()
 	npc.position = Vector3.ZERO
-	npc.rotation.y = -0.3
+	npc.rotation.y = 2.69             # virado pra quem chega do começo da vila
 	npc.ready.connect(npc.equipar.bind(""))
 	banca.add_child(npc)
 	var madeira := MundoBase.cor(Color("#704a33"))
@@ -145,6 +146,9 @@ func _entrada() -> void:
 	_limpar_respostas()
 	_fala.text = "Tu eras um aventureiro, certo? Se queres construir teu império, começa juntando dinheiro. Fora dos muros, quem não sabe se defender pode morrer. Qual arma tu preferes?"
 	_resposta("Quero ver as armas.", _lista_de_armas)
+	_resposta("Comprar um fardo com uma peça  (%d moedas)" % PRECO_DO_FARDO, _comprar)
+	if not jogador.inventario.is_empty():
+		_resposta("Vender tudo que está na mochila  (+%d moedas)" % _valor_da_mochila(), _vender)
 	_resposta("Onde eu posso ganhar dinheiro?", _contar_caminho)
 	_resposta("Volto mais tarde.", _fechar)
 
@@ -164,6 +168,33 @@ func _contar_caminho() -> void:
 	_fala.text = "Sai pelo portão norte. Os lobos rendem moedas. Antes da toca, pega a trilha à direita pra chegar ao pântano. Os monstros de lá são mais fortes."
 	_resposta("Quero ver as armas.", _lista_de_armas)
 	_resposta("Valeu. Vou seguir viagem.", _fechar)
+
+
+func _valor_da_mochila() -> int:
+	var total := 0
+	for peca: Dictionary in jogador.inventario:
+		total += Itens.preco_de_venda(peca)
+	return total
+
+
+func _vender() -> void:
+	var ganho := _valor_da_mochila()
+	jogador.moedas += ganho
+	jogador.inventario.clear()
+	Progresso.salvar(jogador)
+	_entrada()
+	_fala.text = "Fico com tudo. Toma %d moedas. O que mais?" % ganho
+
+
+func _comprar() -> void:
+	if jogador.moedas < PRECO_DO_FARDO:
+		_fala.text = "Faltam %d moedas. Volta quando os lobos te renderem mais." % (PRECO_DO_FARDO - jogador.moedas)
+		return
+	jogador.moedas -= PRECO_DO_FARDO
+	var peca := Itens.sortear(jogador.nivel, jogador.atributos["sorte"])
+	jogador.pegar_item(peca)
+	_entrada()
+	_fala.text = "Abre aí... %s. %s" % [Itens.titulo(peca), Itens.resumo(peca)]
 
 
 func _escolher(id: String) -> void:

@@ -2,28 +2,31 @@ class_name CombateCajado
 extends CombateArmas
 
 func basico() -> void:
-	preparar("raio", 0.14, 0.56, _magia.bind("raio", 10.0))
+	preparar("raio", _magia.bind("raio", 10.0))
 
 
 func especial(n: int) -> bool:
 	match n:
-		0: preparar("gelo", 0.14, 0.44, _magia.bind("gelo", 8.0))
-		1: preparar("fogo", 0.14, 0.44, _magia.bind("fogo", 22.0))
-		2: preparar("repulsao", 0.14, 0.44, _repulsao)
-		3: preparar("tempestade", 0.18, 0.62, _magia.bind("tempestade", 38.0))
+		0: preparar("gelo", _magia.bind("gelo", 8.0))
+		1: preparar("fogo", _magia.bind("fogo", 22.0))
+		2: preparar("repulsao", _repulsao)
+		3: preparar("tempestade", _magia.bind("tempestade", 38.0))
 	return true
 
 
 func _repulsao() -> void:
 	var origem := jogador.global_position
-	_onda(origem, 4.2)
+	var raio_repulsao := 4.2 * jogador.evolucao()
+	_onda(origem, raio_repulsao)
 	Efeitos.explosao(jogador.get_parent(), origem + Vector3.UP * 0.8, Color("#b9f4ee"), 18, 2.4, false)
-	for alvo in alvos_perto(4.2, -1.0):
+	jogador.tremer(0.05)
+	for alvo in alvos_perto(raio_repulsao, -1.0):
 		var plano := alvo.global_position - origem
 		plano.y = 0.0
-		alvo.dano_area(12.0 * jogador.multiplicador_dano(), CORES["cajado"])
+		acertar(alvo, 12.0, CORES["cajado"], 0.07)
 		if alvo._vivo():
 			alvo.repelir(plano.normalized() * 10.0)
+	ferir_treino(origem, raio_repulsao, -1.0, 12.0)
 
 
 func _onda(onde: Vector3, raio: float) -> void:
@@ -42,8 +45,8 @@ func _magia(tipo: String, dano: float) -> void:
 		bola.dano = dano * jogador.multiplicador_dano()
 		jogador.get_parent().add_child(bola)
 		return
-	var raio := 0.75 if tipo == "raio" else 2.7 if tipo != "tempestade" else 5.0
-	var q := PhysicsRayQueryParameters3D.create(origem, origem + vetor + vetor.normalized() * 0.38, Acerto.CAMADA | Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO)
+	var raio := 0.75 if tipo == "raio" else (2.7 if tipo != "tempestade" else 5.0) * jogador.evolucao()
+	var q :=PhysicsRayQueryParameters3D.create(origem, origem + vetor + vetor.normalized() * 0.38, Acerto.CAMADA | Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO)
 	q.collide_with_areas = true
 	var batida := jogador.get_world_3d().direct_space_state.intersect_ray(q)
 	var alvo_direto: Lobo
@@ -77,10 +80,17 @@ func _magia(tipo: String, dano: float) -> void:
 	if alvo_direto and not alvos.has(alvo_direto):
 		alvos.append(alvo_direto)
 	for alvo: Lobo in alvos:
-		alvo.dano_area(dano * jogador.multiplicador_dano(), CORES["cajado"])
+		acertar(alvo, dano, CORES["cajado"], 0.0)
 		if tipo == "gelo":
 			alvo.imobilizar(2.4, true, false)
 		jogador.foco = minf(1.0, jogador.foco + 0.06)
+	if tipo == "tempestade":
+		jogador.tremer(0.1)
+	# alvos de treino: o que o raio atravessa, ou os da área
+	if not batida.is_empty() and batida.collider is Alvo:
+		batida.collider.receber_flecha(dano * jogador.multiplicador_dano(), fim)
+	elif tipo != "raio":
+		ferir_treino(fim, raio, -1.0, dano)
 
 
 

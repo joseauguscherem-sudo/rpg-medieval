@@ -10,6 +10,7 @@ const DURACAO_ROLAR := 0.62
 ## Estado das pernas → [animação, velocidade]
 const ESTADOS := {
 	"parado": ["Idle", 1.0],
+	"prontidao": ["Sword_Idle", 1.0],
 	"andar": ["Jog_Fwd", 0.95],
 	"correr": ["Sprint", 1.05],
 	"atras": ["Walk", -1.5],
@@ -37,62 +38,110 @@ var _pose_agachar: PoseAgachar
 var _salto_curto := 0.0
 var _golpe_corpo: Tween
 var _arma_visual: Node3D
+var _suporte: BoneAttachment3D    # prende a arma na mão direita
+var _rastro: Rastro
+var golpe := ""                    # nome do golpe rodando ("" = nenhum)
+var _t_golpe := 0.0
+var _parado := 0.0                 # pausa curtinha quando o golpe acerta
+var em_combate := false
+var andando_no_golpe := false
+
+## Onde a arma fica na mão, com o boneco parado em T (+Z é a frente dele).
+const PEGADA := Vector3(-0.085, -0.025, 0.012)
+
 
 func equipar(id: String) -> void:
 	if id == _arma_equipada:
 		return
-	_cancelar_gesto_corpo()
+	cancelar_golpe()
 	_arma_equipada = id
 	_arco_costas.visible = id == "arco"
 	_aljava.visible = id == "arco"
-	if is_instance_valid(_arma_visual):
-		_arma_visual.queue_free()
+	if is_instance_valid(_suporte):
+		_suporte.queue_free()
+		_suporte = null
 		_arma_visual = null
 	if _pose_armas == null:
 		_pose_armas = PoseArmas.new()
 		_esqueleto.add_child(_pose_armas)
 	_pose_armas.arma = id
-	_pose_armas.estilo = ""
 	_pose_armas.guarda = 0.0
 	if id.is_empty() or id == "arco":
 		return
 	_arma_visual = ArmasIniciais.modelo(id)
-	_arma_visual.top_level = true
-	add_child(_arma_visual)
-	_pose_armas.empunhadura = _arma_visual
+	var mao := _esqueleto.get_bone_global_rest(_esqueleto.find_bone("hand_r")).origin
+	var eixo := Vector3(-0.30, 0.0, 1.0).normalized()     # o cabo cruza a palma um pouco inclinado
+	_suporte = _prender("hand_r", _arma_visual, Transform3D(Basis(Quaternion(Vector3.UP, eixo)), mao + PEGADA))
+	var osso := _esqueleto.get_bone_global_rest(_esqueleto.find_bone("hand_r")).basis.orthonormalized()
+	_pose_armas.eixo_na_mao = osso.inverse() * eixo
+	if id in ["espada", "adaga"]:
+		_rastro.arma = _arma_visual
+		_rastro.pe = Vector3(0, 0.68 if id == "espada" else 0.16, 0)
+		_rastro.ponta = Vector3(0, 1.14 if id == "espada" else 0.46, 0)
 
 
-func golpear(tipo: String) -> void:
-	if not _pose_armas:
-		return
-	_pose_armas.iniciar(tipo)
-	if _arma_equipada != "espada" and tipo != "danca":
+func golpear(tipo: String, cor := Color.TRANSPARENT) -> void:
+	if not Golpes.DADOS.has(tipo):
 		return
 	_cancelar_gesto_corpo()
-	_golpe_corpo = create_tween()
-	match tipo:
-		"giro", "danca":
-			# O quadril e o tronco giram junto com a lâmina; a câmera continua estável.
-			_golpe_corpo.tween_property(_giro, "rotation:y", -0.24, 0.095).set_trans(Tween.TRANS_SINE)
-			_golpe_corpo.tween_property(_giro, "rotation:y", TAU - 0.07, 0.39).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			_golpe_corpo.tween_property(_giro, "rotation:y", TAU, 0.12)
-			_golpe_corpo.tween_callback(func(): _giro.rotation.y = 0.0)
-		"pesado", "ruptura":
-			_golpe_corpo.tween_property(_giro, "rotation:x", -0.14, 0.11).set_trans(Tween.TRANS_SINE)
-			_golpe_corpo.tween_property(_giro, "rotation:x", 0.24, 0.10)
-			_golpe_corpo.tween_property(_giro, "rotation:x", 0.0, 0.28).set_ease(Tween.EASE_OUT)
-		_:
-			var lado := -1.0 if tipo == "reves" else 1.0
-			var preparo := 0.10 if tipo == "investida" else 0.27
-			_golpe_corpo.tween_property(_giro, "rotation:y", -preparo * lado, 0.065)
-			_golpe_corpo.tween_property(_giro, "rotation:y", 0.34 * lado, 0.095).set_trans(Tween.TRANS_QUAD)
-			_golpe_corpo.tween_property(_giro, "rotation:y", 0.0, 0.22).set_ease(Tween.EASE_OUT)
+	golpe = tipo
+	_t_golpe = 0.0
+	_parado = 0.0
+	if cor.a > 0.0:
+		_rastro.cor = cor
+	else:
+		_rastro.cor = Color(0.92, 0.55, 0.95) if _arma_equipada == "adaga" else Color(0.92, 0.94, 0.86)
+	_arvore.set("parameters/qual_golpe/transition_request", tipo)
+	_arvore.set("parameters/golpe/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	if tipo in ["giro", "danca"]:
+		# o corpo inteiro gira junto com a lâmina; a câmera continua parada
+		_golpe_corpo = create_tween()
+		_golpe_corpo.tween_property(_giro, "rotation:y", -0.35, 0.11).set_trans(Tween.TRANS_SINE)
+		_golpe_corpo.tween_property(_giro, "rotation:y", TAU - 0.07, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_golpe_corpo.tween_property(_giro, "rotation:y", TAU, 0.12)
+		_golpe_corpo.tween_callback(func(): _giro.rotation.y = 0.0)
+
+
+func cancelar_golpe() -> void:
+	_cancelar_gesto_corpo()
+	golpe = ""
+	_parado = 0.0
+	if _arvore:
+		_arvore.set("parameters/golpe/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+		_arvore.set("parameters/tempo/scale", 1.0)
+	if _rastro:
+		_rastro.ligado = false
+
+
+## Congela a animação por um instante: é o "peso" do acerto.
+func parar(segundos: float) -> void:
+	if golpe != "":
+		_parado = maxf(_parado, segundos)
 
 
 func _cancelar_gesto_corpo() -> void:
 	if _golpe_corpo and _golpe_corpo.is_running():
 		_golpe_corpo.kill()
 	_giro.rotation = Vector3.ZERO
+
+
+func _atualizar_golpe(delta: float) -> void:
+	if golpe == "":
+		return
+	var parado := _parado > 0.0
+	_parado = maxf(0.0, _parado - delta)
+	_arvore.set("parameters/tempo/scale", 0.04 if parado else 1.0)
+	if not parado:
+		_t_golpe += delta
+	var dados: Dictionary = Golpes.DADOS[golpe]
+	_rastro.ligado = _t_golpe >= dados["rastro"][0] and _t_golpe <= dados["rastro"][1]
+	# parado, o corpo todo entra no golpe; andando, só do tronco pra cima
+	var um_tiro := _arvore.tree_root.get_node("golpe") as AnimationNodeOneShot
+	um_tiro.filter_enabled = andando_no_golpe
+	if _t_golpe >= Golpes.duracao(golpe):
+		golpe = ""
+		_rastro.ligado = false
+		_arvore.set("parameters/tempo/scale", 1.0)
 
 
 func agachar(sim: bool, andando: bool) -> void:
@@ -141,6 +190,8 @@ func _ready() -> void:
 	_montar_arvore()
 	_pose_agachar = PoseAgachar.new()
 	_esqueleto.add_child(_pose_agachar)
+	_rastro = Rastro.new()
+	add_child(_rastro)
 	_vermelho = Efeitos.material_luz(Color(1.0, 0.4, 0.3), 0.22)
 
 
@@ -195,7 +246,36 @@ func _montar_arvore() -> void:
 	arvore.add_node("mistura", mistura)
 	arvore.connect_node("mistura", 0, "pernas")
 	arvore.connect_node("mistura", 1, "cima")
-	arvore.connect_node("output", 0, "mistura")
+
+	# golpes: entram por cima de tudo (ou só do tronco, se estiver andando)
+	tocador.add_animation_library("golpe", Golpes.biblioteca(tocador))
+	var qual := AnimationNodeTransition.new()
+	qual.xfade_time = 0.0
+	qual.allow_transition_to_self = true
+	qual.input_count = Golpes.DADOS.size()
+	arvore.add_node("qual_golpe", qual)
+	var g := 0
+	for nome in Golpes.DADOS:
+		qual.set_input_name(g, nome)
+		var a := AnimationNodeAnimation.new()
+		a.animation = "golpe/" + nome
+		arvore.add_node("g_" + nome, a)
+		arvore.connect_node("qual_golpe", g, "g_" + nome)
+		g += 1
+	var um_tiro := AnimationNodeOneShot.new()
+	um_tiro.fadein_time = 0.05
+	um_tiro.fadeout_time = 0.14
+	for t in mira.get_track_count():
+		var caminho := mira.track_get_path(t)
+		if mistura.is_path_filtered(caminho):
+			um_tiro.set_filter_path(caminho, true)
+	um_tiro.filter_enabled = false
+	arvore.add_node("golpe", um_tiro)
+	arvore.connect_node("golpe", 0, "mistura")
+	arvore.connect_node("golpe", 1, "qual_golpe")
+	arvore.add_node("tempo", AnimationNodeTimeScale.new())
+	arvore.connect_node("tempo", 0, "golpe")
+	arvore.connect_node("output", 0, "tempo")
 
 	_arvore = AnimationTree.new()
 	_arvore.tree_root = arvore
@@ -215,12 +295,13 @@ func _montar_arvore() -> void:
 
 
 ## Prende um objeto num osso, informando onde ele fica com o boneco parado em T.
-func _prender(osso: String, no: Node3D, no_modelo: Transform3D) -> void:
+func _prender(osso: String, no: Node3D, no_modelo: Transform3D) -> BoneAttachment3D:
 	var b := BoneAttachment3D.new()
 	b.bone_name = osso
 	_esqueleto.add_child(b)
 	b.add_child(no)
 	no.transform = _esqueleto.get_bone_global_rest(_esqueleto.find_bone(osso)).affine_inverse() * no_modelo
+	return b
 
 
 func _material(cor: Color) -> StandardMaterial3D:
@@ -342,6 +423,11 @@ func atualizar(delta: float, nome: String, local: Vector2, mirando_arco: bool, s
 			nome = "lado"
 	elif nome == "parado" and _pouso > 0.0:
 		nome = "pousar"
+	elif nome == "parado" and em_combate and _arma_equipada in ["espada", "adaga"]:
+		nome = "prontidao"            # postura de luta enquanto tem inimigo atrás de você
+	andando_no_golpe = local.length() > 0.8
+	if nome == "morto" and golpe != "":
+		cancelar_golpe()
 
 	if _t_rolar >= 0.0:
 		_t_rolar += delta
@@ -356,8 +442,10 @@ func atualizar(delta: float, nome: String, local: Vector2, mirando_arco: bool, s
 	_ir(nome)
 
 	var livre := nome != "rolar" and nome != "morto"
+	_atualizar_golpe(delta)
 	if _pose_armas:
 		_pose_armas.ativa = livre
+		_pose_armas.golpeando = golpe != ""
 	var alvo := 1.0 if mirando_arco and livre else 0.0
 	_mistura = move_toward(_mistura, alvo, delta * 9.0) if livre else 0.0
 	_solto = soltou
@@ -377,7 +465,7 @@ func rolar(direcao: Vector3) -> void:
 	direcao.y = 0.0
 	if direcao.length() < 0.1:
 		return
-	_cancelar_gesto_corpo()
+	cancelar_golpe()
 	_giro.rotation.y = atan2(-direcao.x, -direcao.z)
 	_t_rolar = 0.0
 	estado = ""                    # recomeça mesmo se já estava rolando

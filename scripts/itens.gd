@@ -1,0 +1,80 @@
+class_name Itens
+## Peças de equipamento que os monstros deixam cair. Cada peça é um dicionário simples,
+## fácil de salvar: {espaco, raridade, nivel, nome, bonus: {vida, vigor, dano, defesa, critico}}.
+
+const ESPACOS := ["capacete", "colete", "luvas", "capa", "acessorio"]
+const NOMES_ESPACO := {"capacete": "Capacete", "colete": "Colete", "luvas": "Luvas", "capa": "Capa", "acessorio": "Acessório"}
+const RARIDADES := ["Comum", "Incomum", "Raro", "Épico", "Lendário"]
+const CORES: Array[Color] = [Color("#d8d8d0"), Color("#7fd46a"), Color("#5aa6f5"), Color("#c084f5"), Color("#ffae3b")]
+const PESOS := [62.0, 25.0, 9.0, 3.2, 0.8]
+const FORCA_DA_RARIDADE := [1.0, 1.5, 2.1, 2.9, 4.0]
+
+## espaço → [nomes possíveis], {bônus de base}
+const BASES := {
+	"capacete": [["Capuz de couro", "Elmo de ferro", "Máscara de caçador"], {"vida": 8.0, "defesa": 0.012}],
+	"colete": [["Gibão de couro", "Cota de malha", "Peitoral de aço"], {"vida": 14.0, "defesa": 0.020}],
+	"luvas": [["Luvas de couro", "Manoplas", "Braçadeiras de arqueiro"], {"dano": 0.025, "critico": 0.010}],
+	"capa": [["Capa de viajante", "Manto da mata", "Capa das sombras"], {"vigor": 10.0, "vida": 4.0}],
+	"acessorio": [["Anel de osso", "Colar de presa", "Amuleto da lua"], {"dano": 0.018, "critico": 0.018}],
+}
+
+
+## "minimo" é a pior raridade que pode sair; a sorte puxa pras melhores.
+static func sortear(nivel: int, sorte: int, minimo := 0) -> Dictionary:
+	var pesos := []
+	var total := 0.0
+	for r in PESOS.size():
+		var p: float = 0.0 if r < minimo else PESOS[r] * (1.0 + 0.08 * sorte * r)
+		pesos.append(p)
+		total += p
+	var sorteio := randf() * total
+	var raridade := minimo
+	for r in pesos.size():
+		sorteio -= pesos[r]
+		if pesos[r] > 0.0 and sorteio <= 0.0:
+			raridade = r
+			break
+	return criar(ESPACOS.pick_random(), raridade, nivel)
+
+
+static func criar(espaco: String, raridade: int, nivel: int) -> Dictionary:
+	var base: Array = BASES[espaco]
+	var escala: float = FORCA_DA_RARIDADE[raridade] * (1.0 + 0.07 * maxi(0, nivel - 1))
+	var bonus := {}
+	for chave in base[1]:
+		var v: float = base[1][chave] * escala * randf_range(0.85, 1.15)
+		bonus[chave] = roundf(v) if chave in ["vida", "vigor"] else snappedf(v, 0.005)
+	var nomes: Array = base[0]
+	return {"espaco": espaco, "raridade": raridade, "nivel": nivel,
+		"nome": nomes.pick_random(), "bonus": bonus}
+
+
+## Um número só pra comparar duas peças do mesmo espaço.
+static func poder(item: Dictionary) -> float:
+	var b: Dictionary = item["bonus"]
+	return b.get("vida", 0.0) / 10.0 + b.get("vigor", 0.0) / 14.0 + b.get("dano", 0.0) * 30.0 \
+		+ b.get("defesa", 0.0) * 35.0 + b.get("critico", 0.0) * 25.0
+
+
+static func preco_de_venda(item: Dictionary) -> int:
+	return roundi(4.0 * FORCA_DA_RARIDADE[item["raridade"]] * (1.0 + 0.1 * item["nivel"]))
+
+
+static func titulo(item: Dictionary) -> String:
+	return "%s  (%s, nv %d)" % [item["nome"], RARIDADES[item["raridade"]].to_lower(), item["nivel"]]
+
+
+static func resumo(item: Dictionary) -> String:
+	var partes := []
+	var b: Dictionary = item["bonus"]
+	if b.has("vida"):
+		partes.append("+%d vida" % b["vida"])
+	if b.has("vigor"):
+		partes.append("+%d vigor" % b["vigor"])
+	if b.has("dano"):
+		partes.append("+%s%% dano" % String.num(b["dano"] * 100.0, 1))
+	if b.has("defesa"):
+		partes.append("+%s%% defesa" % String.num(b["defesa"] * 100.0, 1))
+	if b.has("critico"):
+		partes.append("+%s%% crítico" % String.num(b["critico"] * 100.0, 1))
+	return " · ".join(partes)

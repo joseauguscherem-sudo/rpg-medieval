@@ -73,3 +73,15 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - 4 habilidades + ult por arma, **cada arma com mistura diferente** (ataque, defesa, mobilidade).
 - Refazer o disparo múltiplo (ele achou ruim). Chuva de flechas na ult.
 
+## Sistemas novos (10/12/2026, à noite)
+- `scripts/golpes.gd`: cada golpe é um recorte de animação pronta com o ritmo refeito. É a única fonte
+  dos tempos (animação, dano, trava e rastro). Golpe novo = uma linha na tabela + `preparar("nome", ...)`.
+- `scripts/rastro.gd` risco da lâmina; `scripts/pose_armas.gd` só cajado em pé e guarda.
+- Nível por arma (até 100, +2% de dano cada): Q libera no 3, F no 5, R no 8; golpes maiores no 10 e 20.
+  Personagem até 50.
+- Itens: `scripts/itens.gd` (raridades e bônus), `scripts/saque.gd` (no chão). Armeiro vende e compra.
+- Chefe: `scripts/lobisomem.gd`, corpo em `scripts/modelo_lobisomem.gd`. Lobos raros têm poder próprio.
+- Falta: modelo melhor de lobisomem e dos bichos do pântano (o José está vendo no meshy.ai), mais golpes
+  (pacote Universal Animation Library 2, ainda não baixado), multiplayer.
+- Antes de dizer que funciona: `tests/teste_jogo.gd` usa todas as habilidades das quatro armas.
+

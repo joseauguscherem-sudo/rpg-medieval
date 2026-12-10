@@ -14,20 +14,19 @@ func cancelar_recuperacao(habilidade: int) -> bool:
 func basico() -> void:
 	_combo = (_combo + 1) % 3 if Time.get_ticks_msec() < _fim_combo else 0
 	_fim_combo = Time.get_ticks_msec() + 1250
-	var lado := 1.0 if _combo != 1 else -1.0
-	preparar(["corte", "reves", "pesado"][_combo], [0.12, 0.12, 0.20][_combo], [0.37, 0.39, 0.56][_combo],
-		_corte.bind(2.85, 12.0 + _combo * 3.0, 0.05, lado))
+	var estilo: String = ["corte", "reves", "final"][_combo]
+	preparar(estilo, _corte.bind(2.85, 12.0 + _combo * 3.0, 0.05, 0.09 if _combo == 2 else 0.05))
 
 
 func especial(n: int) -> bool:
 	match n:
-		0: preparar("giro", 0.24, 0.62, _girar)
-		1: preparar("pesado", 0.21, 0.55, _corte.bind(3.35, 28.0, 0.60, 0.0))
+		0: preparar("giro", _girar)
+		1: preparar("pesado", _pesado, BRASA)
 		2:
 			guarda = 1.65
 			jogador.boneco.mostrar_guarda(guarda)
 			_recuperacao = 0.17
-		3: preparar("ruptura", 0.31, 0.76, _ruptura)
+		3: preparar("ruptura", _ruptura, BRASA)
 	return true
 
 
@@ -36,47 +35,54 @@ func bloquear(dano: float) -> float:
 		return dano
 	guarda = 0.0
 	jogador.boneco.mostrar_guarda(0.0)
-	Efeitos.explosao(jogador.get_parent(), jogador.global_position + Vector3.UP * 1.10, ACO, 10, 2.1, false)
-	preparar("reves", 0.12, 0.34, _corte.bind(2.65, 13.0, -0.24, -1.0))
+	Efeitos.explosao(jogador.get_parent(), jogador.global_position + Vector3.UP * 1.10, ACO, 14, 2.6, false)
+	preparar("contra", _corte.bind(2.65, 13.0, -0.24, 0.07))
 	return dano * 0.25
 
 
 func concluir_investida() -> void:
-	_corte(2.65, 12.0, 0.54, 0.0)
+	_corte(2.65, 12.0, 0.54, 0.07)
 
 
-func _corte(alcance: float, dano: float, cone: float, lado: float) -> void:
+func _corte(alcance: float, dano: float, cone: float, pausa: float) -> void:
+	_ferir(alvos_perto(alcance, cone), dano, pausa)
+	ferir_treino(jogador.global_position, alcance, cone, dano)
+
+
+func _pesado() -> void:
+	var evolucao := jogador.evolucao()
 	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
-	var de := jogador.global_position + Vector3.UP * 1.01
-	var base := Basis.looking_at(frente, Vector3.UP) * Basis(Vector3.BACK, -0.52 * lado if lado != 0.0 else 1.21)
-	Efeitos._corte(jogador.get_parent(), Transform3D(base, de + frente * 1.1), Efeitos.lua_mesh(1.18, 0.15), ACO, 0.0)
-	_ferir(alvos_perto(alcance, cone), dano)
+	var onde := jogador.global_position + frente * 1.7
+	Efeitos.onda(jogador.get_parent(), onde + Vector3.UP * 0.1, Vector3.UP, BRASA, 1.9 * evolucao, 0.3)
+	Efeitos.explosao(jogador.get_parent(), onde + Vector3.UP * 0.15, Color("#b9925f"), 16, 3.0, false)
+	_corte(3.35 * evolucao, 28.0, 0.60, 0.11)
 
 
 func _girar() -> void:
-	var de := jogador.global_position + Vector3.UP * 0.83
-	var mundo := jogador.get_parent()
-	for i in 4:
-		var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw + i * PI / 2.0)
-		var base := Basis.looking_at(frente, Vector3.UP) * Basis(Vector3.RIGHT, PI / 2.0)
-		Efeitos._corte(mundo, Transform3D(base, de + frente * 0.79), Efeitos.lua_mesh(1.25, 0.16), ACO, i * 0.028)
-	_ferir(alvos_perto(3.15, -1.0), 17.0)
+	var raio := 3.15 * jogador.evolucao()
+	Efeitos.onda(jogador.get_parent(), jogador.global_position + Vector3.UP * 0.9, Vector3.UP, ACO, raio, 0.28)
+	_ferir(alvos_perto(raio, -1.0), 17.0, 0.07)
+	ferir_treino(jogador.global_position, raio, -1.0, 17.0)
 
 
 func _ruptura() -> void:
 	var de := jogador.global_position
 	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
-	for i in range(1, 6):
+	var passos := roundi(5 * jogador.evolucao())
+	for i in range(1, passos + 1):
 		var p := de + frente * (i * 0.8) + Vector3.UP * 0.12
-		Efeitos.explosao(jogador.get_parent(), p, BRASA, 8, 2.4, false)
+		Efeitos.explosao(jogador.get_parent(), p, BRASA, 10, 3.2, false)
 		Efeitos._corte(jogador.get_parent(), Transform3D(Basis.looking_at(frente, Vector3.UP), p),
 			Efeitos.risco_mesh(0.38, 0.09 * (-1 if i % 2 == 0 else 1)), BRASA, i * 0.025)
-	_ferir(alvos_perto(4.75, 0.36), 38.0)
+	var alcance := 0.8 * passos + 0.75
+	_ferir(alvos_perto(alcance, 0.36), 38.0, 0.12)
+	ferir_treino(de, alcance, 0.36, 38.0)
+	jogador.tremer(0.1)
 
 
-func _ferir(alvos: Array[Lobo], dano: float) -> void:
+func _ferir(alvos: Array[Lobo], dano: float, pausa: float) -> void:
 	for alvo in alvos:
-		alvo.receber_impacto(dano * jogador.multiplicador_dano(), alvo.global_position + Vector3.UP * 0.67)
+		acertar(alvo, dano, ACO, pausa)
 		# Impacto e recuo, sem aplicar raízes ou veneno.
 		if alvo._vivo():
 			var plano := alvo.global_position - jogador.global_position
@@ -84,4 +90,4 @@ func _ferir(alvos: Array[Lobo], dano: float) -> void:
 			alvo.repelir(plano.normalized() * (4.8 if dano > 25.0 else 1.9))
 		jogador.foco = minf(1.0, jogador.foco + 0.065)
 	if not alvos.is_empty():
-		jogador.tremer(0.032 if dano < 25.0 else 0.065)
+		jogador.tremer(0.035 if dano < 25.0 else 0.08)

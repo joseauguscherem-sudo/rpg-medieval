@@ -24,7 +24,9 @@ func _physics_process(delta: float) -> void:
 	if not batida.is_empty():
 		var alvo: Object = batida.collider
 		if alvo is Acerto and alvo.dono is Lobo:
-			alvo.dono.dano_area(dano, CombateAdaga.LAMINA)
+			alvo.dono.dano_area(dano, CombateAdaga.LAMINA, true)
+		elif alvo is Alvo:
+			alvo.receber_flecha(dano, batida.position)
 		Efeitos.explosao(get_parent(), batida.position, CombateAdaga.LAMINA, 5, 1.0, false)
 		queue_free()
 		return

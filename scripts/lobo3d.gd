@@ -42,6 +42,16 @@ func tocar(nome: String, ritmo := 1.0) -> void:
 	_tocador.speed_scale = ritmo
 
 
+## Troca o tom do pelo depois de já montado.
+func pintar(tom: Color) -> void:
+	for m in _malhas:
+		for sup in m.mesh.get_surface_count():
+			var tinta := m.mesh.surface_get_material(sup).duplicate() as BaseMaterial3D
+			tinta.albedo_color *= tom
+			m.set_surface_override_material(sup, tinta)
+	cor = tom
+
+
 ## Luz por cima do corpo (aviso de golpe, dano, fúria). Alfa 0 apaga.
 func brilhar(luz: Color) -> void:
 	_brilho.albedo_color = luz

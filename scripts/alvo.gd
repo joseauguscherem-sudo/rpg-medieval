@@ -9,6 +9,7 @@ var _relogio := 0.0
 
 
 func _ready() -> void:
+	add_to_group("treino")
 	var col := CollisionShape3D.new()
 	var forma := BoxShape3D.new()
 	forma.size = Vector3(1.2, 2.0, 0.3)

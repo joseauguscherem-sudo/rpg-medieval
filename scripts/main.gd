@@ -12,6 +12,7 @@ extends Node3D
 ##   --dash                  dá um dash logo antes da foto
 ##   --multi                 solta o disparo múltiplo
 ##   --lobo=nivel,metros     põe um lobo na frente, já atacando (pra ver os golpes)
+##   --chefe=metros          põe o lobisomem na frente (pra ver a luta)
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -58,6 +59,14 @@ func _ready() -> void:
 		lobo.percepcao = 30.0
 		lobo._recarga_garra = 0.0
 		add_child(lobo)
+
+	if _args.has("chefe"):
+		var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
+		var chefe := Lobisomem.new()
+		chefe.jogador = jogador
+		chefe.position = jogador.position + frente * float(_args["chefe"])
+		chefe.percepcao = 30.0
+		add_child(chefe)
 
 	var hud := Hud.new()
 	hud.jogador = jogador

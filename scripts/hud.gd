@@ -13,6 +13,12 @@ var _txt_vigor: Label
 var _barra_xp: ProgressBar
 var _txt_xp: Label
 var _barra_carga: ProgressBar
+var _barra_arma: ProgressBar
+var _txt_arma: Label
+var _noticias: VBoxContainer
+var _chefe: VBoxContainer
+var _chefe_nome: Label
+var _chefe_barra: ProgressBar
 var _cheio_carga: StyleBoxFlat
 var _aviso: Label
 var _tempo_aviso := 0.0
@@ -46,6 +52,17 @@ func _ready() -> void:
 	var xp := _barra(Vector2(20, 94), Vector2(280, 14), Color(0.2, 0.5, 0.85))
 	_barra_xp = xp[0]
 	_txt_xp = xp[1]
+
+	var da_arma := _barra(Vector2(20, 114), Vector2(280, 14), Color(0.78, 0.5, 0.18))
+	_barra_arma = da_arma[0]
+	_txt_arma = da_arma[1]
+
+	# itens pegos, níveis e recados: uma listinha que some sozinha
+	_noticias = VBoxContainer.new()
+	_noticias.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ancorar(_noticias, Control.PRESET_CENTER_TOP, Rect2(-300, 62, 600, 140))
+	add_child(_noticias)
+	_montar_chefe()
 
 	var bussola := Bussola.new()
 	bussola.jogador = jogador
@@ -83,7 +100,8 @@ func _ready() -> void:
 
 	_ajuda = _rotulo(14)
 
-	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -104, 530, 90))
+	_ajuda.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -170, 560, 158))
 
 	_perf = _rotulo(13)
 	_ancorar(_perf, Control.PRESET_TOP_RIGHT, Rect2(-230, 210, 214, 76))
@@ -93,6 +111,66 @@ func _ready() -> void:
 	jogador.levou_dano.connect(func(_q): _ferida.color.a = 0.35)
 	jogador.subiu_de_nivel.connect(func(n): mostrar_aviso("Nível %d!" % n, Color(0.6, 0.85, 1.0), 2.5))
 	jogador.morreu.connect(func(): mostrar_aviso("Você caiu... voltando pra cidade", Color(1.0, 0.5, 0.4), 3.0))
+	jogador.avisar.connect(noticia)
+
+
+## Recado curto no alto da tela (no máximo quatro por vez).
+func noticia(texto: String, cor: Color) -> void:
+	while _noticias.get_child_count() >= 4:
+		var velha := _noticias.get_child(0)
+		_noticias.remove_child(velha)
+		velha.queue_free()
+	var l := Label.new()
+	l.text = texto
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 18)
+	l.add_theme_color_override("font_color", cor)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", 5)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_noticias.add_child(l)
+	var t := l.create_tween()
+	t.tween_interval(3.2)
+	t.tween_property(l, "modulate:a", 0.0, 0.6)
+	t.tween_callback(l.queue_free)
+
+
+## Barra grande do chefe, que só aparece perto dele.
+func _montar_chefe() -> void:
+	_chefe = VBoxContainer.new()
+	_chefe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ancorar(_chefe, Control.PRESET_CENTER_BOTTOM, Rect2(-195, -112, 390, 52))
+	add_child(_chefe)
+	_chefe_nome = Label.new()
+	_chefe_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_chefe_nome.add_theme_font_size_override("font_size", 19)
+	_chefe_nome.add_theme_color_override("font_outline_color", Color.BLACK)
+	_chefe_nome.add_theme_constant_override("outline_size", 6)
+	_chefe.add_child(_chefe_nome)
+	_chefe_barra = ProgressBar.new()
+	_chefe_barra.show_percentage = false
+	_chefe_barra.custom_minimum_size = Vector2(390, 14)
+	_chefe_barra.step = 0.001
+	var fundo := StyleBoxFlat.new()
+	fundo.bg_color = Color(0, 0, 0, 0.65)
+	var cheio := StyleBoxFlat.new()
+	cheio.bg_color = Color(0.72, 0.12, 0.1)
+	_chefe_barra.add_theme_stylebox_override("background", fundo)
+	_chefe_barra.add_theme_stylebox_override("fill", cheio)
+	_chefe.add_child(_chefe_barra)
+	_chefe.hide()
+
+
+func _atualizar_chefe() -> void:
+	var achado: Lobo
+	for c: Lobo in get_tree().get_nodes_in_group("chefes"):
+		if c._vivo() and c.global_position.distance_to(jogador.global_position) < 30.0:
+			achado = c
+	_chefe.visible = achado != null and not jogador.em_menu
+	if achado:
+		_chefe_nome.text = achado._nome_exibido()
+		_chefe_barra.max_value = achado.vida_max
+		_chefe_barra.value = achado.vida
 
 
 func mostrar_aviso(texto: String, cor: Color, segundos: float) -> void:
@@ -126,6 +204,16 @@ func _process(delta: float) -> void:
 	_barra_xp.value = jogador.xp
 	_txt_xp.text = "XP %d / %d" % [jogador.xp, falta]
 
+
+	_barra_arma.visible = not jogador.sem_arma
+	if not jogador.sem_arma:
+		var m: Array = jogador.maestria[jogador.arma]
+		var precisa := Jogador.xp_arma_para_subir(m[0])
+		_barra_arma.max_value = precisa
+		_barra_arma.value = m[1]
+		_txt_arma.text = "%s nv %d   %d / %d" % [ArmasIniciais.DADOS[jogador.arma][0], m[0], m[1], precisa]
+	_atualizar_chefe()
+	_noticias.visible = not jogador.em_menu
 
 	_barra_carga.visible = jogador.carregando
 	_barra_carga.value = jogador.carga

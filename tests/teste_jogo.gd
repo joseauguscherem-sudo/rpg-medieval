@@ -76,6 +76,7 @@ func _rodar() -> void:
 	floresta = Floresta.new()
 	mundo.add_child(floresta)
 	j = Jogador.new()
+	j.tudo_liberado = true          # os testes usam todas as habilidades desde o começo
 	j.classe = load("res://data/classes/arqueiro.tres")
 	j.position = Vector3(0, 0.05, 5)
 	mundo.add_child(j)
@@ -88,6 +89,9 @@ func _rodar() -> void:
 	await _testa_armas_e_pantano()
 	await _testa_conversa()
 	await _testa_mobilidade_nova()
+	await _testa_habilidades_todas()
+	await _testa_evolucao_e_itens()
+	await _testa_chefe()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -519,7 +523,7 @@ func _testa_armas_e_pantano() -> void:
 	j.equipar("adaga")
 	alvo = _lobo(ARENA + Vector3(0, 0.05, -1.55), 3, 0, 0.0)
 	await _toque("hab_e")
-	await _espera(0.13)
+	await _espera(Golpes.DADOS["veneno"]["impacto"] + 0.05)
 	_checa("adaga aplica veneno com E", alvo._veneno > 0.0)
 	alvo.queue_free()
 	await _espera(0.08)
@@ -613,7 +617,10 @@ func _testa_conversa() -> void:
 	await _espera(0.66)
 	Input.action_release("hab_e")
 	_checa("segurar E abre a conversa", armeiro._tela.visible and j.em_menu)
-	_checa("opções aparecem depois da fala", armeiro._respostas.get_child_count() == 3)
+	# armas, comprar, perguntar e sair (vender só aparece com peça na mochila)
+	j.inventario.clear()
+	armeiro._entrada()
+	_checa("opções aparecem depois da fala", armeiro._respostas.get_child_count() == 4)
 	armeiro._lista_de_armas()
 	_checa("armeiro oferece as quatro armas e voltar", armeiro._respostas.get_child_count() == 5)
 	armeiro._escolher("espada")
@@ -716,3 +723,193 @@ func _tecla_fisica(tecla: Key) -> InputEventKey:
 	var evento := InputEventKey.new()
 	evento.physical_keycode = tecla
 	return evento
+
+
+## Aponta o centro da tela para um ponto (a câmera fica no ombro, por isso mede do raio da tela).
+func _mirar_no(ponto: Vector3) -> void:
+	for tentativa in 3:
+		var d: Vector3 = ponto - j.camera.project_ray_origin(j.get_viewport().get_visible_rect().size / 2.0)
+		j.definir_angulo(rad_to_deg(atan2(-d.x, -d.z)), clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.0, 0.6))
+		await _espera(0.22)
+
+
+func _alvo_parado(distancia: float, nivel := 20) -> Lobo:
+	var l := _lobo(ARENA + Vector3(0, 0.05, -distancia), nivel, 0, 0.0)
+	l.preso = 60.0
+	l._mostrar_raizes = false
+	return l
+
+
+## Cada habilidade de cada arma precisa fazer o que promete (um erro aqui passa despercebido).
+func _testa_habilidades_todas() -> void:
+	var casos := {
+		"espada": [1.7, ["atacar", "hab_q", "hab_e", "hab_r"]],
+		"adaga": [1.6, ["atacar", "hab_e", "hab_f", "hab_r"]],
+		"cajado": [3.5, ["atacar", "hab_q", "hab_e", "hab_f", "hab_r"]],
+	}
+	for arma in casos:
+		j.equipar(arma)
+		for acao in casos[arma][1]:
+			await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.15)
+			j.foco = 1.0
+			var l := _alvo_parado(casos[arma][0])
+			await _espera(0.15)
+			if arma == "cajado":
+				await _mirar_no(l.global_position + Vector3.UP * 0.5)
+			var antes := l.vida
+			await _toque(acao)
+			await _espera(1.4)
+			_checa("%s: %s causa dano" % [arma, acao], l.vida < antes, "%.0f -> %.0f" % [antes, l.vida])
+			l.queue_free()
+			await _espera(0.9)
+
+
+func _testa_evolucao_e_itens() -> void:
+	# alvo de treino apanha das armas de perto
+	var treino: Alvo = get_nodes_in_group("treino")[0]
+	j.equipar("espada")
+	await _por(treino.global_position + Vector3(0, 0.05, 1.5), Vector3.FORWARD, 0.0)
+	var acertos := treino.acertos
+	await _toque("atacar")
+	await _espera(0.6)
+	_checa("a espada acerta o alvo de treino", treino.acertos > acertos)
+
+	# nível da arma: habilidade travada, sobe usando e fica mais forte
+	j.tudo_liberado = false
+	j.maestria["espada"] = [1, 0]
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.15)
+	await _toque("hab_q")
+	await _espera(0.2)
+	_checa("Q travado no nível 1 da arma", j.combate_arma.recargas[0] == 0.0 and not j.liberada("prender"))
+	var dano_antes := j.multiplicador_dano()
+	j.ganhar_xp_arma(Jogador.xp_arma_para_subir(1) + Jogador.xp_arma_para_subir(2))
+	_checa("a arma sobe de nível usando e libera o Q", j.nivel_arma() == 3 and j.liberada("prender"))
+	_checa("arma mais alta causa mais dano", j.multiplicador_dano() > dano_antes)
+	j.tudo_liberado = true
+
+	# peça caída no chão: passa em cima, veste e fica mais forte
+	j.equipamento.clear()
+	j.inventario.clear()
+	j._recalcular()
+	var vida_antes := j.vida_max
+	await _por(ARENA + Vector3.UP * 0.05)
+	var colete := Itens.criar("colete", 3, 10)
+	Saque.soltar(mundo, j.global_position + Vector3(0, 0, -0.5), j, colete)
+	await _espera(1.2)
+	_checa("pegar uma peça no chão já veste", j.equipamento.has("colete") and j.vida_max > vida_antes,
+		"vida %.0f -> %.0f" % [vida_antes, j.vida_max])
+	j.pegar_item(Itens.criar("colete", 4, 12))
+	_checa("peça repetida vai pra mochila", j.inventario.size() == 1)
+	var antes_de_trocar := j.vida_max
+	j.vestir(0)
+	_checa("vestir da mochila troca as peças", j.vida_max > antes_de_trocar and j.inventario.size() == 1)
+	var guardado := j.equipamento.duplicate(true)
+	Progresso.arquivo = "user://teste_itens.cfg"
+	Progresso.ativo = true
+	Progresso.salvar(j)
+	j.equipamento = {}
+	j.maestria["espada"] = [1, 0]
+	Progresso.carregar(j)
+	_checa("peças e nível da arma sobrevivem ao salvamento", j.equipamento == guardado and j.inventario.size() == 1)
+	Progresso.ativo = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progresso.arquivo))
+	j.equipamento.clear()
+	j.inventario.clear()
+	j.equipar("espada")
+	j._recalcular()
+
+	# da nuvem não se ataca
+	j.equipar("cajado")
+	j.recarga_dash = 0.0
+	await _por(ARENA + Vector3.UP * 0.05)
+	await _toque("dash")
+	await _espera(0.5)
+	await _toque("hab_r")
+	j.foco = 1.0
+	await _toque("hab_r")
+	await _espera(0.3)
+	_checa("voando na nuvem não dá pra atacar", j.nuvem != null and j.foco == 1.0)
+	await _toque("dash")
+	await _espera(1.0)
+
+	# emboscada cai nas costas mesmo com o lobo virado
+	j.equipar("adaga")
+	var base := Vector3(Floresta.TRILHA[2].x, 0.05, Floresta.TRILHA[2].y)
+	for virado in [0.0, PI]:
+		await _por(base, Vector3.FORWARD, -0.15)
+		j.combate_arma.recargas = [0.0, 0.0, 0.0]
+		var l := _lobo(base + Vector3(0, 0, -5.0), 20, 0, 0.0)
+		l.preso = 30.0
+		l._rumo = virado
+		l._rumo_visto = virado
+		await _espera(0.3)
+		var nariz := Vector3(0, 0, -1).rotated(Vector3.UP, l._carcaca.rotation.y)
+		await _toque("hab_q")
+		await _espera(0.6)
+		var lado := (j.global_position - l.global_position) * Vector3(1, 0, 1)
+		_checa("emboscada vai pras costas (lobo a %.0f graus)" % rad_to_deg(virado), nariz.dot(lado.normalized()) < -0.5)
+		l.queue_free()
+		await _espera(0.4)
+
+	# lobos raros têm ataque próprio, com aviso no chão
+	for tipo in ["da Geada", "da Peçonha", "do Trovão"]:
+		await _por(base, Vector3.FORWARD, -0.15)
+		j.vida = j.vida_max
+		var raro := _lobo(base + Vector3(0, 0, -3.0), 6, 0, 30.0)
+		raro.tornar_raro(tipo)
+		raro._recarga_especial = 0.0
+		raro._folga = 99.0
+		raro.alertar(false)
+		var avisou := false
+		for passo in 40:
+			await _espera(0.1)
+			avisou = avisou or raro._marca_alvo.visible
+		_checa("lobo %s avisa e solta o poder" % tipo, avisou and j.vida < j.vida_max, "vida %.0f" % j.vida)
+		raro.queue_free()
+		await _espera(0.5)
+	j.lento = 0.0
+
+
+func _testa_chefe() -> void:
+	var base := Vector3(Floresta.TRILHA[3].x, 0.05, Floresta.TRILHA[3].y)
+	j.equipar("espada")
+	await _por(base, Vector3.FORWARD, -0.15)
+	var chefe := Lobisomem.new()
+	chefe.jogador = j
+	chefe.position = base + Vector3(0, 0, -9.0)
+	chefe.percepcao = 40.0
+	mundo.add_child(chefe)
+	await _espera(0.2)
+	_checa("o lobisomem é o chefe de nível 15", chefe.nivel == 15 and chefe.vida_max >= 1000.0)
+	j.durabilidade_de_teste = true
+	var golpes := {}
+	var apanhou := false
+	for passo in 200:
+		await _espera(0.1)
+		if chefe._habilidade != "":
+			golpes[chefe._habilidade] = true
+		apanhou = apanhou or j.vida < j.vida_max
+		j.vida = j.vida_max
+		if passo % 35 == 0:                 # se afasta, pra ele variar os golpes
+			j.global_position = chefe.global_position + Vector3(0, 0, 9.0)
+	_checa("o chefe usa os três golpes", golpes.size() == 3, str(golpes.keys()))
+	_checa("os golpes do chefe machucam", apanhou)
+	chefe.vida = chefe.vida_max * 0.45
+	await _espera(0.2)
+	_checa("na metade da vida ele chama a matilha", get_nodes_in_group("reforcos").size() == 3)
+	chefe.vida = chefe.vida_max * 0.2
+	await _espera(0.2)
+	_checa("no último quarto entra em fúria", chefe._enfurecido)
+	var moedas := j.moedas
+	chefe.dano_area(99999.0, Color.WHITE, true)
+	await _espera(0.4)
+	_checa("o chefe morto solta duas peças boas e moedas",
+		get_nodes_in_group("saques").filter(func(n): return n.item["raridade"] >= 2).size() >= 2 and j.moedas > moedas)
+	for n in get_nodes_in_group("saques"):
+		n.queue_free()
+	chefe.queue_free()
+	for n in get_nodes_in_group("reforcos"):
+		n.queue_free()
+	j.durabilidade_de_teste = false
+	await _espera(0.5)
+

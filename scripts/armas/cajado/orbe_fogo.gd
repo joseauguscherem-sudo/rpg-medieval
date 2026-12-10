@@ -46,7 +46,10 @@ func _explodir(onde: Vector3) -> void:
 	Efeitos.explosao(mundo, onde, COR, 24, 3.6, false)
 	Efeitos.onda(mundo, onde, Vector3.UP, COR, 2.7, 0.45)
 	for alvo: Lobo in Alvos.perto(mundo, onde, 2.7):
-		alvo.dano_area(dano, COR)
+		alvo.dano_area(dano, COR, true)
 		if is_instance_valid(jogador) and jogador.arma == "cajado":
 			jogador.foco = minf(1.0, jogador.foco + 0.06)
+	for alvo: Alvo in get_tree().get_nodes_in_group("treino"):
+		if alvo.global_position.distance_to(Vector3(onde.x, alvo.global_position.y, onde.z)) <= 2.7:
+			alvo.receber_flecha(dano, onde)
 	queue_free()
