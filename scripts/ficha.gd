@@ -4,18 +4,6 @@ extends Control
 ## Não pausa o jogo, porque vai ser co-op.
 
 const ESPACOS := ["Capacete", "Colete", "Luvas", "Acessório", "Capa", "Mascote"]
-const ARVORE := """ARCO
-      Besta  ·  Arco longo  ·  Mosquete            bloqueados
-
-ESPADA
-      Espada longa  ·  Espadas duplas              bloqueadas
-
-ADAGA
-
-CAJADO
-
-A maestria vai subir usando a arma e liberar as da mesma família."""
-
 var jogador: Jogador
 
 var _fundo: PanelContainer
@@ -23,7 +11,7 @@ var _titulo: Label
 var _aviso: Label
 var _boneco: Boneco3D
 var _linhas := {}
-var _armas: Label
+var _armas: VBoxContainer
 
 
 func _ready() -> void:
@@ -58,11 +46,10 @@ func _ready() -> void:
 	_fundo.add_child(abas)
 	_montar_personagem(abas)
 	_montar_evolucao(abas)
-	var armas := Label.new()
-	armas.name = "Armas"
-	_armas = armas
-	armas.text = ARVORE
-	abas.add_child(armas)
+	_armas = VBoxContainer.new()
+	_armas.name = "Habilidades"
+	_armas.add_theme_constant_override("separation", 8)
+	abas.add_child(_armas)
 
 
 func _montar_personagem(abas: TabContainer) -> void:
@@ -147,10 +134,39 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _listar_habilidades() -> void:
+	for filho in _armas.get_children():
+		_armas.remove_child(filho)
+		filho.queue_free()
+	var titulo := Label.new()
+	titulo.add_theme_font_size_override("font_size", 21)
+	_armas.add_child(titulo)
+	if jogador.sem_arma:
+		titulo.text = "Vai até o armeiro para escolher tua primeira arma."
+		return
+	var id := jogador.arma
+	var nomes: Array = ArmasIniciais.DADOS[id]
+	titulo.text = nomes[0]
+	for n in 5:
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 11)
+		_armas.add_child(linha)
+		if id != "arco":
+			var arte := TextureRect.new()
+			arte.texture = ArmasIniciais.icone(id, n)
+			arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			arte.custom_minimum_size = Vector2(49, 49)
+			linha.add_child(arte)
+		var rotulo := Label.new()
+		rotulo.text = "%s  ·  %s\n%s" % [["Q", "E", "F", "R", "Shift"][n], nomes[n + 2], ArmasIniciais.DESCRICOES[id][n]]
+		linha.add_child(rotulo)
+
+
 func abrir(sim: bool) -> void:
 	if sim:
-		_armas.text = "Emprestada pelo armeiro: %s\n\n%s" % [ArmasIniciais.DADOS[jogador.arma][0], ARVORE]
-		_boneco.equipar(jogador.arma)
+		_listar_habilidades()
+		_boneco.equipar("" if jogador.sem_arma else jogador.arma)
 	_fundo.visible = sim
 	jogador.em_menu = sim
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if sim else Input.MOUSE_MODE_CAPTURED

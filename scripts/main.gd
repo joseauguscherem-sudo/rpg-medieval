@@ -69,8 +69,12 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().is_empty() or _args.has("armeiro"):
 		var armeiro := Armeiro.new()
 		armeiro.jogador = jogador
+		jogador.armeiro = armeiro
 		add_child(armeiro)
 		if not jogador.arma_escolhida:
+			jogador.sem_arma = true
+			jogador.boneco.equipar("")
+		if _args.has("armeiro"):
 			armeiro.abrir.call_deferred()
 	elif ArmasIniciais.IDS.has(_args.get("arma", "")):
 		jogador.equipar(_args["arma"])

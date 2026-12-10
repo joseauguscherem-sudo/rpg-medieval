@@ -1,7 +1,7 @@
 # Plano do jogo (ideias do José, 2026-12-10)
 
 Para retomar com qualquer IA: ler `AGENTS.md`, depois este arquivo e `pedidos-pendentes.md`.
-Marcado com (sugestão) = ideia da IA, o José ainda não decidiu.
+Marcado com (sugestão) = ideia da IA, o José ainda não decidiu. Para as decisões mais recentes de controles, progressão e equipamentos, leia [Direção de armas e classes](direcao-armas-e-classes.md).
 
 ## Hoje
 Personagem 3D, arco completo na opinião dele (Q prende, E carregada, F veneno, R chuva), atributos ao
@@ -61,3 +61,4 @@ raro, épico, lendário (sugestão).
 ## Perguntas pra quando voltar
 - Confirma a espada como próxima arma?
 - Armas de longe do arco (mosquete): pólvora cabe no teu mundo?
+

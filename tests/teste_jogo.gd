@@ -38,7 +38,7 @@ func _toque(acao: String) -> void:
 
 ## Coloca o personagem em "p" olhando na direção "para".
 func _por(p: Vector3, para := Vector3(0, 0, -1), pitch := -0.2) -> void:
-	for a in ["frente", "tras", "esquerda", "direita", "dash", "pular", "atacar", "hab_e", "mirar"]:
+	for a in ["frente", "tras", "esquerda", "direita", "dash", "correr", "agachar", "pular", "atacar", "hab_e", "mirar"]:
 		Input.action_release(a)
 	j.global_position = p
 	j.velocity = Vector3.ZERO
@@ -86,6 +86,8 @@ func _rodar() -> void:
 	await _testa_colisoes()
 	await _testa_lobos()
 	await _testa_armas_e_pantano()
+	await _testa_conversa()
+	await _testa_mobilidade_nova()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -110,7 +112,7 @@ func _testa_movimento() -> void:
 	await _por(Vector3(0, 0.05, 8))
 	Input.action_press("frente")
 	Input.action_press("direita")
-	Input.action_press("dash")
+	Input.action_press("correr")
 	await _espera(1.0)
 	_checa("correr na diagonal usa a corrida em diagonal", j.correndo and j.animacao_atual == "correr",
 		j.animacao_atual)
@@ -128,7 +130,7 @@ func _testa_movimento() -> void:
 	await _por(CAMPO)
 	await _espera(1.2)
 	Input.action_press("frente")
-	Input.action_press("dash")
+	Input.action_press("correr")
 	var trocas := 0
 	var antes := false
 	for i in 720:
@@ -143,7 +145,7 @@ func _testa_movimento() -> void:
 
 	await _por(CAMPO)
 	Input.action_press("frente")
-	Input.action_press("dash")
+	Input.action_press("correr")
 	await _espera(6.0)
 	_checa("fora de combate correr não gasta vigor", j.correndo and j.vigor > j.vigor_max - 20.0, "vigor %.0f" % j.vigor)
 
@@ -505,6 +507,7 @@ func _testa_armas_e_pantano() -> void:
 	var antes := alvo.vida
 	j.equipar("espada")
 	await _toque("atacar")
+	await _espera(0.16)
 	_checa("espada acerta um inimigo na frente", alvo.vida < antes)
 	await _toque("hab_f")
 	var vida_com_guarda := j.vida
@@ -516,6 +519,7 @@ func _testa_armas_e_pantano() -> void:
 	j.equipar("adaga")
 	alvo = _lobo(ARENA + Vector3(0, 0.05, -1.55), 3, 0, 0.0)
 	await _toque("hab_e")
+	await _espera(0.13)
 	_checa("adaga aplica veneno com E", alvo._veneno > 0.0)
 	alvo.queue_free()
 	await _espera(0.08)
@@ -527,6 +531,7 @@ func _testa_armas_e_pantano() -> void:
 	alvo = _lobo(Vector3(ponto.x, 0.05, ponto.z), 3, 0, 0.0)
 	await _espera(0.08)
 	await _toque("hab_q")
+	await _espera(0.24)
 	_checa("cajado enraíza com magia de gelo", alvo.preso > 0)
 	alvo.queue_free()
 
@@ -576,3 +581,72 @@ func _testa_armas_e_pantano() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progresso.arquivo))
 	Progresso.arquivo = arquivo_anterior
 	Progresso.ativo = false
+
+func _testa_conversa() -> void:
+	var armeiro := Armeiro.new()
+	armeiro.jogador = j
+	j.armeiro = armeiro
+	mundo.add_child(armeiro)
+	await _espera(0.1)
+	_checa("o diálogo inicia fechado", not armeiro._tela.visible)
+	await _por(Armeiro.LOCAL + Vector3(0, 0, 1.5))
+	await _toque("hab_e")
+	_checa("toque curto perto do armeiro não abre diálogo nem ativa E",
+		not armeiro._tela.visible and j.combate_arma.recargas[1] == 0.0)
+	Input.action_press("hab_e")
+	await _espera(0.66)
+	Input.action_release("hab_e")
+	_checa("segurar E abre a conversa", armeiro._tela.visible and j.em_menu)
+	_checa("opções aparecem depois da fala", armeiro._respostas.get_child_count() == 3)
+	armeiro._lista_de_armas()
+	_checa("armeiro oferece as quatro armas e voltar", armeiro._respostas.get_child_count() == 5)
+	armeiro._escolher("espada")
+	_checa("escolher fecha a conversa e equipa a espada", not j.em_menu and j.arma == "espada")
+	await _por(Vector3(0, 0.05, 10))
+	await _toque("hab_e")
+	_checa("E volta a usar habilidade fora do alcance", j.combate_arma.recargas[1] > 0.0)
+	for id in ["espada", "adaga", "cajado"]:
+		var modelo := ArmasIniciais.modelo(id)
+		for filho: MeshInstance3D in modelo.get_children():
+			_checa("%s tem uma malha válida" % id, filho.mesh != null)
+		modelo.free()
+	_checa("as classes usam artes diferentes por habilidade", ArmasIniciais.icone("espada", 1).region != ArmasIniciais.icone("adaga", 1).region
+		and ArmasIniciais.icone("adaga", 1).region != ArmasIniciais.icone("adaga", 2).region)
+	armeiro.queue_free()
+
+func _testa_mobilidade_nova() -> void:
+	await _por(Vector3(0, 0.05, 10))
+	await _toque("agachar")
+	await _espera(0.3)
+	_checa("C agacha e abaixa a colisão", j.agachado and (j._corpo_colisao.shape as CapsuleShape3D).height < 1.20)
+	_checa("C não abre ficha e Tab continua atribuído", not InputMap.action_has_event("ficha", _tecla_fisica(KEY_C))
+		and InputMap.action_has_event("ficha", _tecla_fisica(KEY_TAB)))
+	await _toque("agachar")
+	_checa("C de novo levanta", not j.agachado)
+
+	j.equipar("adaga")
+	j.recarga_dash = 0.0
+	var inicio := j.global_position
+	await _toque("dash")
+	_checa("Shift da adaga marca o chão sem dash", j._tempo_sombra > 0.0 and not j.dando_dash)
+	j.global_position += Vector3(0, 0, 3.0)
+	await _toque("dash")
+	_checa("Shift seguinte volta à marca e entra em recarga", j._tempo_sombra == 0.0 and j.recarga_dash > 0 and j.global_position.distance_to(inicio) < 0.2)
+
+	j.equipar("arco")
+	j.recarga_dash = 0.0
+	await _espera(0.1)
+	await _toque("pular")
+	await _espera(0.23)
+	var subida := j.velocity.y
+	await _toque("dash")
+	_checa("Shift no ar dá o segundo pulo", not j._pulo_extra and j.velocity.y > subida + 1.0 and not j.dando_dash)
+	var subida_dupla := j.velocity.y
+	await _toque("dash")
+	_checa("pulo extra é único até tocar o chão", j.velocity.y < subida_dupla)
+
+
+func _tecla_fisica(tecla: Key) -> InputEventKey:
+	var evento := InputEventKey.new()
+	evento.physical_keycode = tecla
+	return evento

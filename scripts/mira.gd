@@ -11,6 +11,8 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	if jogador.sem_arma or jogador.em_menu:
+		return
 	var c := size / 2.0
 	var ativa := jogador.mirando or jogador.atirando or jogador.carregando
 	var cor := Color(1, 1, 1, 0.95 if ativa else 0.55)
@@ -37,3 +39,4 @@ func _draw() -> void:
 		draw_arc(c, grande + 15.0, a + 0.35, a + 1.2, 12, Color(tinta, 0.55), 2.0, true)
 	if f >= 1.0:
 		draw_arc(c, grande * 0.82, 0, TAU, 64, Color(tinta, 0.9), 3.0, true)
+

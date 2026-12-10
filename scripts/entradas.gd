@@ -7,14 +7,15 @@ static func configurar() -> void:
 	_tecla("esquerda", [KEY_A, KEY_LEFT])
 	_tecla("direita", [KEY_D, KEY_RIGHT])
 	_tecla("pular", [KEY_SPACE])
-	_tecla("dash", [KEY_SHIFT])        # toque = dash; segurando = correr
+	_tecla("dash", [KEY_SHIFT])        # mobilidade da arma
 	_tecla("hab_q", [KEY_Q])
 	_tecla("hab_e", [KEY_E])
 	_tecla("hab_r", [KEY_R])
 	_tecla("hab_f", [KEY_F])
 	_tecla("mapa", [KEY_M])
-	_tecla("armeiro", [KEY_T])
-	_tecla("ficha", [KEY_C, KEY_TAB])
+	_tecla("ficha", [KEY_TAB])
+	_tecla("agachar", [KEY_C])
+	_tecla("correr", [KEY_CTRL])
 	_mouse("atacar", MOUSE_BUTTON_LEFT)
 	_mouse("mirar", MOUSE_BUTTON_RIGHT)
 

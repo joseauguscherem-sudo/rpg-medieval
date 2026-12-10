@@ -140,6 +140,9 @@ func _pantano() -> void:
 	draw_arc(centro, 12.0 * _escala, 0, TAU, 32, TINTA, 1.0, true)
 	if grande:
 		_texto(get_theme_default_font(), centro + Vector2(21, -32), "Pântano", 15)
+		var armeiro := _p(Armeiro.LOCAL.x, Armeiro.LOCAL.z)
+		draw_circle(armeiro, 5.0, Color("#885628"), true, -1.0, true)
+		_texto(get_theme_default_font(), armeiro + Vector2(30, -12), "Armeiro", 14)
 
 
 func _cidade() -> void:

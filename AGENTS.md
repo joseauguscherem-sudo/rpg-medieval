@@ -1,5 +1,7 @@
 # RPG medieval co-op — instruções para qualquer assistente de código
 
+**Antes de implementar:** ler [a direção atual de armas, classes e equipamento](docs/direcao-armas-e-classes.md). Ela registra as decisões mais recentes do José e o handoff da branch de testes.
+
 Jogo do José para jogar com amigos (até 4). **Godot 4.7.2** (GDScript), mundo e personagens 3D
 (modelos CC0), câmera atrás do ombro. Pasta na Área de Trabalho (`C:\Users\José\Desktop\rpg`; o
 caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
@@ -34,7 +36,7 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - Nunca grave chave de API em arquivo do projeto.
 
 ## Direção do jogo (decidida pelo José em 2026-12-10)
-- **Não existe classe.** Todos começam com roupa básica e escolhem uma arma (espada, faca, arco, cajado).
+- **A arma define a família de classe**, sem prender o personagem a ela. Todos começam com roupa básica e escolhem entre espada, adaga, arco e cajado com o armeiro.
 - Três níveis separados, com teto: personagem 50, arma 100 (sobe usando), habilidade 20.
 - Barra extra por arma: arco = foco, cajado = mana, faca = furtividade (espada = fúria é sugestão).
 - Menus de armas e de habilidades. Ult do arqueiro: chuva de flechas localizada, carga mais longa.
@@ -44,9 +46,8 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - Referências: Blox Fruits (sem frutos) e sorte de RPG de mesa.
 
 ## Números atuais
-- Controles: WASD; Shift rola (segurando corre); Espaço pula; clique atira; botão direito mira (sem zoom);
-  E segurado = flecha carregada; Q = flecha que prende; F = veneno em área; R = chuva de flechas (barra de foco);
-  Tab (ou C) = menu (`ficha.gd`); M mapa. Arco em `jogador.gd`, áreas em `area_ativa.gd`, ficha em `ficha.gd`.
+- Controles em `codex/testes`: WASD move, C agacha, Ctrl corre, Shift aciona a mobilidade da arma, Espaço pula, Tab abre a ficha e M o mapa.
+- Segurar E perto do armeiro abre diálogo no mundo. Em combate, Q/E/F/R são habilidades da arma usada.
 - Subir de nível dá 2 pontos; progresso salvo (`progresso.gd`) (não há mais vida/dano automáticos por nível).
 - **Ler primeiro: `docs/plano-do-jogo.md` (ideias e ordem) e `docs/pedidos-pendentes.md`.**
 - GitHub (privado): https://github.com/joseauguscherem-sudo/rpg-medieval. Ferramenta portátil em `tools/gh/` (fora do git).
@@ -71,3 +72,4 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - Menus de armas e habilidades, itens que deixam mais forte, os três níveis e salvar o progresso.
 - 4 habilidades + ult por arma, **cada arma com mistura diferente** (ataque, defesa, mobilidade).
 - Refazer o disparo múltiplo (ele achou ruim). Chuva de flechas na ult.
+

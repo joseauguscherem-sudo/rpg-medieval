@@ -39,14 +39,24 @@ func _ready() -> void:
 		for lado in [-1, 1]:
 			var galho := malha(self, cilindro_mesh(0.032, 0.14, 1.65, 5), pos + Vector3(lado * 0.65, 3.05, 0), raiz)
 			galho.rotation.z = lado * -0.83
-	var placa := Label3D.new()
-	placa.position = Vector3(18.0, 2.0, -137.0)
-	placa.text = "PÂNTANO  →"
-	placa.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	placa.font_size = 44
-	placa.pixel_size = 0.012
-	placa.modulate = Color("#eee1b6")
-	add_child(placa)
+	_placa(Vector3(-0.5, 0, -119.0), "Pântano  →")
+	_placa(Vector3(17.4, 0, -138.5), "Pântano")
+	_placa(Vector3(-5.2, 0, -55.1), "Floresta dos Lobos")
+
+
+func _placa(onde: Vector3, texto: String) -> void:
+	var madeira := cor(Color("#62462e"))
+	malha(self, caixa_mesh(Vector3(0.17, 1.8, 0.17)), onde + Vector3.UP * 0.9, madeira)
+	var letreiro := Label3D.new()
+	var costas := caixa_mesh(Vector3(2.4, 0.55, 0.085))
+	var base := malha(self, costas, onde + Vector3.UP * 1.62, madeira)
+	letreiro.position = Vector3(0, 0, 0.054)
+	letreiro.text = texto
+	letreiro.font_size = 48
+	letreiro.pixel_size = 0.004
+	letreiro.outline_size = 7
+	letreiro.modulate = Color("#eee1b6")
+	base.add_child(letreiro)
 
 
 static func povoar(pai: Node, jogador: Jogador) -> void:

@@ -20,6 +20,10 @@ var _ferida: ColorRect
 var _ajuda: Label
 var _perf: Label
 var _arma_ajuda := ""
+var _tinha_arma := false
+var _nome_habilidade: Label
+var _ultima_habilidade := -1
+var _tempo_habilidade := 0.0
 var _minimapa: Mapa
 var _mapa_grande: Mapa
 
@@ -72,6 +76,11 @@ func _ready() -> void:
 	_ancorar(_aviso, Control.PRESET_CENTER, Rect2(-300, -150, 600, 50))
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+	_nome_habilidade = _rotulo(18)
+	_ancorar(_nome_habilidade, Control.PRESET_BOTTOM_RIGHT, Rect2(-312, -286, -17, -253))
+	_nome_habilidade.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_nome_habilidade.hide()
+
 	_ajuda = _rotulo(14)
 
 	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -104, 530, 90))
@@ -104,7 +113,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var c := jogador.classe
-	_txt_classe.text = "%s  Nv %d    ·    %d moedas" % [c.nome, jogador.nivel, jogador.moedas]
+	var nome: String = "Aventureiro" if jogador.sem_arma else ArmasIniciais.DADOS[jogador.arma][0]
+	_txt_classe.text = "%s  Nv %d    ·    %d moedas" % [nome, jogador.nivel, jogador.moedas]
 	_barra_vida.max_value = jogador.vida_max
 	_barra_vida.value = jogador.vida
 	_txt_vida.text = "Vida %d / %d" % [ceili(jogador.vida), roundi(jogador.vida_max)]
@@ -130,8 +140,20 @@ func _process(delta: float) -> void:
 	_aviso.visible = _tempo_aviso > 0.0
 	_ferida.color.a = move_toward(_ferida.color.a, 0.18 if jogador.morto else 0.0, delta)
 
-	if _arma_ajuda != jogador.arma:
+	if _arma_ajuda != jogador.arma or _tinha_arma == jogador.sem_arma:
 		_atualizar_ajuda()
+	var habilidade := jogador.combate_arma.ultima_habilidade
+	if habilidade >= 0 and arma_exibe_habilidades():
+		if _ultima_habilidade != habilidade or _tempo_habilidade <= 0.0:
+			_ultima_habilidade = habilidade
+			_nome_habilidade.text = ArmasIniciais.DADOS[jogador.arma][habilidade + 2]
+			_nome_habilidade.modulate = CombateArmas.CORES[jogador.arma]
+			_tempo_habilidade = 1.18
+		jogador.combate_arma.ultima_habilidade = -1
+	_tempo_habilidade = maxf(0.0, _tempo_habilidade - delta)
+	if _tempo_habilidade <= 0.0:
+		_ultima_habilidade = -1
+	_nome_habilidade.visible = _tempo_habilidade > 0.0 and arma_exibe_habilidades()
 	if _perf.visible:
 		_perf.text = "%d quadros por segundo\n%d desenhos\n%d objetos na tela" % [
 			Engine.get_frames_per_second(),
@@ -139,12 +161,21 @@ func _process(delta: float) -> void:
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)]
 
 
+func arma_exibe_habilidades() -> bool:
+	return not jogador.sem_arma and not jogador.em_menu and jogador.arma != "arco"
+
+
 func _atualizar_ajuda() -> void:
 	_arma_ajuda = jogador.arma
+	_tinha_arma = not jogador.sem_arma
+	_tempo_habilidade = 0.0
+	_ajuda.text = ""
+	if jogador.sem_arma:
+		return
 	var nomes: Array = ArmasIniciais.DADOS[jogador.arma]
-	_ajuda.text = "WASD andar · Shift: %s · Espaço pular\nClique: atacar · Q: %s · E: %s\nF: %s · R: %s\nM: mapa · Tab: menu · T: armeiro" % [nomes[6], nomes[2], nomes[3], nomes[4], nomes[5]]
+	_ajuda.text = "Q · %s     E · %s\nF · %s     R · %s\nShift · %s     Ctrl · Correr     C · Agachar\nM · Mapa     Tab · Habilidades" % [nomes[2], nomes[3], nomes[4], nomes[5], nomes[6]]
 	if jogador.arma == "arco":
-		_ajuda.text += " · Botão direito: mirar"
+		_ajuda.text += "\nBotão direito · Mirar"
 
 
 func _montar_mira() -> void:

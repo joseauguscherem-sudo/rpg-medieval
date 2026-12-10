@@ -18,6 +18,8 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	if jogador.sem_arma or jogador.em_menu:
+		return
 	var c := size / 2.0
 	draw_circle(c, DIST + RAIO + 7.0, Color(0.03, 0.05, 0.03, 0.4))
 	draw_arc(c, DIST, 0, TAU, 64, Color(OURO, 0.35), 2.0, true)
@@ -25,9 +27,14 @@ func _draw() -> void:
 		var tempos: Array = CombateArmas.RECARGAS[jogador.arma]
 		var posicoes := [Vector2(0, -DIST), Vector2(-DIST, 0), Vector2(DIST, 0)]
 		for n in tempos.size():
-			_casa(c + posicoes[n], RAIO, ["Q", "E", "F"][n], "", jogador.combate_arma.recargas[n], tempos[n], true)
-		_casa(c + Vector2(0, DIST), RAIO, "Shift", "rolar", jogador.recarga_dash, jogador.classe.dash_recarga, true)
-		_casa(c, RAIO_ULT, "R", "", 1.0 - jogador.foco, 1.0, true)
+			_casa_arma(c + posicoes[n], RAIO, ["Q", "E", "F"][n], n,
+				jogador.combate_arma.recargas[n], tempos[n])
+		_casa_arma(c + Vector2(0, DIST), RAIO, "Shift", 4, jogador.recarga_dash, 7.0 if jogador.arma == "adaga" else jogador.classe.dash_recarga)
+		if jogador.arma == "adaga" and jogador._tempo_sombra > 0.0:
+			_texto(c + Vector2(0, DIST - 18), "%.1fs" % jogador._tempo_sombra, 14, Color("#d695fa"))
+		_casa_arma(c, RAIO_ULT, "R", 3, 0.0, 1.0)
+		var tinta: Color = CombateArmas.CORES[jogador.arma]
+		draw_arc(c, RAIO_ULT + 4.0, -PI / 2.0, -PI / 2.0 + maxf(0.01, TAU * jogador.foco), 42, tinta, 4.0, true)
 		return
 	_casa(c + Vector2(0, -DIST), RAIO, "Q", "prender", jogador.recarga_prender, Jogador.PRENDER_RECARGA, true)
 	_casa(c + Vector2(-DIST, 0), RAIO, "E", "carregada", jogador.recarga_carregada, Jogador.CARGA_RECARGA, true)
@@ -36,6 +43,23 @@ func _draw() -> void:
 	_casa(c, RAIO_ULT, "R", "chuva", 1.0 - jogador.foco, 1.0, true)
 	# a barra de foco enche em volta da ult
 	draw_arc(c, RAIO_ULT + 5.0, -PI / 2.0, -PI / 2.0 + TAU * jogador.foco, 48, Color(0.45, 0.9, 1.0), 4.0, true)
+
+
+func _casa_arma(p: Vector2, r: float, tecla: String, id: int, recarga: float, total: float) -> void:
+	var lado := r * 1.72
+	var onde := Rect2(p - Vector2.ONE * lado / 2, Vector2.ONE * lado)
+	var fora: Color = CombateArmas.CORES[jogador.arma]
+	draw_circle(p, r, Color("#111820"))
+	draw_texture_rect(ArmasIniciais.icone(jogador.arma, id), onde, false,
+		Color(0.53, 0.53, 0.53) if recarga > 0.0 else Color.WHITE)
+	if recarga > 0.0:
+		draw_arc(p, r - 4.0, -PI / 2.0, -PI / 2.0 + maxf(0.02, TAU * recarga / total), 32, Color(fora, 0.76), 2.0, true)
+		_texto(p + Vector2(0, -14), "%.1f" % recarga, 12, fora)
+	draw_arc(p, r, 0, TAU, 40, Color(fora, 0.74), 2.0, true)
+	var canto := p + Vector2(0, r - 1.5)
+	var meia := 18.0 if tecla == "Shift" else 10.0
+	draw_rect(Rect2(canto - Vector2(meia, 8), Vector2(meia * 2.0, 18)), Color("#13191e"))
+	_texto(canto + Vector2(0, 5), tecla, 13, Color.WHITE)
 
 
 func _casa(p: Vector2, r: float, tecla: String, icone: String, recarga: float, total: float, tem: bool) -> void:

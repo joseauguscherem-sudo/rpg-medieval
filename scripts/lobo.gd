@@ -92,6 +92,10 @@ var estado := Estado.VAGANDO
 var furia := 0.0
 ## Enraizado e devagar (flecha que prende, veneno).
 var preso := 0.0
+var _empurrao := Vector3.ZERO
+
+func repelir(impulso: Vector3) -> void:
+	_empurrao = impulso
 var lento := 0.0
 var _lento_depois := 0.0
 var _veneno := 0.0
@@ -439,6 +443,7 @@ func _morrer() -> void:
 
 
 func _renascer(onde: Vector3) -> void:
+	_empurrao = Vector3.ZERO
 	position = onde
 	vida = vida_max
 	_col.disabled = false
@@ -615,6 +620,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x *= 0.55
 		velocity.z *= 0.55
 	velocity.y = 0.0 if is_on_floor() else velocity.y - Jogador.GRAVIDADE * delta
+	_aplicar_empurrao(delta)
 	move_and_slide()
 	if global_position.z > LIMITE_SUL:
 		global_position.z = LIMITE_SUL
@@ -631,6 +637,11 @@ func _physics_process(delta: float) -> void:
 	_rumo_visto = lerp_angle(_rumo_visto, _rumo, minf(1.0, 12.0 * delta))     # vira suave
 	_carcaca.rotation.y = _rumo_visto
 	_atualizar_desenho(delta, rapidez, distancia)
+
+
+func _aplicar_empurrao(delta: float) -> void:
+	velocity += _empurrao
+	_empurrao = _empurrao.move_toward(Vector3.ZERO, delta * 30.0)
 
 
 func _dano_atual() -> float:

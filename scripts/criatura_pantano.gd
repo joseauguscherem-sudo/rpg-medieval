@@ -100,6 +100,7 @@ func _physics_process(delta: float) -> void:
 		if retorno.length() > 0.8:
 			mover = retorno.normalized() * 2.7
 	velocity = Vector3(mover.x, 0, mover.z) * (0.55 if lento > 0.0 else 1.0)
+	_aplicar_empurrao(delta)
 	move_and_slide()
 	if pode_cacar and distancia > 0.2:
 		_modelo.rotation.y = lerp_angle(_modelo.rotation.y, atan2(-plano.x, -plano.z), delta * 9.0)

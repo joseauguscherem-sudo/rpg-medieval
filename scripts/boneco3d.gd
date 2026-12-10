@@ -32,33 +32,58 @@ var _arco: Node3D                 # na mão, quando atira
 var _arco_costas: Node3D
 var _aljava: Node3D
 var _arma_equipada := "arco"
-var _encaixe: Node3D
+var _pose_armas: PoseArmas
+var _pose_agachar: PoseAgachar
+var _salto_curto := 0.0
 var _arma_visual: Node3D
-var _golpe: Tween
 
 func equipar(id: String) -> void:
+	if id == _arma_equipada:
+		return
 	_arma_equipada = id
 	_arco_costas.visible = id == "arco"
 	_aljava.visible = id == "arco"
 	if is_instance_valid(_arma_visual):
 		_arma_visual.queue_free()
-	if id == "arco":
+		_arma_visual = null
+	if _pose_armas == null:
+		_pose_armas = PoseArmas.new()
+		_esqueleto.add_child(_pose_armas)
+	_pose_armas.arma = id
+	_pose_armas.estilo = ""
+	_pose_armas.guarda = 0.0
+	if id.is_empty() or id == "arco":
 		return
-	if _encaixe == null:
-		_encaixe = Node3D.new()
-		_prender("hand_r", _encaixe, Transform3D(Basis.from_euler(Vector3(0, 0, -0.45)), Vector3(-0.70, 1.43, 0)))
 	_arma_visual = ArmasIniciais.modelo(id)
-	_encaixe.add_child(_arma_visual)
+	_arma_visual.top_level = true
+	add_child(_arma_visual)
+	_pose_armas.empunhadura = _arma_visual
 
-func golpear() -> void:
-	if not is_instance_valid(_arma_visual):
-		return
-	if _golpe and _golpe.is_running():
-		_golpe.kill()
-	_arma_visual.rotation.x = -0.75
-	_golpe = create_tween()
-	_golpe.tween_property(_arma_visual, "rotation:x", 1.35, 0.14)
-	_golpe.tween_property(_arma_visual, "rotation:x", 0.0, 0.18)
+
+func golpear(tipo: String) -> void:
+	if _pose_armas:
+		_pose_armas.iniciar(tipo)
+
+
+func agachar(sim: bool, andando: bool) -> void:
+	_pose_agachar.agachado = sim
+	_pose_agachar.andando = andando
+
+
+func saltar_de_novo() -> void:
+	_salto_curto = 0.22
+
+
+func mostrar_guarda(tempo: float) -> void:
+	if _pose_armas:
+		_pose_armas.guarda = tempo
+
+
+func origem_magia() -> Vector3:
+	if is_instance_valid(_arma_visual):
+		return _arma_visual.to_global(Vector3(0, 0.48, 0))
+	return global_position + Vector3.UP * 1.10
+
 var _cordas: Array[MeshInstance3D] = []
 var _flecha: Node3D
 var _mistura := 0.0
@@ -84,6 +109,8 @@ func _ready() -> void:
 	_montar_arco()
 	_montar_aljava()
 	_montar_arvore()
+	_pose_agachar = PoseAgachar.new()
+	_esqueleto.add_child(_pose_agachar)
 	_vermelho = Efeitos.material_luz(Color(1.0, 0.4, 0.3), 0.22)
 
 
@@ -293,9 +320,14 @@ func atualizar(delta: float, nome: String, local: Vector2, mirando_arco: bool, s
 			_giro.rotation.y = 0.0
 		else:
 			nome = "rolar"
+	_salto_curto = maxf(0.0, _salto_curto - delta)
+	if _salto_curto > 0.0 and nome != "morto":
+		nome = "pular"
 	_ir(nome)
 
 	var livre := nome != "rolar" and nome != "morto"
+	if _pose_armas:
+		_pose_armas.ativa = livre
 	var alvo := 1.0 if mirando_arco and livre else 0.0
 	_mistura = move_toward(_mistura, alvo, delta * 9.0) if livre else 0.0
 	_solto = soltou
