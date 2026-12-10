@@ -20,3 +20,14 @@ flecha carregada.
 - [ ] Menus de armas e habilidades com nível de arma (100) e de habilidade (20); personagem até 50.
 - [ ] Outras armas, cada uma com habilidades e mobilidade próprias (o dash muda por arma).
 - [ ] Mais inimigos, itens, multiplayer.
+
+## Em discussão (ainda sem aprovação; o José responde pelos números)
+Retorno dele: gostou bastante; puxado até o nível 3–4, no nível 9 mata tudo muito fácil.
+1. Ajustar números: 2 pontos por nível, força +5%, lobos com mais vida.
+2. Salvar o progresso.
+3. Áreas mais difíceis além da caverna (nível 10–20). Inimigo não escala com o jogador.
+4. Chefe na caverna, com fases.
+5. Inimigos novos que pedem outra tática: javali que investe, bandido arqueiro, urso.
+6. Itens com raridade (a sorte passa a valer).
+7. Diferencial: o lobo que te matar ganha nome, sobe de nível e fica à tua espera.
+8. Multiplayer (quanto mais coisa antes dele, mais caro).
