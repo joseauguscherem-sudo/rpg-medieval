@@ -157,6 +157,123 @@ static func raizes(pai: Node, onde: Vector3, quantidade := 9, alcance := 1.6) ->
 		tw.tween_callback(no.queue_free)
 
 
+## Lua fina (arco que afina nas pontas), deitada no plano XY. Usada nos cortes de garra e mordida.
+static func lua_mesh(raio: float, largura: float, abertura := 2.2) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var passos := 18
+	var anterior_fora := Vector3.ZERO
+	var anterior_dentro := Vector3.ZERO
+	for i in passos + 1:
+		var f := float(i) / passos
+		var a := -abertura / 2.0 + abertura * f
+		var grosso := largura * sin(PI * f)
+		var fora := Vector3(sin(a) * raio, cos(a) * raio, 0)
+		var dentro := Vector3(sin(a) * (raio - grosso), cos(a) * (raio - grosso), 0)
+		if i > 0:
+			v.append_array([anterior_fora, fora, dentro, anterior_fora, dentro, anterior_dentro])
+		anterior_fora = fora
+		anterior_dentro = dentro
+	var dados := []
+	dados.resize(Mesh.ARRAY_MAX)
+	dados[Mesh.ARRAY_VERTEX] = v
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
+	return malha
+
+
+## Arranhão no chão: deitado, comprimento 1 pra frente (-Z), afiado nas duas pontas.
+## "curva" entorta o meio pro lado, como uma unhada de verdade.
+static func risco_mesh(largura: float, curva := 0.0) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var passos := 16
+	var anterior_e := Vector3.ZERO
+	var anterior_d := Vector3.ZERO
+	for i in passos + 1:
+		var f := float(i) / passos
+		var arco := maxf(0.0, sin(PI * f))
+		var meio := Vector3(curva * arco, 0, -f)
+		var meia := Vector3(largura * 0.5 * pow(arco, 0.8), 0, 0)
+		var e := meio - meia
+		var d := meio + meia
+		if i > 0:
+			v.append_array([anterior_e, e, d, anterior_e, d, anterior_d])
+		anterior_e = e
+		anterior_d = d
+	var dados := []
+	dados.resize(Mesh.ARRAY_MAX)
+	dados[Mesh.ARRAY_VERTEX] = v
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
+	return malha
+
+
+static func _corte(pai: Node, onde: Transform3D, mesh: Mesh, cor: Color, atraso: float) -> void:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	var mat := material_luz(cor, 0.0, true)
+	mat.no_depth_test = true
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pai.add_child(m)
+	m.global_transform = onde
+	m.scale = Vector3.ONE * 0.55
+	var t := m.create_tween()
+	t.tween_interval(atraso)
+	t.tween_property(mat, "albedo_color:a", 1.0, 0.04)
+	t.parallel().tween_property(m, "scale", Vector3.ONE * 1.25, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUART)
+	t.tween_property(mat, "albedo_color:a", 0.0, 0.2)
+	t.tween_callback(m.queue_free)
+
+
+## Três cortes curvos (miolo claro, borda laranja) mais faíscas.
+static func golpe_de_garra(pai: Node, onde: Vector3, direcao: Vector3) -> void:
+	var base := Basis.looking_at(direcao, Vector3.UP) * Basis(Vector3.BACK, 0.75)
+	var fora := lua_mesh(0.95, 0.17)
+	var miolo := lua_mesh(0.93, 0.07)
+	for i in 3:
+		var lugar := Transform3D(base, onde + base.y * (i - 1) * 0.27 - base.y * 0.6)
+		_corte(pai, lugar, fora, Color(1.0, 0.45, 0.1), i * 0.035)
+		_corte(pai, lugar, miolo, Color(1.0, 0.95, 0.75), i * 0.035)
+	explosao(pai, onde, Color(1.0, 0.6, 0.2), 14, 4.5, false)
+
+
+## Duas meias-luas se fechando como uma boca.
+static func mordida(pai: Node, onde: Vector3, direcao: Vector3) -> void:
+	var base := Basis.looking_at(direcao, Vector3.UP)
+	var lua := lua_mesh(0.42, 0.11, 2.4)
+	for s in [1.0, -1.0]:
+		var giro := base if s > 0.0 else base * Basis(Vector3.BACK, PI)
+		_corte(pai, Transform3D(giro, onde - giro.y * 0.3), lua, Color(1.0, 0.9, 0.85), 0.0)
+
+
+## Rastro: cópia do desenho que fica pra trás e some.
+static func fantasma(pai: Node, original: Sprite3D, cor: Color) -> void:
+	var f := original.duplicate() as Sprite3D
+	for filho in f.get_children():
+		filho.queue_free()
+	pai.add_child(f)
+	f.global_position = original.global_position
+	f.modulate = Color(cor.r, cor.g, cor.b, 0.55)
+	f.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	var t := f.create_tween()
+	t.tween_property(f, "modulate:a", 0.0, 0.28)
+	t.tween_callback(f.queue_free)
+
+
+## Anel fino deitado no chão.
+static func anel(raio: float, espessura: float, cor: Color, alfa: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = raio - espessura
+	t.outer_radius = raio
+	t.rings = 40
+	t.ring_segments = 3
+	m.mesh = t
+	m.material_override = material_luz(cor, alfa)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
 ## Número que sobe e some (dano, XP).
 static func numero(pai: Node, onde: Vector3, texto: String, cor: Color, grande := false) -> void:
 	var l := Label3D.new()

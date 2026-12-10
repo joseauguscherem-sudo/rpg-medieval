@@ -351,14 +351,14 @@ func _testa_lobos() -> void:
 		maximo = maxi(maximo, bando.filter(func(l): return l._atacando()).size())
 		for l in bando:
 			viu[l.estado] = true
-			if l.estado == Lobo.Estado.CARREGANDO and l._carga.visible:
+			if l.estado == Lobo.Estado.CARREGANDO and l._anel.visible:
 				avisou = true
 			if l.furia > 0.0:
 				enfureceu = true
 		if i % 200 == 0:
 			j.global_position = ARENA
 	_checa("no máximo 2 atacam ao mesmo tempo", maximo >= 1 and maximo <= 2, "%d" % maximo)
-	_checa("antes da habilidade aparece a barra de carga", avisou)
+	_checa("antes da habilidade aparece o aviso (anel fechando)", avisou)
 	_checa("o alfa uiva e enfurece a matilha", enfureceu)
 	var dano := mordidas_antes - j.vida
 	_checa("a matilha machuca de verdade", dano > 80.0, "%.0f de dano em 25 s parado" % dano)
@@ -385,6 +385,46 @@ func _testa_lobos() -> void:
 			"%.0f de dano" % (antes_do_golpe - j.vida))
 		lutador.queue_free()
 		await _espera(0.3)
+
+	# disparo múltiplo
+	await _por(CAMPO)
+	await _espera(1.0)
+	j.recarga_multi = 0.0
+	var antes_q := j.flechas_disparadas
+	await _toque("hab_q")
+	await _espera(0.7)
+	_checa("Q dispara várias flechas de uma vez", j.flechas_disparadas - antes_q == j.quantidade_multi(),
+		"%d flechas" % (j.flechas_disparadas - antes_q))
+	_checa("e entra em recarga", j.recarga_multi > 5.0, "%.1f s" % j.recarga_multi)
+
+	# nível e vida só aparecem depois do dano, com a cor da diferença
+	var alvo_lobo := _lobo(ARENA + Vector3(0, 0.05, -8), 5)
+	alvo_lobo.set_physics_process(false)
+	await _por(ARENA)
+	alvo_lobo._atualizar_desenho(0.016, 0.0, 8.0)
+	var escondido: bool = not alvo_lobo._etiqueta.visible
+	alvo_lobo.receber_flecha(3.0, alvo_lobo.global_position)
+	alvo_lobo._atualizar_desenho(0.016, 0.0, 8.0)
+	_checa("nível e vida só aparecem depois de levar dano", escondido and alvo_lobo._etiqueta.visible and alvo_lobo._barra.visible)
+	alvo_lobo.queue_free()
+	_checa("cores do nível", Lobo.cor_do_nivel(0).g > 0.9 and Lobo.cor_do_nivel(16).g < 0.3 and Lobo.cor_do_nivel(5).r > 0.9
+		and Lobo.cor_do_nivel(-6).r == Lobo.cor_do_nivel(-6).b)
+
+	# lobos espalhados pela floresta, fora da trilha e diferentes a cada vez
+	var lugares := []
+	for vez in 2:
+		var ninho := Node3D.new()
+		mundo.add_child(ninho)
+		Ninhos.povoar(ninho, j, floresta)
+		lugares.append(ninho.get_children().map(func(l): return l.casa))
+		if vez == 0:
+			var perto := ninho.get_children().filter(func(l):
+				return not l.dorme and l.area.has_area() and floresta._distancia_da_trilha(Vector2(l.casa.x, l.casa.z)) < 3.0)
+			_checa("tem bastante lobo", ninho.get_child_count() >= 20, "%d lobos" % ninho.get_child_count())
+			_checa("e fora da trilha", perto.is_empty(), "%d em cima da trilha" % perto.size())
+		ninho.queue_free()
+		await _espera(0.2)
+	_checa("em lugares diferentes a cada partida", lugares[0] != lugares[1])
 
 	await _por(Vector3(0, 0.05, -45))
 	var fujao := _lobo(Vector3(0, 0.05, -60))

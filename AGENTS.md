@@ -20,7 +20,9 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 ## Onde está cada coisa
 - `scripts/jogador.gd` movimento, câmera, arco, E, vida, XP. `scripts/lobo.gd` inimigos e habilidades.
 - `scripts/arco_na_mao.gd` mãos e arco da mira. `scripts/flecha.gd`. `scripts/efeitos.gd`, `scripts/som.gd`.
-- `scripts/cidade.gd`, `scripts/floresta.gd` (mundo). `scripts/hud.gd`, `mapa.gd`, `bussola.gd`. `scripts/main.gd` (lobos e posições).
+- `scripts/cidade.gd`, `scripts/floresta.gd` (mundo). `scripts/hud.gd`, `mapa.gd`, `bussola.gd`.
+- `scripts/main.gd` monta o mundo; `scripts/ninhos.gd` onde os lobos nascem e renascem.
+- Pra ver golpes na captura: `--lobo=nivel,metros`; disparo múltiplo: `--multi`.
 - `data/classes/arqueiro.tres` atributos e dash. `assets/` desenhos, texturas, sons. `tools/` geradores.
 - `docs/lista-melhorias.md` o que falta. `docs/superpowers/` desenho, balanceamento e planos.
 
@@ -32,18 +34,26 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - Nunca grave chave de API em arquivo do projeto.
 
 ## Direção do jogo (decidida pelo José em 2026-12-10)
-- Todos começam **com roupa básica, sem classe**. A arma escolhida abre uma **árvore de habilidades**:
-  espada → cavaleiro, cavaleiro pesado, duas espadas; arco → arqueiro, arqueiro druida, besta, arco longo.
+- **Não existe classe.** Todos começam com roupa básica e escolhem uma arma (espada, faca, arco, cajado).
+- Três níveis separados, com teto: personagem 50, arma 100 (sobe usando), habilidade 20.
+- Barra extra por arma: arco = foco, cajado = mana, faca = furtividade (espada = fúria é sugestão).
+- Menus de armas e de habilidades. Ult do arqueiro: chuva de flechas localizada, carga mais longa.
 - O arqueiro de folhas atual segue no jogo por enquanto e pode virar **skin** no futuro.
-- Ordem: personagens → mapa → inimigos → skills → história → NPCs e itens.
+- Desenho completo: `docs/superpowers/specs/2026-12-10-armas-e-progressao-design.md`
+  (**proposta: confira com o José se já foi aprovada antes de construir**).
 - Referências: Blox Fruits (sem frutos) e sorte de RPG de mesa.
 
 ## Números atuais
 - Controles: WASD; Shift dash (segurando corre); Espaço pula; clique atira; botão direito mira (rodinha = zoom);
-  E segurado = flecha carregada (1,2 s; recarga 4,5 s; máximo 3× dano e atravessa); M mapa.
+  E segurado = flecha carregada (1,2 s; recarga 4,5 s; máximo 3× dano e atravessa); Q = disparo múltiplo
+  (3 flechas, 4 no nível 5, 5 no 10; recarga 7 s; 80% do dano cada); M mapa.
 - XP pro próximo nível: `40 + 35·(n−1) + 5·(n−1)²`. XP do lobo: `(8 + 6·nível) × 0,85–1,2` (alfa ×1,5),
   ajustado em ±10% por nível de diferença (entre 25% e 150%).
-- Lobo: vida `15 + 6·nível` (alfa ×1,5), dano `3 + 1,4·nível`. Arranhão a partir do nível 4, salto do 8, uivo no alfa.
+- Lobo: vida `15 + 6·nível` (alfa ×1,5), dano `3 + 1,4·nível`. Garra a partir do nível 4, sangramento do 6,
+  salto do 8, uivo no alfa.
+- 24 lobos sorteados pela floresta (`scripts/ninhos.gd`): nível 3–4 perto da cidade até 10 na toca.
+- Nível e vida do lobo só aparecem depois de ele tomar dano. Cor pela diferença de nível pro jogador:
+  verde (até 2), amarelo-alaranjado (3+), laranja (10+), vermelho (15+), preto (100+), cinza (bem abaixo).
 - Jogador: vida +15% e dano +10% por nível.
 
 ## Desenhos (PixelLab)

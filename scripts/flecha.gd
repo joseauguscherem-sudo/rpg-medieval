@@ -17,6 +17,8 @@ var arqueiro: Node
 ## 0..1 — quanto a flecha foi carregada (0 = flecha comum).
 var carga := 0.0
 var super_flecha := false
+## Faixa de luz fina, pras flechas do leque aparecerem no ar.
+var risco_de_luz := false
 
 var cravada := false
 ## Cravada num inimigo: quem some com ela é ele.
@@ -52,6 +54,10 @@ func _enfeitar() -> void:
 	_enfeites.append(folhas)
 	_rastro = Efeitos.particulas(cor, 20 + int(carga * 40), 0.08, 0.7, 0.08, true)
 	_rastro.lifetime = 0.35 + carga * 0.3
+	if risco_de_luz:                       # leque: três fios de folhas que ficam no ar
+		_rastro.lifetime = 0.8
+		_rastro.amount = 56
+		_rastro.scale_amount_max *= 1.5
 	add_child(_rastro)
 	if carga >= 0.75:
 		var nucleo := MeshInstance3D.new()
@@ -71,20 +77,26 @@ func _enfeitar() -> void:
 		add_child(luz)
 		_enfeites.append(luz)
 	if super_flecha:
-		# faixa de luz atrás da flecha
-		var faixa := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.13
-		cone.bottom_radius = 0.0
-		cone.height = 2.4
-		cone.radial_segments = 8
-		faixa.mesh = cone
-		faixa.material_override = Efeitos.material_luz(Efeitos.VERDE, 0.4, true)
-		faixa.rotation.x = -PI / 2.0
-		faixa.position.z = 0.8
-		faixa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(faixa)
-		_enfeites.append(faixa)
+		_faixa(0.13, 2.4, Efeitos.VERDE, 0.4)
+	elif risco_de_luz:
+		_faixa(0.075, 2.2, Efeitos.VERDE_CLARO, 0.65)
+
+
+## Faixa de luz atrás da flecha, afinando até sumir.
+func _faixa(raio: float, comprimento: float, cor: Color, alfa: float) -> void:
+	var faixa := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = raio
+	cone.bottom_radius = 0.0
+	cone.height = comprimento
+	cone.radial_segments = 8
+	faixa.mesh = cone
+	faixa.material_override = Efeitos.material_luz(cor, alfa, true)
+	faixa.rotation.x = -PI / 2.0
+	faixa.position.z = comprimento / 3.0
+	faixa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(faixa)
+	_enfeites.append(faixa)
 
 
 func _peca(tam: Vector3, pos: Vector3, cor: Color) -> void:

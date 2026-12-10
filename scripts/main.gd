@@ -9,25 +9,10 @@ extends Node3D
 ##   --medir                 imprime o desempenho antes de fechar
 ##   --quadros=n             quantos quadros esperar antes da foto
 ##   --mapa                  abre o mapa grande
+##   --multi                 solta o disparo múltiplo
+##   --lobo=nivel,metros     põe um lobo na frente, já atacando (pra ver os golpes)
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
-## [posição, nível, alfa, matilha, percepção em metros, dorme]
-## Entrada: 4 lobos fracos (dois sozinhos e uma dupla). Meio: matilha de 3.
-## Toca: dois alfas nível 10 e dois nível 8.
-const LOBOS := [
-	[Vector3(11, 0, -72), 3, false, 0, 10.0, false],
-	[Vector3(-15, 0, -80), 3, false, 0, 10.0, false],
-	[Vector3(13, 0, -92), 3, false, 3, 11.0, false],
-	[Vector3(17, 0, -95), 4, false, 3, 11.0, false],
-	[Vector3(-8, 0, -111), 5, false, 1, 14.0, false],
-	[Vector3(-12, 0, -115), 6, false, 1, 14.0, false],
-	[Vector3(-7, 0, -117), 5, false, 1, 14.0, false],
-	[Vector3(-3, 0, -149), 10, true, 2, 15.0, true],
-	[Vector3(3, 0, -150), 10, true, 2, 15.0, true],
-	[Vector3(-6, 0, -139), 8, false, 2, 15.0, false],
-	[Vector3(6, 0, -137), 8, false, 2, 15.0, false],
-]
-
 var jogador: Jogador
 
 var _args := {}
@@ -50,21 +35,24 @@ func _ready() -> void:
 	jogador.forcar_mirar = _args.has("mirar")
 	jogador.forcar_carregar = _args.has("carregar")
 	jogador.forcar_atirar = _args.has("atirar")
+	jogador.forcar_multi = _args.has("multi")
 	if _args.has("angulo"):
 		var a: PackedStringArray = _args["angulo"].split(",")
 		jogador.definir_angulo(float(a[0]), float(a[1]))
 	add_child(jogador)
 	jogador.ponto_inicial = Vector3(0, 0.05, 5)
 
-	for l in LOBOS:
+	Ninhos.povoar(self, jogador, floresta)
+	if _args.has("lobo"):
+		var p: PackedStringArray = _args["lobo"].split(",")
+		var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
 		var lobo := Lobo.new()
 		lobo.jogador = jogador
-		lobo.position = l[0]
-		lobo.nivel = l[1]
-		lobo.alfa = l[2]
-		lobo.matilha = l[3]
-		lobo.percepcao = l[4]
-		lobo.dorme = l[5]
+		lobo.nivel = int(p[0])
+		lobo.position = jogador.position + frente * float(p[1])
+		lobo.percepcao = 30.0
+		lobo._recarga_garra = 0.0 if lobo.nivel < Lobo.NIVEL_DO_SALTO else 99.0
+		lobo._recarga_salto = 0.0
 		add_child(lobo)
 
 	var hud := Hud.new()

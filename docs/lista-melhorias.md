@@ -3,10 +3,17 @@
 Atualizada em 2026-12-10.
 
 ## Mudança de direção (2026-12-10)
-- Todos começam com **roupa básica, sem classe**. A arma abre uma **árvore de habilidades**:
-  espada → cavaleiro, cavaleiro pesado, duas espadas; arco → arqueiro, arqueiro druida, besta, arco longo.
+- **Sem classes: armas.** Todos começam com roupa básica e escolhem espada, faca, arco ou cajado.
+- Personagem até 50, arma até 100, habilidade até 20. Menus de armas e habilidades.
+- Desenho completo: [armas e progressão](superpowers/specs/2026-12-10-armas-e-progressao-design.md)
+  (proposta, esperando aprovação). A ordem de construção está no fim dele e substitui a de baixo.
 - O arqueiro de folhas fica por enquanto e pode virar **skin** (até pra vender no futuro).
-- Substitui a ideia antiga das 4 classes fixas (Cavaleiro, Arqueiro, Curandeiro, Ladino).
+
+## Feito em 2026-12-10, última rodada
+- 24 lobos espalhados pela floresta, em lugares sorteados, que renascem em outros pontos.
+- Nível e vida só aparecem no lobo ferido, com cor pela diferença de nível.
+- Avisos novos: anel nas patas, arranhões no chão, círculos no ponto do salto. Mordida que sangra.
+- Disparo múltiplo no Q (3, 4 e 5 flechas).
 
 ## Feito na rodada seguinte
 - Arco da mira em pé e alinhado com a flecha.

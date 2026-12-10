@@ -10,7 +10,10 @@ extends CharacterBody3D
 enum Estado { DORMINDO, VAGANDO, UIVANDO, CACANDO, ARMANDO, BOTE, RECUANDO, VOLTANDO, CARREGANDO, GARRA, SALTO, MORTO }
 
 const NIVEL_DA_GARRA := 4
+const NIVEL_DO_SANGRAMENTO := 6
 const NIVEL_DO_SALTO := 8
+const COR_RISCO := Color(1.0, 0.42, 0.12, 0.45)
+const COR_RISCO_TRAVADO := Color(1.0, 0.86, 0.55, 0.95)
 const VEL_CERCO := 3.8
 const VEL_BOTE := 11.0
 const VEL_PASSEIO := 1.4
@@ -61,12 +64,17 @@ var _carcaca: Node3D
 var _flechas: Array[Node3D] = []
 var _barra_fundo: MeshInstance3D
 var _barra: MeshInstance3D
-var _carga_fundo: MeshInstance3D
-var _carga: MeshInstance3D
 var _etiqueta: Label3D
-var _exclama: Label3D
-var _aviso_chao: MeshInstance3D
-var _aviso_material: StandardMaterial3D
+## Aviso de habilidade: anel nas patas que fecha, energia juntando e rastro no chão.
+var _anel: MeshInstance3D
+var _energia: CPUParticles3D
+var _rastros: Array[MeshInstance3D] = []
+var _alvo_anel: MeshInstance3D
+var _alvo_anel_dentro: MeshInstance3D
+var _t_fantasma := 0.0
+## Onde ele pode renascer (vazio = renasce em casa). Preenchido por Ninhos.
+var area := Rect2()
+var floresta: Floresta
 var _texturas := {}
 var _animacoes := {}
 var _destino := Vector3.ZERO
@@ -175,28 +183,41 @@ func _ready() -> void:
 	_sombra.visibility_range_end = 70.0
 	add_child(_sombra)
 
-	var alto := 1.4 * _escala + 0.1
-	_barra_fundo = _quadro_barra(Color(0, 0, 0, 0.6), 0, alto, 0.09)
-	_barra = _quadro_barra(Color(0.9, 0.15, 0.12) if not alfa else Color(0.75, 0.2, 0.9), 1, alto, 0.09)
-	_carga_fundo = _quadro_barra(Color(0, 0, 0, 0.7), 2, alto + 0.17, 0.13)
-	_carga = _quadro_barra(Color(1.0, 0.8, 0.1), 3, alto + 0.17, 0.13)
-	_etiqueta = _texto(Vector3(0, alto + 0.34, 0), 30)
-	_etiqueta.text = ("Alfa  " if alfa else "") + "Nv %d" % nivel
-	_exclama = _texto(Vector3(0, alto + 0.75, 0), 72)
-	_exclama.text = "!"
-	_exclama.modulate = Color(1.0, 0.25, 0.15)
+	# vida e nível só aparecem depois de levar dano
+	var alto := 1.3 * _escala + 0.08
+	_barra_fundo = _quadro_barra(Color(0, 0, 0, 0.55), 0, alto, 0.06)
+	_barra = _quadro_barra(Color(0.85, 0.16, 0.14) if not alfa else Color(0.72, 0.22, 0.88), 1, alto, 0.06)
+	_etiqueta = _texto(Vector3(0, alto + 0.17, 0), 19)
+	_etiqueta.text = ("Alfa " if alfa else "") + "Nv %d" % nivel
 	_mostrar_barra(false)
-	_mostrar_carga(0.0)
 	_etiqueta.visible = false
-	_exclama.visible = false
 
-	_aviso_chao = MeshInstance3D.new()
-	_aviso_material = Efeitos.material_luz(Color(1.0, 0.18, 0.1), 0.4)
-	_aviso_chao.material_override = _aviso_material
-	_aviso_chao.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_aviso_chao.top_level = true
-	_aviso_chao.visible = false
-	add_child(_aviso_chao)
+	_anel = Efeitos.anel(1.0, 0.07, Color(1.0, 0.55, 0.12), 0.85)
+	_anel.top_level = true
+	add_child(_anel)
+	_energia = Efeitos.particulas(Color(1.0, 0.6, 0.15), 24, 1.0 * _escala, 0.05, 0.07)
+	_energia.local_coords = true
+	_energia.gravity = Vector3.ZERO
+	_energia.radial_accel_min = -6.0
+	_energia.radial_accel_max = -4.0
+	_energia.position = Vector3(0, 0.6 * _escala, 0)
+	_energia.emitting = false
+	add_child(_energia)
+	var tinta := Efeitos.material_luz(COR_RISCO, COR_RISCO.a)
+	for i in 3:                       # três arranhões no caminho do golpe
+		var risco := MeshInstance3D.new()
+		risco.mesh = Efeitos.risco_mesh(0.13, (i - 1) * 0.05)
+		risco.material_override = tinta
+		risco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		risco.top_level = true
+		add_child(risco)
+		_rastros.append(risco)
+	_alvo_anel = Efeitos.anel(2.3, 0.045, Color(1.0, 0.45, 0.1), 0.6)
+	_alvo_anel_dentro = Efeitos.anel(2.3, 0.03, Color(1.0, 0.85, 0.4), 0.75)
+	for a in [_alvo_anel, _alvo_anel_dentro]:
+		a.top_level = true
+		add_child(a)
+	_esconder_aviso()
 
 	if dorme:
 		estado = Estado.DORMINDO
@@ -248,13 +269,13 @@ func _mostrar_barra(ver: bool) -> void:
 		_encher(_barra, clampf(vida / vida_max, 0.0, 1.0))
 
 
-## Barra amarela→vermelha enquanto prepara uma habilidade. 0 esconde.
-func _mostrar_carga(fracao: float) -> void:
-	_carga_fundo.visible = fracao > 0.0
-	_carga.visible = fracao > 0.0
-	if fracao > 0.0:
-		_encher(_carga, clampf(fracao, 0.0, 1.0))
-		(_carga.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.85, 0.1).lerp(Color(1.0, 0.15, 0.05), fracao)
+func _esconder_aviso() -> void:
+	_anel.visible = false
+	_energia.emitting = false
+	_alvo_anel.visible = false
+	_alvo_anel_dentro.visible = false
+	for r in _rastros:
+		r.visible = false
 
 
 func _mudar(novo: Estado) -> void:
@@ -333,10 +354,8 @@ func _morrer() -> void:
 	_col.set_deferred("disabled", true)
 	_acerto_col.set_deferred("disabled", true)
 	_mostrar_barra(false)
-	_mostrar_carga(0.0)
 	_etiqueta.visible = false
-	_exclama.visible = false
-	_aviso_chao.visible = false
+	_esconder_aviso()
 	velocity = Vector3.ZERO
 	var ganho := jogador.ganhar_xp(xp_do_nivel(nivel, alfa), nivel)
 	Efeitos.numero(get_parent(), global_position + Vector3(0, 1.6, 0), "+%d XP" % ganho, Color(0.5, 0.85, 1.0))
@@ -394,7 +413,18 @@ func _processar_morte(delta: float) -> void:
 		_limpar_flechas()
 	if _t_morto < renasce_em:
 		return
-	if jogador.global_position.distance_to(casa) > 18.0:
+	if area.has_area():
+		# nasce em outro canto da floresta (perto da matilha, se ela ainda vive)
+		var onde := Vector3.INF
+		var vivos := _companheiros()
+		if not vivos.is_empty() and vivos[0].global_position.distance_to(jogador.global_position) > 28.0:
+			onde = Ninhos.ponto_perto(vivos[0].global_position, floresta)
+		else:
+			onde = Ninhos.ponto_livre(area, floresta, jogador.global_position, 30.0)
+		_limpar_flechas()
+		casa = onde
+		_renascer(onde)
+	elif jogador.global_position.distance_to(casa) > 18.0:
 		_limpar_flechas()
 		_renascer(casa)
 	elif _t_morto > renasce_em + 20.0:
@@ -463,17 +493,28 @@ func _physics_process(delta: float) -> void:
 			desejada = _dir_bote * VEL_BOTE
 			if not _mordeu and distancia < 1.25 * _escala and absf(para.y) < 0.8:
 				_mordeu = true
-				jogador.receber_dano(_dano_atual())
+				if not jogador.invulneravel:
+					Efeitos.mordida(get_parent(), jogador.global_position + Vector3(0, 1.0, 0), _dir_bote)
+					jogador.receber_dano(_dano_atual())
+					if nivel >= NIVEL_DO_SANGRAMENTO:
+						jogador.sangrar(_dano_atual() * 0.6, 3.0)
 			if _t >= DURACAO_BOTE or (_mordeu and distancia < 1.0):
 				_mudar(Estado.RECUANDO)
 		Estado.CARREGANDO:
 			_carregar_habilidade(plano)
 		Estado.GARRA:
 			desejada = _dir_bote * 17.0
+			_t_fantasma -= delta
+			if _t_fantasma <= 0.0:
+				_t_fantasma = 0.05
+				Efeitos.fantasma(get_parent(), _sprite, Color(1.0, 0.55, 0.2))
 			if not _mordeu and distancia < 1.5 * _escala and absf(para.y) < 0.9:
 				_mordeu = true
-				jogador.receber_dano(_dano_atual() * 1.6)
-				_marcas_de_garra()
+				Efeitos.golpe_de_garra(get_parent(), jogador.global_position + Vector3(0, 1.05, 0), _dir_bote)
+				if not jogador.invulneravel:
+					jogador.receber_dano(_dano_atual() * 1.6)
+					if nivel >= NIVEL_DO_SANGRAMENTO:
+						jogador.sangrar(_dano_atual() * 0.8, 3.0)
 			if _t >= 0.36:
 				_folga = randf_range(1.0, 2.0)
 				_mudar(Estado.RECUANDO)
@@ -599,30 +640,34 @@ func _carregar_habilidade(plano: Vector3) -> void:
 		_soltar_habilidade()
 		return
 
-	_aviso_chao.visible = _habilidade != "uivo"
-	_aviso_material.albedo_color.a = 0.22 + 0.35 * fracao + (0.2 if travado else 0.0)
+	# o anel nas patas fecha enquanto ele carrega: é o tempo que você tem
+	_anel.visible = true
+	_anel.global_position = Vector3(global_position.x, 0.09, global_position.z)
+	_anel.scale = Vector3.ONE * lerpf(2.2, 0.65, fracao) * _escala
+	_energia.emitting = true
 	if _habilidade == "garra":
-		var caixa := _aviso_chao.mesh as BoxMesh
-		if caixa == null:
-			caixa = BoxMesh.new()
-			_aviso_chao.mesh = caixa
-		caixa.size = Vector3(1.5, 0.02, 6.4)
-		var meio := global_position + _dir_bote * 3.2
-		_aviso_chao.global_transform = Transform3D(Basis.looking_at(_dir_bote, Vector3.UP), Vector3(meio.x, 0.07, meio.z))
+		var lado := _dir_bote.cross(Vector3.UP).normalized()
+		var comprimento := 5.4 * clampf(fracao * 1.4, 0.05, 1.0)
+		var tinta := _rastros[0].material_override as StandardMaterial3D
+		tinta.albedo_color = COR_RISCO_TRAVADO if travado else COR_RISCO     # clareou: desvia
+		for i in 3:
+			var inicio := global_position + _dir_bote * 0.9 + lado * (i - 1) * 0.36
+			var r := _rastros[i]
+			r.visible = true
+			r.global_transform = Transform3D(Basis.looking_at(_dir_bote, Vector3.UP), Vector3(inicio.x, 0.08, inicio.z))
+			r.scale = Vector3(1.0, 1.0, comprimento * (0.82 if i != 1 else 1.0))
 	elif _habilidade == "salto":
-		var disco := _aviso_chao.mesh as CylinderMesh
-		if disco == null:
-			disco = CylinderMesh.new()
-			disco.height = 0.02
-			disco.radial_segments = 32
-			_aviso_chao.mesh = disco
-		disco.top_radius = 2.3
-		disco.bottom_radius = 2.3
-		_aviso_chao.global_transform = Transform3D(Basis(), Vector3(_alvo_salto.x, 0.07, _alvo_salto.z))
+		# dois anéis no ponto de queda: o de dentro fecha até o centro
+		var onde := Vector3(_alvo_salto.x, 0.09, _alvo_salto.z)
+		_alvo_anel.visible = true
+		_alvo_anel.global_position = onde
+		_alvo_anel_dentro.visible = true
+		_alvo_anel_dentro.global_position = onde
+		_alvo_anel_dentro.scale = Vector3.ONE * maxf(0.08, 1.0 - fracao)
 
 
 func _soltar_habilidade() -> void:
-	_aviso_chao.visible = false
+	_esconder_aviso()
 	_mordeu = false
 	match _habilidade:
 		"garra":
@@ -648,7 +693,7 @@ func _soltar_habilidade() -> void:
 
 func _cancelar_habilidade() -> void:
 	_habilidade = ""
-	_aviso_chao.visible = false
+	_esconder_aviso()
 
 
 func _pousar() -> void:
@@ -663,28 +708,21 @@ func _pousar() -> void:
 	_mudar(Estado.RECUANDO)
 
 
-## Três riscos vermelhos na frente do personagem.
-func _marcas_de_garra() -> void:
-	var onde := jogador.global_position + Vector3(0, 1.1, 0)
-	var lado := _dir_bote.cross(Vector3.UP).normalized()
-	for i in 3:
-		var m := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(0.05, 1.0, 0.02)
-		m.mesh = b
-		var mat := Efeitos.material_luz(Color(1.0, 0.15, 0.1), 0.95)
-		mat.no_depth_test = true
-		m.material_override = mat
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		get_parent().add_child(m)
-		m.global_transform = Transform3D(Basis.looking_at(_dir_bote, Vector3.UP) * Basis(Vector3.BACK, 0.6),
-			onde + lado * (i - 1) * 0.22)
-		var t := m.create_tween()
-		t.tween_property(mat, "albedo_color:a", 0.0, 0.45).set_delay(0.12)
-		t.tween_callback(m.queue_free)
-
-
 # ---------------------------------------------------------------- desenho
+
+## Cor do nível comparado ao seu.
+static func cor_do_nivel(diferenca: int) -> Color:
+	if diferenca >= 100:
+		return Color(0.08, 0.06, 0.08)      # preto
+	if diferenca >= 15:
+		return Color(1.0, 0.18, 0.15)       # vermelho
+	if diferenca >= 10:
+		return Color(1.0, 0.45, 0.08)       # laranja
+	if diferenca >= 3:
+		return Color(1.0, 0.76, 0.2)        # laranja amarelado
+	if diferenca >= -2:
+		return Color(0.45, 0.95, 0.35)      # verde
+	return Color(0.68, 0.68, 0.68)          # cinza: bem mais fraco que você
 
 func _quadros(nome: String, direcao: String) -> Array:
 	var tentativas := [direcao]
@@ -772,11 +810,7 @@ func _atualizar_desenho(delta: float, rapidez: float, distancia: float) -> void:
 	_sprite.scale = escala
 	_sprite.modulate = cor
 
-	var visao := jogador.classe.visao * 4.0
-	_mostrar_barra(vida < vida_max and distancia <= visao)
-	_mostrar_carga(_t / _duracao_carga if estado == Estado.CARREGANDO else 0.0)
-	_exclama.visible = estado == Estado.CARREGANDO and _habilidade != "uivo"
-	_etiqueta.visible = distancia <= visao * 0.75 and estado != Estado.CARREGANDO
-	var diferenca := nivel - jogador.nivel
-	_etiqueta.modulate = (Color(1.0, 0.25, 0.2) if diferenca >= 5 else Color(1.0, 0.6, 0.2) if diferenca >= 2
-		else Color(0.95, 0.95, 0.95) if diferenca >= -2 else Color(0.6, 0.75, 0.55))
+	var machucado := vida < vida_max and distancia <= jogador.classe.visao * 4.0
+	_mostrar_barra(machucado)
+	_etiqueta.visible = machucado
+	_etiqueta.modulate = cor_do_nivel(nivel - jogador.nivel)

@@ -43,6 +43,10 @@ const CARGA_MINIMA := 0.15
 const CARGA_RECARGA := 4.5
 const CARGA_FORCA := 0.5
 const CARGA_FORTE := 0.75
+# --- disparo múltiplo (Q) ---
+const MULTI_RECARGA := 7.0
+const MULTI_ABERTURA := 7.0      # graus entre uma flecha e outra
+const MULTI_DANO := 0.8          # cada flecha dá 80% de uma comum
 # --- vida ---
 const SEM_DANO_PRA_CURAR := 6.0
 const CURA_POR_SEG := 3.0
@@ -83,6 +87,13 @@ const CAMADA_JOGADOR := 8
 var forcar_mirar := false
 var forcar_atirar := false
 var forcar_carregar := false
+var forcar_multi := false
+
+var recarga_multi := 0.0
+var _multi := false
+var _sangue_resta := 0.0
+var _sangue_por_seg := 0.0
+var _sangue_t := 0.0
 
 var nivel: int = 1
 var xp: int = 0
@@ -383,8 +394,35 @@ func receber_dano(quanto: float) -> void:
 		_cair()
 
 
+## Sangramento: perde "total" de vida aos poucos, por "segundos".
+func sangrar(total: float, segundos: float) -> void:
+	if morto:
+		return
+	_sangue_resta = segundos
+	_sangue_por_seg = total / segundos
+
+
+func _processar_sangue(delta: float) -> void:
+	if _sangue_resta <= 0.0:
+		return
+	_sangue_resta -= delta
+	_sangue_t += delta
+	if _sangue_t < 0.5:
+		return
+	_sangue_t = 0.0
+	var perde := _sangue_por_seg * 0.5
+	vida = maxf(0.0, vida - perde)
+	_sem_dano = 0.0
+	Efeitos.numero(get_parent(), global_position + Vector3(randf_range(-0.4, 0.4), 1.7, 0), "-%d" % maxi(1, roundi(perde)), Color(0.85, 0.1, 0.15))
+	Efeitos.explosao(get_parent(), global_position + Vector3(0, 1.0, 0), Color(0.7, 0.05, 0.08), 8, 1.8, false)
+	if vida <= 0.0:
+		_cair()
+
+
 func _cair() -> void:
 	morto = true
+	_sangue_resta = 0.0
+	_multi = false
 	_t_caido = 0.0
 	atirando = false
 	carregando = false
@@ -434,6 +472,7 @@ func _ler_intencao() -> Dictionary:
 		"atirar": Input.is_action_pressed("atacar") or forcar_atirar,
 		"clique": Input.is_action_just_pressed("atacar"),
 		"carregar": Input.is_action_pressed("hab_e") or forcar_carregar,
+		"multi": Input.is_action_just_pressed("hab_q") or forcar_multi,
 	}
 
 
@@ -460,6 +499,10 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 
 	recarga_dash = maxf(0.0, recarga_dash - delta)
 	recarga_carregada = maxf(0.0, recarga_carregada - delta)
+	recarga_multi = maxf(0.0, recarga_multi - delta)
+	_processar_sangue(delta)
+	if morto:
+		return
 	_combate = maxf(0.0, _combate - delta)
 	_sem_dano += delta
 	if _sem_dano > SEM_DANO_PRA_CURAR:
@@ -506,6 +549,7 @@ func _iniciar_dash(dir: Vector3) -> void:
 	_folhas_dash.emitting = true
 	Som.tocar(self, "dash", -4.0)
 	# o dash cancela o tiro e a carga (sem gastar a recarga)
+	_multi = false
 	_t_tiro = -1.0
 	atirando = false
 	carregando = false
@@ -581,6 +625,13 @@ func _usar_arco(i: Dictionary, delta: float) -> void:
 		_tiro_pedido = true
 	if not carregando and is_instance_valid(_som_carga):
 		_som_carga.queue_free()
+	# --- disparo múltiplo (Q): usa o mesmo movimento de puxar ---
+	if i["multi"] and recarga_multi <= 0.0 and not carregando and not _multi and (_t_tiro < 0.0 or _soltou):
+		_multi = true
+		_t_tiro = 0.0
+		_soltou = false
+		_tiro_pedido = false
+		Som.tocar(self, "arco_puxar", -4.0)
 	if _t_tiro < 0.0 and not carregando and (_tiro_pedido or i["clique"] or i["atirar"]):
 		_t_tiro = 0.0
 		_soltou = false
@@ -590,7 +641,10 @@ func _usar_arco(i: Dictionary, delta: float) -> void:
 		_t_tiro += delta
 		if not _soltou and _t_tiro >= TIRO_PUXAR:
 			_soltou = true
-			_disparar(0.0)
+			if _multi:
+				_disparar_multiplo()
+			else:
+				_disparar(0.0)
 		if _t_tiro >= TIRO_TOTAL:
 			_t_tiro = -1.0
 	atirando = _t_tiro >= 0.0 or _soltando > 0.0
@@ -637,7 +691,23 @@ static func direcao_de_tiro(de: Vector3, ate: Vector3, v: float, g: float) -> Ve
 	return Vector3(d.x, 0, d.z).normalized() * cos(angulo) + Vector3.UP * sin(angulo)
 
 
-func _disparar(c: float) -> void:
+## 3 flechas; 4 a partir do nível 5 e 5 a partir do 10.
+func quantidade_multi() -> int:
+	return 3 + int(nivel >= 5) + int(nivel >= 10)
+
+
+func _disparar_multiplo() -> void:
+	var n := quantidade_multi()
+	for i in n:
+		_disparar(0.0, deg_to_rad((i - (n - 1) / 2.0) * MULTI_ABERTURA), true)
+	_multi = false
+	recarga_multi = MULTI_RECARGA
+	var frente := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
+	Efeitos.onda(get_parent(), global_position + Vector3(0, 1.35, 0) + frente * 0.9, frente, Efeitos.VERDE, 1.2, 0.28)
+	tremer(0.05)
+
+
+func _disparar(c: float, desvio := 0.0, em_leque := false) -> void:
 	var frente := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	var direita := Basis(Vector3.UP, _yaw) * Vector3.RIGHT
 	var saida := global_position + Vector3(0, 1.35, 0) + frente * 0.55 + direita * 0.12
@@ -646,19 +716,23 @@ func _disparar(c: float) -> void:
 		saida = camera.global_transform * Vector3(-0.05, -0.12, -0.75)
 	var vel := VEL_FLECHA * (1.0 + c * 0.45)
 	var gravidade := Flecha.GRAVIDADE_SUPER if c >= 1.0 else Flecha.GRAVIDADE
-	var direcao := direcao_de_tiro(saida, ponto_mirado(), vel, gravidade)
+	var direcao := direcao_de_tiro(saida, ponto_mirado(), vel, gravidade).rotated(Vector3.UP, -desvio)
 
 	var flecha := Flecha.new()
 	flecha.velocidade = direcao * vel
 	flecha.dano = DANO_FLECHA * multiplicador_dano() * (1.0 if c <= 0.0 else multiplicador_carga(c))
+	if em_leque:
+		flecha.dano *= MULTI_DANO
 	flecha.dono = get_rid()
 	flecha.arqueiro = self
-	flecha.carga = c
+	flecha.carga = 0.3 if em_leque else c          # o leque solta folhas, sem ser carregada
 	flecha.super_flecha = c >= 1.0
+	flecha.risco_de_luz = em_leque
 	flecha.position = saida
 	get_parent().add_child(flecha)
 	flechas_disparadas += 1
-	Som.tocar(self, "arco_soltar", -4.0 + c * 4.0)
+	if not em_leque or desvio == 0.0 or flechas_disparadas % 2 == 0:
+		Som.tocar(self, "arco_soltar", -4.0 + c * 4.0, 0.12)
 	if c >= 1.0:
 		Som.tocar(self, "explosao", -8.0)
 
