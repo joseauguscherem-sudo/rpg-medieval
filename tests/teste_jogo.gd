@@ -90,7 +90,7 @@ func _rodar() -> void:
 	mundo.queue_free()
 	Som._cache.clear()
 	MundoBase._cache.clear()
-	await _espera(2.0)
+	await _espera(4.0)
 	print("--- %d falha(s) ---" % falhas)
 	quit(falhas)
 
@@ -345,6 +345,7 @@ func _testa_lobos() -> void:
 	var mordidas_antes := j.vida
 	var viu := {}
 	var avisou := false
+	var enfureceu := false
 	for i in 1500:
 		await physics_frame
 		maximo = maxi(maximo, bando.filter(func(l): return l._atacando()).size())
@@ -352,18 +353,38 @@ func _testa_lobos() -> void:
 			viu[l.estado] = true
 			if l.estado == Lobo.Estado.CARREGANDO and l._carga.visible:
 				avisou = true
+			if l.furia > 0.0:
+				enfureceu = true
 		if i % 200 == 0:
 			j.global_position = ARENA
 	_checa("no máximo 2 atacam ao mesmo tempo", maximo >= 1 and maximo <= 2, "%d" % maximo)
 	_checa("antes da habilidade aparece a barra de carga", avisou)
-	_checa("usam o arranhão com impulso", viu.has(Lobo.Estado.GARRA))
-	_checa("os fortes usam o salto esmagador", viu.has(Lobo.Estado.SALTO))
-	_checa("o alfa uiva e enfurece a matilha", bando.any(func(l): return l._recarga_uivo > 0.5 and l.alfa))
+	_checa("o alfa uiva e enfurece a matilha", enfureceu)
 	var dano := mordidas_antes - j.vida
 	_checa("a matilha machuca de verdade", dano > 80.0, "%.0f de dano em 25 s parado" % dano)
 	for l in bando:
 		l.queue_free()
 	sozinho.queue_free()
+	await _espera(0.3)
+
+	# cada golpe sozinho, sem depender de sorte
+	for golpe in [["arranhão com impulso", 5, Lobo.Estado.GARRA], ["salto esmagador", 10, Lobo.Estado.SALTO]]:
+		await _por(ARENA)
+		j.vida = j.vida_max
+		var lutador := _lobo(ARENA + Vector3(0, 0.05, -6), golpe[1])
+		lutador._recarga_garra = 0.0 if golpe[2] == Lobo.Estado.GARRA else 99.0
+		lutador._recarga_salto = 0.0 if golpe[2] == Lobo.Estado.SALTO else 99.0
+		lutador.alertar()
+		lutador._folga = 0.0
+		var usou := false
+		var antes_do_golpe := j.vida
+		for i in 180:
+			await physics_frame
+			usou = usou or lutador.estado == golpe[2]
+		_checa("o lobo nível %d usa o %s e acerta quem fica parado" % [golpe[1], golpe[0]], usou and j.vida < antes_do_golpe,
+			"%.0f de dano" % (antes_do_golpe - j.vida))
+		lutador.queue_free()
+		await _espera(0.3)
 
 	await _por(Vector3(0, 0.05, -45))
 	var fujao := _lobo(Vector3(0, 0.05, -60))

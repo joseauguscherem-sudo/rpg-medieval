@@ -271,8 +271,11 @@ func _em_caca() -> bool:
 		Estado.CARREGANDO, Estado.GARRA, Estado.SALTO]
 
 
+## Está num golpe? (o uivo não é golpe: não ocupa a vez de ninguém)
 func _atacando() -> bool:
-	return estado in [Estado.ARMANDO, Estado.BOTE, Estado.CARREGANDO, Estado.GARRA, Estado.SALTO]
+	if estado == Estado.CARREGANDO:
+		return _habilidade != "uivo"
+	return estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA, Estado.SALTO]
 
 
 func _companheiros() -> Array:
