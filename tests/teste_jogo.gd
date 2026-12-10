@@ -534,6 +534,22 @@ func _testa_armas_e_pantano() -> void:
 	await _espera(0.24)
 	_checa("cajado enraíza com magia de gelo", alvo.preso > 0)
 	alvo.queue_free()
+	await _espera(0.9)
+
+	# o clique mira no corpo do lobo; a câmera fica no ombro, então mede a partir do centro da tela
+	alvo = _lobo(ARENA + Vector3(0, 0.05, -6.0), 3, 0, 0.0)
+	alvo.preso = 10.0
+	await _espera(0.15)
+	for tentativa in 3:
+		var centro: Vector2 = j.get_viewport().get_visible_rect().size / 2.0
+		var d: Vector3 = alvo.global_position + Vector3.UP * 0.4 - j.camera.project_ray_origin(centro)
+		j.definir_angulo(rad_to_deg(atan2(-d.x, -d.z)), atan2(d.y, Vector2(d.x, d.z).length()))
+		await _espera(0.25)
+	antes = alvo.vida
+	await _toque("atacar")
+	await _espera(0.5)
+	_checa("o clique do cajado causa dano", alvo.vida < antes, "%.0f -> %.0f" % [antes, alvo.vida])
+	alvo.queue_free()
 
 	_checa("progressão visual do pequeno ao guardião", Lobo.escala_do_lobo(3, false) < Lobo.escala_do_lobo(4, false)
 		and Lobo.escala_do_lobo(8, false) < Lobo.escala_do_lobo(10, true)

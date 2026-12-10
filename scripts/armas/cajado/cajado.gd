@@ -70,7 +70,10 @@ func _magia(tipo: String, dano: float) -> void:
 			Efeitos.onda(jogador.get_parent(), Vector3(pos.x, 0.1, pos.z), Vector3.UP, Color("#9cafff"), 1.7, 0.52)
 	_onda(Vector3(fim.x, 0.12, fim.z), raio)
 	Efeitos.onda(jogador.get_parent(), fim, -vetor.normalized(), CORES["cajado"], raio * 0.8, 0.3)
-	var alvos := Alvos.perto(jogador.get_parent(), fim, raio) if tipo != "raio" else []
+	# o raio do clique só pega quem ele atravessa; as outras magias pegam a área
+	var alvos: Array[Lobo] = []
+	if tipo != "raio":
+		alvos = Alvos.perto(jogador.get_parent(), fim, raio)
 	if alvo_direto and not alvos.has(alvo_direto):
 		alvos.append(alvo_direto)
 	for alvo: Lobo in alvos:
