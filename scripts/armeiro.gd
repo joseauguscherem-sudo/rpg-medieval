@@ -194,7 +194,7 @@ func _comprar() -> void:
 		_fala.text = "Faltam %d moedas. Volta quando os lobos te renderem mais." % (PRECO_DO_FARDO - jogador.moedas)
 		return
 	jogador.moedas -= PRECO_DO_FARDO
-	var peca := Itens.sortear(jogador.nivel, jogador.atributos["sorte"])
+	var peca := Forja.saque_inicial(jogador.atributos["sorte"])
 	jogador.pegar_item(peca)
 	_entrada()
 	_fala.text = "Abre aí... %s. %s" % [Itens.titulo(peca), Itens.resumo(peca)]

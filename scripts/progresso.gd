@@ -51,6 +51,7 @@ static func carregar(j: Jogador) -> void:
 	var arma: String = c.get_value("jogador", "arma", "")
 	if ArmasIniciais.IDS.has(arma):
 		j.equipar(arma)
+	j.revisar_equipamento()
 	j._aplicar_nivel()
 	j.vigor = j.vigor_max
 	j.boneco.vestir(j.equipamento)

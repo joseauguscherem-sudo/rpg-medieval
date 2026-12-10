@@ -878,7 +878,7 @@ func _soltar_especial(nome: String) -> void:
 		"nova":        # explosão de gelo em volta dele: machuca e deixa lento
 			Efeitos.explosao(get_parent(), chao + Vector3.UP * 0.6, cor, 36, 5.0, false)
 			if _no_alvo(raio) and not jogador.invulneravel:
-				jogador.receber_dano(dano * 1.1)
+				jogador.receber_dano(dano * 1.1, false)
 				jogador.lento = maxf(jogador.lento, 3.0)
 		"peconha":     # poça que fica no chão machucando quem pisa
 			_veneno_chao = 4.0
@@ -894,7 +894,7 @@ func _soltar_especial(nome: String) -> void:
 			t.tween_callback(feixe.queue_free)
 			Efeitos.explosao(get_parent(), chao + Vector3.UP * 0.4, cor, 30, 4.5, false)
 			if _no_alvo(raio) and not jogador.invulneravel:
-				jogador.receber_dano(dano * 1.6)
+				jogador.receber_dano(dano * 1.6, false)
 				jogador.vigor = maxf(0.0, jogador.vigor - 20.0)
 	if nome != "peconha":
 		_marca_alvo.visible = false
@@ -909,7 +909,7 @@ func _processar_veneno_chao(delta: float) -> void:
 		_veneno_chao_t = 0.5
 		Efeitos.explosao(get_parent(), Vector3(_alvo_hab.x, 0.25, _alvo_hab.z), COR_ESPECIAL["peconha"], 14, 1.4, false)
 		if _no_alvo(RAIO_ESPECIAL["peconha"]):
-			jogador.receber_dano(dano * 0.3)
+			jogador.receber_dano(dano * 0.3, false)
 	if _veneno_chao <= 0.0:
 		_marca_alvo.visible = false
 
@@ -919,7 +919,7 @@ func _soltar_saque() -> void:
 	var chance := 0.7 if alfa else (0.65 if not raridade.is_empty() else 0.24)
 	if randf() < chance:
 		var minimo := 1 if alfa or not raridade.is_empty() else 0
-		Saque.soltar(get_parent(), global_position, jogador, Itens.sortear(nivel, jogador.atributos["sorte"], minimo))
+		Saque.soltar(get_parent(), global_position, jogador, Forja.saque_inicial(jogador.atributos["sorte"], minimo))
 
 
 # ---------------------------------------------------------------- desenho

@@ -299,7 +299,7 @@ func _erguer_pedras(onde: Vector3) -> void:
 	jogador.tremer(0.08)
 	var p := jogador.global_position
 	if p.y < 1.2 and Vector2(p.x - onde.x, p.z - onde.z).length() < 2.4 and not jogador.invulneravel:
-		jogador.receber_dano(dano * 0.7)
+		jogador.receber_dano(dano * 0.7, false)
 		jogador.enraizado = maxf(jogador.enraizado, 1.8)
 		jogador.vulneravel = 5.0
 		jogador.avisar.emit("Preso e vulnerável!", Color(1.0, 0.55, 0.4))
@@ -362,5 +362,5 @@ func _aterrissar() -> void:
 
 
 func _soltar_saque() -> void:
-	for minimo in [3, 2]:
-		Saque.soltar(get_parent(), global_position, jogador, Itens.sortear(nivel, jogador.atributos["sorte"], minimo))
+	for _peca in 2:
+		Saque.soltar(get_parent(), global_position, jogador, Forja.saque_inicial(jogador.atributos["sorte"], 1))

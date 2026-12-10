@@ -1,2 +1,6 @@
 heroi/ - Quaternius (quaternius.itch.io): Universal Base Characters, Modular Character Outfits - Fantasy e Universal Animation Library, versoes Standard, CC0.
 lobo/lobo.glb - Wolf, Quaternius (poly.pizza/m/P1gU3Qkr9r), CC0.
+
+forja/ e cajados/ - Modelos originais produzidos para o RPG Medieval do José.
+../interface/forja/ - Ícones do Ultimate RPG Pack, Quaternius, CC0.
+Fonte: https://quaternius.com/packs/ultimaterpg.html
