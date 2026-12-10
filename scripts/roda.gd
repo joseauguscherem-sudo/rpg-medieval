@@ -21,11 +21,13 @@ func _draw() -> void:
 	var c := size / 2.0
 	draw_circle(c, DIST + RAIO + 7.0, Color(0.03, 0.05, 0.03, 0.4))
 	draw_arc(c, DIST, 0, TAU, 64, Color(OURO, 0.35), 2.0, true)
-	_casa(c + Vector2(0, -DIST), RAIO, "Q", "leque", jogador.recarga_multi, Jogador.MULTI_RECARGA, true)
+	_casa(c + Vector2(0, -DIST), RAIO, "Q", "prender", jogador.recarga_prender, Jogador.PRENDER_RECARGA, true)
 	_casa(c + Vector2(-DIST, 0), RAIO, "E", "carregada", jogador.recarga_carregada, Jogador.CARGA_RECARGA, true)
-	_casa(c + Vector2(DIST, 0), RAIO, "F", "vazio", 0.0, 1.0, false)
+	_casa(c + Vector2(DIST, 0), RAIO, "F", "veneno", jogador.recarga_veneno, Jogador.VENENO_RECARGA, true)
 	_casa(c + Vector2(0, DIST), RAIO, "Shift", "rolar", jogador.recarga_dash, jogador.classe.dash_recarga, true)
-	_casa(c, RAIO_ULT, "R", "chuva", 0.0, 1.0, false)
+	_casa(c, RAIO_ULT, "R", "chuva", 1.0 - jogador.foco, 1.0, true)
+	# a barra de foco enche em volta da ult
+	draw_arc(c, RAIO_ULT + 5.0, -PI / 2.0, -PI / 2.0 + TAU * jogador.foco, 48, Color(0.45, 0.9, 1.0), 4.0, true)
 
 
 func _casa(p: Vector2, r: float, tecla: String, icone: String, recarga: float, total: float, tem: bool) -> void:
@@ -42,7 +44,7 @@ func _casa(p: Vector2, r: float, tecla: String, icone: String, recarga: float, t
 			fatia.append(p + Vector2(cos(a), sin(a)) * r)
 		if parte > 0.02:
 			draw_colored_polygon(fatia, Color(0, 0, 0, 0.62))
-		_texto(p + Vector2(0, 6), "%.1f" % recarga, 17, Color.WHITE)
+		_texto(p + Vector2(0, 6), ("%d%%" % int((1.0 - recarga) * 100.0)) if total == 1.0 else "%.1f" % recarga, 17, Color.WHITE)
 	draw_arc(p, r, 0, TAU, 48, OURO if pronta else Color(0.35, 0.33, 0.26), 3.0 if r > RAIO else 2.5, true)
 	# a tecla numa plaquinha no canto de baixo da casa
 	var canto := p + Vector2(r, r) * 0.74
@@ -71,10 +73,14 @@ func _flecha(de: Vector2, para: Vector2, cor: Color, grossura: float) -> void:
 
 func _icone(p: Vector2, r: float, qual: String, cor: Color) -> void:
 	match qual:
-		"leque":
-			for a in [-0.55, 0.0, 0.55]:
-				var d := Vector2.UP.rotated(a)
-				_flecha(p + Vector2(0, r * 0.75) + d * r * 0.2, p + Vector2(0, r * 0.75) + d * r * 1.75, cor, 2.2)
+		"prender":
+			for lado in [-1.0, 1.0]:
+				draw_polyline(PackedVector2Array([p + Vector2(lado * r, r * 0.85), p + Vector2(lado * r * 0.15, r * 0.35), p + Vector2(lado * r * 0.6, -r * 0.05), p + Vector2(lado * r * 0.1, -r * 0.4)]), cor, 3.0, true)
+			_flecha(p + Vector2(0, -r * 0.95), p + Vector2(0, r * 0.8), cor, 2.4)
+		"veneno":
+			draw_circle(p + Vector2(0, r * 0.2), r * 0.62, Color(0.4, 0.85, 0.3, cor.a if cor != APAGADO else 0.35))
+			draw_rect(Rect2(p + Vector2(-r * 0.22, -r * 0.9), Vector2(r * 0.44, r * 0.55)), cor)
+			draw_arc(p + Vector2(0, r * 0.2), r * 0.62, 0, TAU, 24, cor, 2.0, true)
 		"carregada":
 			draw_arc(p, r * 0.95, 0, TAU, 32, Color(cor, 0.35), 3.0, true)
 			_flecha(p + Vector2(-r, r) * 0.72, p + Vector2(r, -r) * 0.78, cor, 3.6)

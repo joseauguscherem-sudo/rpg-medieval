@@ -41,10 +41,13 @@ const CARGA_MINIMA := 0.15
 const CARGA_RECARGA := 4.5
 const CARGA_FORCA := 0.5
 const CARGA_FORTE := 0.75
-# --- disparo múltiplo (Q) ---
-const MULTI_RECARGA := 7.0
-const MULTI_ABERTURA := 7.0      # graus entre uma flecha e outra
-const MULTI_DANO := 0.8          # cada flecha dá 80% de uma comum
+# --- flecha que prende (Q), veneno (F) e chuva (R) ---
+const PRENDER_RECARGA := 9.0
+const VENENO_RECARGA := 12.0
+const VENENO_RAIO := 3.5
+const CHUVA_RAIO := 5.0
+const FOCO_TEMPO := 45.0          # segundos pra ult encher sozinha
+const ALCANCE_AREA := 28.0
 # --- vida ---
 const SEM_DANO_PRA_CURAR := 6.0
 const CURA_POR_SEG := 3.0
@@ -64,10 +67,15 @@ const PITCH_CIMA := 0.65
 var forcar_mirar := false
 var forcar_atirar := false
 var forcar_carregar := false
-var forcar_multi := false
+var forcar_prender := false
 
-var recarga_multi := 0.0
-var _multi := false
+var recarga_prender := 0.0
+var recarga_veneno := 0.0
+var foco := 0.0
+## Escolhendo onde cai: "", "veneno" ou "chuva".
+var area_mira := ""
+var _marca: MeshInstance3D
+var _prendendo := false
 var _sangue_resta := 0.0
 var _sangue_por_seg := 0.0
 var _sangue_t := 0.0
@@ -236,6 +244,11 @@ func _montar_efeitos() -> void:
 	_luz_energia.visible = false
 	add_child(_luz_energia)
 
+	_marca = Efeitos.anel(1.0, 0.035, Color(0.95, 0.85, 0.5), 0.85)
+	_marca.top_level = true
+	_marca.visible = false
+	add_child(_marca)
+
 	_folhas_dash = Efeitos.particulas(classe.dash_cor, 28, 0.45, 1.2, 0.07, true)
 	_folhas_dash.emitting = false
 	_folhas_dash.position = Vector3(0, 0.9, 0)
@@ -319,7 +332,7 @@ func _processar_sangue(delta: float) -> void:
 func _cair() -> void:
 	morto = true
 	_sangue_resta = 0.0
-	_multi = false
+	_prendendo = false
 	_t_caido = 0.0
 	atirando = false
 	carregando = false
@@ -364,7 +377,10 @@ func _ler_intencao() -> Dictionary:
 		"atirar": Input.is_action_pressed("atacar") or forcar_atirar,
 		"clique": Input.is_action_just_pressed("atacar"),
 		"carregar": Input.is_action_pressed("hab_e") or forcar_carregar,
-		"multi": Input.is_action_just_pressed("hab_q") or forcar_multi,
+		"prender": Input.is_action_just_pressed("hab_q") or forcar_prender,
+		"veneno": Input.is_action_just_pressed("hab_f"),
+		"chuva": Input.is_action_just_pressed("hab_r"),
+		"cancelar": Input.is_action_just_pressed("mirar"),
 	}
 
 
@@ -383,6 +399,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _aplicar(i: Dictionary, delta: float) -> void:
+	_escolher_area(i, delta)
 	mirando = i["mirar"]
 	var mov: Vector2 = i["mov"]
 	var dir := Basis(Vector3.UP, _yaw) * Vector3(mov.x, 0.0, mov.y)
@@ -391,7 +408,9 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 
 	recarga_dash = maxf(0.0, recarga_dash - delta)
 	recarga_carregada = maxf(0.0, recarga_carregada - delta)
-	recarga_multi = maxf(0.0, recarga_multi - delta)
+	recarga_prender = maxf(0.0, recarga_prender - delta)
+	recarga_veneno = maxf(0.0, recarga_veneno - delta)
+	foco = minf(1.0, foco + delta / FOCO_TEMPO)
 	_processar_sangue(delta)
 	if morto:
 		return
@@ -442,7 +461,7 @@ func _iniciar_dash(dir: Vector3) -> void:
 	_folhas_dash.emitting = true
 	Som.tocar(self, "dash", -4.0)
 	# o dash cancela o tiro e a carga (sem gastar a recarga)
-	_multi = false
+	_prendendo = false
 	_t_tiro = -1.0
 	atirando = false
 	carregando = false
@@ -518,9 +537,9 @@ func _usar_arco(i: Dictionary, delta: float) -> void:
 		_tiro_pedido = true
 	if not carregando and is_instance_valid(_som_carga):
 		_som_carga.queue_free()
-	# --- disparo múltiplo (Q): usa o mesmo movimento de puxar ---
-	if i["multi"] and recarga_multi <= 0.0 and not carregando and not _multi and (_t_tiro < 0.0 or _soltou):
-		_multi = true
+	# --- flecha que prende (Q): usa o mesmo movimento de puxar ---
+	if i["prender"] and recarga_prender <= 0.0 and not carregando and not _prendendo and (_t_tiro < 0.0 or _soltou):
+		_prendendo = true
 		_t_tiro = 0.0
 		_soltou = false
 		_tiro_pedido = false
@@ -534,8 +553,10 @@ func _usar_arco(i: Dictionary, delta: float) -> void:
 		_t_tiro += delta
 		if not _soltou and _t_tiro >= TIRO_PUXAR:
 			_soltou = true
-			if _multi:
-				_disparar_multiplo()
+			if _prendendo:
+				_disparar(0.0, true)
+				_prendendo = false
+				recarga_prender = PRENDER_RECARGA
 			else:
 				_disparar(0.0)
 		if _t_tiro >= TIRO_TOTAL:
@@ -584,23 +605,62 @@ static func direcao_de_tiro(de: Vector3, ate: Vector3, v: float, g: float) -> Ve
 	return Vector3(d.x, 0, d.z).normalized() * cos(angulo) + Vector3.UP * sin(angulo)
 
 
-## 3 flechas; 4 a partir do nível 5 e 5 a partir do 10.
-func quantidade_multi() -> int:
-	return 3 + int(nivel >= 5) + int(nivel >= 10)
+## F e R: primeiro aparece onde vai cair; o clique lança, o botão direito cancela.
+func _escolher_area(i: Dictionary, _delta: float) -> void:
+	var pedido := ""
+	if i["veneno"] and recarga_veneno <= 0.0:
+		pedido = "veneno"
+	elif i["chuva"] and foco >= 1.0:
+		pedido = "chuva"
+	if pedido != "":
+		area_mira = "" if area_mira == pedido else pedido
+		_marca.visible = false
+		if area_mira != "":
+			var raio := VENENO_RAIO if area_mira == "veneno" else CHUVA_RAIO
+			_marca.scale = Vector3.ONE * raio
+	if area_mira == "":
+		_marca.visible = false
+		return
+
+	var onde := ponto_mirado()
+	var longe := Vector3(onde.x - global_position.x, 0, onde.z - global_position.z)
+	longe = longe.limit_length(ALCANCE_AREA)
+	onde = Vector3(global_position.x + longe.x, 0.12, global_position.z + longe.z)
+	_marca.visible = true
+	_marca.global_position = onde
+	if i["clique"]:
+		_lancar_area(onde)
+	if i["clique"] or i["cancelar"]:
+		area_mira = ""
+		_marca.visible = false
+	# enquanto escolhe, o mouse não atira nem mira
+	i["clique"] = false
+	i["atirar"] = false
+	i["mirar"] = false
 
 
-func _disparar_multiplo() -> void:
-	var n := quantidade_multi()
-	for i in n:
-		_disparar(0.0, deg_to_rad((i - (n - 1) / 2.0) * MULTI_ABERTURA), true)
-	_multi = false
-	recarga_multi = MULTI_RECARGA
-	var frente := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
-	Efeitos.onda(get_parent(), global_position + Vector3(0, 1.35, 0) + frente * 0.9, frente, Efeitos.VERDE, 1.2, 0.28)
-	tremer(0.05)
+func _lancar_area(onde: Vector3) -> void:
+	var area := AreaAtiva.new()
+	area.tipo = area_mira
+	var base := DANO_FLECHA * multiplicador_dano()
+	if area_mira == "veneno":
+		area.raio = VENENO_RAIO
+		area.dano = base * 0.2
+		recarga_veneno = VENENO_RECARGA
+		Som.tocar(self, "arco_soltar", -4.0)
+	else:
+		area.raio = CHUVA_RAIO
+		area.duracao = 4.0
+		area.intervalo = 0.4
+		area.dano = base * 0.55
+		foco = 0.0
+		tremer(0.08)
+		Som.tocar(self, "explosao", -8.0)
+	area.position = Vector3(onde.x, 0.0, onde.z)
+	get_parent().add_child(area)
 
 
-func _disparar(c: float, desvio := 0.0, em_leque := false) -> void:
+func _disparar(c: float, prende := false) -> void:
 	var frente := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	var direita := Basis(Vector3.UP, _yaw) * Vector3.RIGHT
 	var saida := global_position + Vector3(0, 1.35, 0) + frente * 0.55 + direita * 0.12
@@ -609,23 +669,21 @@ func _disparar(c: float, desvio := 0.0, em_leque := false) -> void:
 		saida = camera.global_transform * Vector3(-0.05, -0.12, -0.75)
 	var vel := VEL_FLECHA * (1.0 + c * 0.45)
 	var gravidade := Flecha.GRAVIDADE_SUPER if c >= 1.0 else Flecha.GRAVIDADE
-	var direcao := direcao_de_tiro(saida, ponto_mirado(), vel, gravidade).rotated(Vector3.UP, -desvio)
+	var direcao := direcao_de_tiro(saida, ponto_mirado(), vel, gravidade)
 
 	var flecha := Flecha.new()
 	flecha.velocidade = direcao * vel
 	flecha.dano = DANO_FLECHA * multiplicador_dano() * (1.0 if c <= 0.0 else multiplicador_carga(c))
-	if em_leque:
-		flecha.dano *= MULTI_DANO
 	flecha.dono = get_rid()
 	flecha.arqueiro = self
-	flecha.carga = 0.3 if em_leque else c          # o leque solta folhas, sem ser carregada
+	flecha.carga = 0.3 if prende else c            # a que prende solta folhas
+	flecha.enredar = nivel if prende else 0
 	flecha.super_flecha = c >= 1.0
-	flecha.risco_de_luz = em_leque
+	flecha.risco_de_luz = prende
 	flecha.position = saida
 	get_parent().add_child(flecha)
 	flechas_disparadas += 1
-	if not em_leque or desvio == 0.0 or flechas_disparadas % 2 == 0:
-		Som.tocar(self, "arco_soltar", -4.0 + c * 4.0, 0.12)
+	Som.tocar(self, "arco_soltar", -4.0 + c * 4.0, 0.12)
 	if c >= 1.0:
 		Som.tocar(self, "explosao", -8.0)
 

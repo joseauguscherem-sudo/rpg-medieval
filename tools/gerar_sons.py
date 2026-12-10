@@ -106,7 +106,7 @@ salvar("explosao", mistura(
 # --- personagem ---
 salvar("dash", chiado(0.28, sino(0.28), 2600), 0.5)
 salvar("pulo", mistura(chiado(0.14, decai(20), 900), tom(0.14, lambda t: 220 + 500 * t, decai(22))), 0.35)
-salvar("passo", chiado(0.09, decai(48), 750), 0.5)
+salvar("passo", mistura(chiado(0.14, sino(0.14), 420), atraso(chiado(0.06, sino(0.06), 1600), 0.035)), 0.2)
 salvar("dano", mistura(tom(0.22, lambda t: 170 - 250 * t, decai(13), "serra"), chiado(0.12, decai(30), 1200)), 0.75)
 salvar("nivel", mistura(
     tom(0.6, 523, decai(6)), atraso(tom(0.6, 659, decai(6)), 0.12),

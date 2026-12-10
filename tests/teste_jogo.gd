@@ -385,16 +385,51 @@ func _testa_lobos() -> void:
 		lutador.queue_free()
 		await _espera(0.3)
 
-	# disparo múltiplo
+	# flecha que prende (Q), veneno (F) e chuva (R)
 	await _por(CAMPO)
 	await _espera(1.0)
-	j.recarga_multi = 0.0
+	j.recarga_prender = 0.0
 	var antes_q := j.flechas_disparadas
 	await _toque("hab_q")
 	await _espera(0.7)
-	_checa("Q dispara várias flechas de uma vez", j.flechas_disparadas - antes_q == j.quantidade_multi(),
-		"%d flechas" % (j.flechas_disparadas - antes_q))
-	_checa("e entra em recarga", j.recarga_multi > 5.0, "%.1f s" % j.recarga_multi)
+	_checa("Q solta a flecha que prende", j.flechas_disparadas - antes_q == 1 and j.recarga_prender > 7.0, "%.1f s" % j.recarga_prender)
+
+	var preso_lobo := _lobo(ARENA + Vector3(0, 0.05, -10), 5)
+	await _por(ARENA)
+	await _espera(0.4)
+	AreaAtiva.enredar(preso_lobo.get_parent(), preso_lobo.global_position, 1, 12.0)
+	var onde_preso := preso_lobo.global_position
+	await _espera(1.5)
+	_checa("o lobo preso não sai do lugar", preso_lobo.global_position.distance_to(onde_preso) < 0.3)
+	preso_lobo.queue_free()
+	await _espera(0.2)
+
+	await _por(ARENA)
+	j.recarga_veneno = 0.0
+	await _toque("hab_f")
+	_checa("F mostra onde o veneno vai cair", j.area_mira == "veneno", j.area_mira)
+	await _toque("atacar")
+	_checa("o clique lança o veneno", j.area_mira == "" and j.recarga_veneno > 9.0, "%.1f s" % j.recarga_veneno)
+	for no in j.get_parent().get_children():      # tira a nuvem pra não atrapalhar os próximos
+		if no is AreaAtiva:
+			no.free()
+	j.foco = 0.0
+	await _toque("hab_r")
+	_checa("sem foco a chuva não sai", j.area_mira == "")
+	var alvo_chuva := _lobo(ARENA + Vector3(0, 0.05, -12), 5)
+	alvo_chuva.set_physics_process(false)
+	var chuva := AreaAtiva.new()
+	chuva.tipo = "chuva"
+	chuva.raio = 5.0
+	chuva.dano = 7.0
+	chuva.position = alvo_chuva.position
+	alvo_chuva.get_parent().add_child(chuva)
+	var vida_antes := alvo_chuva.vida
+	await _espera(1.2)
+	_checa("a chuva de flechas machuca quem está dentro", alvo_chuva.vida < vida_antes, "%.0f de dano" % (vida_antes - alvo_chuva.vida))
+	chuva.queue_free()
+	alvo_chuva.queue_free()
+	await _espera(0.2)
 
 	# nível e vida só aparecem depois do dano, com a cor da diferença
 	var alvo_lobo := _lobo(ARENA + Vector3(0, 0.05, -8), 5)

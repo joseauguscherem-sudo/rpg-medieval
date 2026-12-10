@@ -36,7 +36,7 @@ func _ready() -> void:
 	jogador.forcar_mirar = _args.has("mirar")
 	jogador.forcar_carregar = _args.has("carregar")
 	jogador.forcar_atirar = _args.has("atirar")
-	jogador.forcar_multi = _args.has("multi")
+	jogador.forcar_prender = _args.has("multi")
 	if _args.has("angulo"):
 		var a: PackedStringArray = _args["angulo"].split(",")
 		jogador.definir_angulo(float(a[0]), float(a[1]))

@@ -19,6 +19,8 @@ var carga := 0.0
 var super_flecha := false
 ## Faixa de luz fina, pras flechas do leque aparecerem no ar.
 var risco_de_luz := false
+## Maior que zero: é a flecha que prende (o número é o nível de quem atirou).
+var enredar := 0
 
 var cravada := false
 ## Cravada num inimigo: quem some com ela é ele.
@@ -156,6 +158,11 @@ func _acertar(batida: Dictionary, para: Vector3) -> void:
 
 	if carga >= 0.5:
 		_impacto(ponto, inimigo)
+	if enredar > 0:
+		AreaAtiva.enredar(get_parent(), ponto, enredar, dano)
+		enredar = 0
+	if atingido is Acerto and is_instance_valid(arqueiro):
+		arqueiro.foco = minf(1.0, arqueiro.foco + 0.04)
 
 	if super_flecha and atingido is Acerto and _acertados < 2:
 		# a super atravessa: machuca e segue voando

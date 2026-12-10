@@ -47,6 +47,14 @@ var vel_caca := 6.7
 var estado := Estado.VAGANDO
 ## Segundos restantes do uivo do alfa (mais rápido e mais forte).
 var furia := 0.0
+## Enraizado e devagar (flecha que prende, veneno).
+var preso := 0.0
+var lento := 0.0
+var _lento_depois := 0.0
+var _veneno := 0.0
+var _veneno_dano := 0.0
+var _veneno_t := 0.0
+var _t_raiz := 0.0
 
 var _escala := 1.0
 var _cor := Color(1, 1, 1)
@@ -283,6 +291,52 @@ func receber_flecha(quanto: float, ponto: Vector3) -> void:
 	alertar()
 
 
+func enredar(segundos: float, lentidao: bool, veneno_por_vez: float) -> void:
+	if not _vivo():
+		return
+	preso = segundos
+	_t_raiz = 0.0
+	_lento_depois = 4.0 if lentidao else 0.0
+	if veneno_por_vez > 0.0:
+		_veneno = segundos + 3.0
+		_veneno_dano = veneno_por_vez
+	alertar(false)
+	if estado in [Estado.CARREGANDO, Estado.GARRA, Estado.BOTE, Estado.ARMANDO]:
+		_esconder_aviso()
+		_mudar(Estado.CACANDO)
+
+
+## Dano de veneno ou chuva de flechas (sem o tranco da flechada).
+func dano_area(quanto: float, cor: Color) -> void:
+	if not _vivo():
+		return
+	vida -= quanto
+	Efeitos.numero(get_parent(), global_position + Vector3(randf_range(-0.3, 0.3), 1.2, 0), str(maxi(1, roundi(quanto))), cor)
+	if vida <= 0.0:
+		_morrer()
+		return
+	alertar(false)
+
+
+func _processar_estados(delta: float) -> void:
+	if preso > 0.0:
+		preso -= delta
+		_t_raiz -= delta
+		if _t_raiz <= 0.0:
+			_t_raiz = 0.9
+			Efeitos.raizes(get_parent(), global_position, 7, 0.9)
+		if preso <= 0.0:
+			lento = _lento_depois
+	else:
+		lento = maxf(0.0, lento - delta)
+	if _veneno > 0.0:
+		_veneno -= delta
+		_veneno_t += delta
+		if _veneno_t >= 0.5:
+			_veneno_t = 0.0
+			dano_area(_veneno_dano, Color(0.55, 1.0, 0.35))
+
+
 func prender_flecha(flecha: Node3D) -> void:
 	flecha.reparent(_carcaca, true)
 	_flechas.append(flecha)
@@ -312,6 +366,9 @@ func _morrer() -> void:
 	_mudar(Estado.MORTO)
 	_t_morto = 0.0
 	furia = 0.0
+	preso = 0.0
+	lento = 0.0
+	_veneno = 0.0
 	_col.set_deferred("disabled", true)
 	_acerto_col.set_deferred("disabled", true)
 	_mostrar_barra(false)
@@ -393,6 +450,9 @@ func _processar_morte(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if estado == Estado.MORTO:
 		_processar_morte(delta)
+		return
+	_processar_estados(delta)
+	if estado == Estado.MORTO:
 		return
 	var para := jogador.global_position - global_position
 	var plano := Vector3(para.x, 0, para.z)
@@ -499,6 +559,15 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, desejada.x, ACELERACAO * delta)
 		velocity.z = move_toward(velocity.z, desejada.z, ACELERACAO * delta)
+	if preso > 0.0:                       # enraizado: não anda nem ataca
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_folga = maxf(_folga, 0.3)
+		if estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA]:
+			_mudar(Estado.CACANDO)
+	elif lento > 0.0:
+		velocity.x *= 0.55
+		velocity.z *= 0.55
 	velocity.y = 0.0 if is_on_floor() else velocity.y - Jogador.GRAVIDADE * delta
 	move_and_slide()
 	if global_position.z > LIMITE_SUL:
@@ -692,6 +761,11 @@ func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void
 			ritmo = 1.5
 	elif furia > 0.0 and estado != Estado.CARREGANDO:
 		brilho = Color(1.0, 0.6, 0.3, 0.1 + 0.04 * sin(furia * 9.0))
+	if preso > 0.0:
+		nome = "Idle_HitReact_Left"
+		ritmo = 0.7
+	if _veneno > 0.0:
+		brilho = Color(0.35, 0.9, 0.3, 0.2)
 	_modelo.tocar(nome, ritmo)
 	_modelo.brilhar(brilho)
 	_modelo.position = Vector3(0, altura, 0) + tremor
