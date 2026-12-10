@@ -27,3 +27,7 @@ Abra a pasta `rpg` e diga "continua o RPG". Ele lê o AGENTS.md.
 ## O que não vai junto automaticamente
 - O **PixelLab** (gerar desenhos) precisa ser configurado em cada ferramenta nova, com a tua chave.
   A chave não está em nenhum arquivo do projeto. Como ela apareceu numa conversa, gere uma nova no site quando puder.
+
+## Salvar no GitHub
+Dois cliques em `SALVAR-NO-GITHUB.bat` (cria um repositório privado na primeira vez).
+O que falta fazer está em `docs/pedidos-pendentes.md`.
