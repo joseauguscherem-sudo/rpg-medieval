@@ -1,29 +1,22 @@
-# Pedidos do José (2026-12-10, depois de jogar a versão 3D)
+# Pedidos do José
 
-Marcar o que ficar pronto. Gostou: boneco 3D adulto, rolamento do arco, flecha carregada (E).
+Atualizado em 2026-12-10, depois da rodada do arco. Gostou: boneco 3D adulto, rolamento do arco,
+flecha carregada.
 
-## Arco: 4 habilidades + ult na roda
-- [ ] **Q** (trocar as 3 flechas, que nunca acertam): flecha que prende nos pés. Nível 1: 1 inimigo;
-      nível 10: 2, com lentidão e veneno; nível 20: 4 inimigos.
-- [ ] **E** carregada: em vez do círculo no chão, um alvo grande na mira que cresce, como se a visão aumentasse.
-- [ ] **F** veneno em área: aperta, aparece onde vai cair, clica pra lançar (tipo granada).
-- [ ] **R** ult: demora um bom tempo pra carregar, melhora com upgrades (chuva de flechas).
-- [x] Shift: rolamento. Cada tipo de arma vai ter o seu.
+## Pronto (falta o José jogar e dizer se ficou bom)
+- [x] Q: flecha que prende. Nível 1: 1 inimigo; 10: 2, com lentidão e veneno; 20: 4. (Usa o nível do personagem.)
+- [x] E carregada: alvo que cresce na mira, sem o círculo no chão.
+- [x] F: veneno em área (aparece onde vai cair; clique lança, botão direito cancela).
+- [x] R: ult chuva de flechas; enche com o tempo (45 s) e com acertos.
+- [x] Lobos: o salto saiu; fracos só mordem, nível 4+ tem a garra (agora um bote), 8+ e alfa uivam e apressam a matilha.
+- [x] Ao subir de nível, 3 pontos pra escolher: vida, força, mira, foco, resistência, durabilidade, sorte (tecla C).
+- [x] Sem zoom e sem regulagem; mira maior. Braços da mira mais cheios e com textura.
+- [x] Cores mais suaves. Texturas comprimidas (60 quadros).
+- [x] Passo mais baixo e macio (provisório).
 
-## Lobos
-- [ ] Fracos: um ataque só. Tirar o salto que atravessa o mapa. Manter a garra com animação melhor.
-- [ ] Uivo que chama a matilha e deixa todos mais rápidos (andando e atacando).
-
-## Mira (primeira pessoa)
-- [ ] Braço de palito e sem textura, arco sem textura: engrossar e dar textura.
-- [ ] Tirar o zoom, o texto "Zoom 1.5x" e a regulagem na rodinha. Mira (retículo) um pouco maior.
-
-## Desempenho
-- [ ] Está ficando pesado. Comprimir texturas pra placa de vídeo e cortar o que for caro. Manter 60 quadros.
-
-## Geral
-- [ ] Ao subir de nível, **escolher o atributo**: vida, força, mira, foco/mana, resistência, durabilidade, sorte.
-- [ ] Cores fortes demais (vermelho chamativo): suavizar.
-- [ ] Som de passo parece prato de bateria. Depois: escolher sons melhores junto com ele.
-- [ ] Depois: outras armas (cada uma com habilidades e mobilidade próprias), mais inimigos, itens.
-- [ ] Depois: salvar o progresso no PC (hoje zera ao fechar).
+## Falta
+- [ ] Escolher sons melhores junto com ele (passo, golpes, uivo). Kenney.nl tem pacotes CC0, baixar pelo navegador.
+- [ ] Salvar o progresso no PC (hoje zera ao fechar).
+- [ ] Menus de armas e habilidades com nível de arma (100) e de habilidade (20); personagem até 50.
+- [ ] Outras armas, cada uma com habilidades e mobilidade próprias (o dash muda por arma).
+- [ ] Mais inimigos, itens, multiplayer.

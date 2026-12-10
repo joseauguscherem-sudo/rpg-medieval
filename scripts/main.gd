@@ -86,6 +86,11 @@ func _process(_delta: float) -> void:
 	if not _args.has("captura"):
 		return
 	_frames += 1
+	if _args.has("ficha") and _frames == 5:
+		jogador.pontos = 6
+		for no in find_children("*", "", true, false):
+			if no is Ficha:
+				no.abrir(true)
 	if _args.has("dash") and _frames == int(_args.get("quadros", "90")) - 11:
 		Input.action_press("dash")
 	if _frames == int(_args.get("quadros", "90")):

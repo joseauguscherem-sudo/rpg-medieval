@@ -44,17 +44,19 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - Referências: Blox Fruits (sem frutos) e sorte de RPG de mesa.
 
 ## Números atuais
-- Controles: WASD; Shift dash (segurando corre); Espaço pula; clique atira; botão direito mira (rodinha = zoom);
-  E segurado = flecha carregada (1,2 s; recarga 4,5 s; máximo 3× dano e atravessa); Q = disparo múltiplo
-  (3 flechas, 4 no nível 5, 5 no 10; recarga 7 s; 80% do dano cada); M mapa.
+- Controles: WASD; Shift rola (segurando corre); Espaço pula; clique atira; botão direito mira (sem zoom);
+  E segurado = flecha carregada; Q = flecha que prende; F = veneno em área; R = chuva de flechas (barra de foco);
+  C = ficha de atributos; M mapa. Arco em `jogador.gd`, áreas em `area_ativa.gd`, ficha em `ficha.gd`.
+- Subir de nível dá 3 pontos (não há mais vida/dano automáticos por nível).
+- **Lista do que o José pediu: `docs/pedidos-pendentes.md` (ler primeiro).**
+- GitHub: ferramenta portátil em `tools/gh/` (fora do git).
 - XP pro próximo nível: `40 + 35·(n−1) + 5·(n−1)²`. XP do lobo: `(8 + 6·nível) × 0,85–1,2` (alfa ×1,5),
   ajustado em ±10% por nível de diferença (entre 25% e 150%).
 - Lobo: vida `15 + 6·nível` (alfa ×1,5), dano `3 + 1,4·nível`. Garra a partir do nível 4, sangramento do 6,
-  salto do 8, uivo no alfa.
+  uivo que apressa a matilha do 8 e no alfa.
 - 24 lobos sorteados pela floresta (`scripts/ninhos.gd`): nível 3–4 perto da cidade até 10 na toca.
 - Nível e vida do lobo só aparecem depois de ele tomar dano. Cor pela diferença de nível pro jogador:
   verde (até 2), amarelo-alaranjado (3+), laranja (10+), vermelho (15+), preto (100+), cinza (bem abaixo).
-- Jogador: vida +15% e dano +10% por nível.
 
 ## Modelos 3D (trocados em 2026-12-10)
 - O José achou o 2D com cara de foto e travado, e **reprovou personagem cabeçudo/de brinquedo** (KayKit).

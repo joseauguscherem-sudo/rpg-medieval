@@ -12,7 +12,7 @@ var _linhas := {}
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_aviso = Label.new()
 	_aviso.add_theme_color_override("font_color", Color(1.0, 0.86, 0.4))
@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_child(_aviso)
 
 	var centro := CenterContainer.new()
-	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centro)
 	_fundo = PanelContainer.new()

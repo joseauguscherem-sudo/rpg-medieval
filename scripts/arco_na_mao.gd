@@ -6,7 +6,7 @@ extends Node3D
 const MADEIRA := Color(0.45, 0.28, 0.14)
 const CIPO := Color(0.25, 0.45, 0.18)
 const COURO := Color(0.3, 0.17, 0.09)
-const MANGA := Color(0.24, 0.16, 0.12)
+const MANGA := Color(0.52, 0.47, 0.35)          # o pano da túnica
 const PELE := Color(0.86, 0.66, 0.52)
 ## Tudo é montado em cima de UMA linha: da mão que puxa até o meio da tela.
 ## A flecha fica nessa linha e o arco fica em pé, atravessado nela, sem tombar.
@@ -48,7 +48,7 @@ func _ready() -> void:
 		var curva := 0.09 * s * s - (0.035 if absf(s) > 0.92 else 0.0)
 		var p := meio + cima * (s * 0.3) - eixo * curva
 		if i > 0:
-			_segmento(anterior, p, 0.017 - 0.006 * absf(s), MADEIRA)
+			_segmento(anterior, p, 0.027 - 0.01 * absf(s), MADEIRA)
 			if i % 2 == 0:
 				var folha := _folha((anterior + p) / 2.0 - direita * 0.014, 0.035)
 				folha.rotation.z = i * 1.3
@@ -64,11 +64,12 @@ func _ready() -> void:
 	_corda_baixo = _segmento(_topo, _fundo, 0.0035, Color(0.9, 0.92, 0.85))
 
 	# braço esquerdo segurando o punho (vem de baixo, pela esquerda)
-	_bola(self, Vector3(0.022, 0.03, 0.027), meio + Vector3(-0.008, -0.006, 0.008), PELE)
+	_bola(self, Vector3(0.031, 0.042, 0.038), meio + Vector3(-0.008, -0.006, 0.008), PELE)
 	for i in 4:
-		_tubo(self, meio + Vector3(-0.02, 0.016 - i * 0.013, 0.004), meio + Vector3(0.015, 0.016 - i * 0.013, -0.004), 0.0062, PELE)
-	_tubo(self, meio + Vector3(-0.016, -0.022, 0.012), meio + Vector3(-0.14, -0.17, 0.15), 0.018, COURO)
-	_tubo(self, meio + Vector3(-0.14, -0.17, 0.15), meio + Vector3(-0.3, -0.4, 0.33), 0.027, MANGA)
+		_tubo(self, meio + Vector3(-0.02, 0.016 - i * 0.013, 0.004), meio + Vector3(0.015, 0.016 - i * 0.013, -0.004), 0.0098, PELE)
+	_tubo(self, meio + Vector3(-0.016, -0.022, 0.012), meio + Vector3(-0.14, -0.17, 0.15), 0.034, COURO)
+	_tubo(self, meio + Vector3(-0.14, -0.17, 0.15), meio + Vector3(-0.3, -0.4, 0.33), 0.05, MANGA)
+	_tubo(self, meio + Vector3(-0.125, -0.152, 0.135), meio + Vector3(-0.155, -0.19, 0.167), 0.047, COURO)      # punho da manga
 
 	# flecha encaixada
 	_flecha = Node3D.new()
@@ -81,13 +82,13 @@ func _ready() -> void:
 	# mão direita puxando a corda: três dedos na corda e o antebraço indo pro canto
 	_mao_direita = Node3D.new()
 	add_child(_mao_direita)
-	_bola(_mao_direita, Vector3(0.02, 0.024, 0.028), Vector3(0.027, -0.006, 0.018), PELE)
+	_bola(_mao_direita, Vector3(0.029, 0.035, 0.04), Vector3(0.03, -0.006, 0.022), PELE)
 	for i in 3:
-		_tubo(_mao_direita, Vector3(-0.006, 0.012 - i * 0.013, -0.002), Vector3(0.024, 0.012 - i * 0.013, 0.008), 0.0058, PELE)
-	_tubo(_mao_direita, Vector3(0.015, 0.012, 0.012), Vector3(0.0, 0.026, -0.004), 0.0065, PELE)
-	_tubo(_mao_direita, Vector3(0.036, -0.018, 0.028), Vector3(0.15, -0.12, 0.09), 0.019, COURO)
-	_manga_direita = _tubo(_mao_direita, Vector3(0.15, -0.12, 0.09), Vector3(0.4, -0.34, 0.18), 0.028, MANGA)
-	_mao_direita.scale = Vector3.ONE * 0.82
+		_tubo(_mao_direita, Vector3(-0.006, 0.012 - i * 0.013, -0.002), Vector3(0.024, 0.012 - i * 0.013, 0.008), 0.0092, PELE)
+	_tubo(_mao_direita, Vector3(0.015, 0.012, 0.012), Vector3(0.0, 0.026, -0.004), 0.0105, PELE)
+	_tubo(_mao_direita, Vector3(0.036, -0.018, 0.028), Vector3(0.15, -0.12, 0.09), 0.035, COURO)
+	_manga_direita = _tubo(_mao_direita, Vector3(0.15, -0.12, 0.09), Vector3(0.4, -0.34, 0.18), 0.052, MANGA)
+	_mao_direita.scale = Vector3.ONE * 0.9
 
 	# energia da natureza na ponta da flecha
 	_folhas = OrbitaFolhas.new()
@@ -171,7 +172,43 @@ func _material(cor: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = cor
 	m.roughness = 0.9
+	# textura feita na hora: veio na madeira, grão no couro, trama no pano, poro na pele
+	var grao: Array = []
+	if cor == MADEIRA:
+		grao = [0.09, Vector3(55, 5, 55), 0.55]
+	elif cor == COURO:
+		grao = [0.14, Vector3(16, 16, 16), 0.4]
+	elif cor == MANGA:
+		grao = [0.35, Vector3(22, 22, 22), 0.45]
+	elif cor == PELE:
+		grao = [0.06, Vector3(14, 14, 14), 0.82]
+	if not grao.is_empty():
+		m.albedo_texture = _textura(grao[0], grao[2])
+		m.albedo_color = cor.lightened(0.12)
+		m.uv1_triplanar = true
+		m.uv1_scale = grao[1]
 	return m
+
+
+static var _texturas := {}
+
+
+static func _textura(frequencia: float, escuro: float) -> Texture2D:
+	var chave := "%.2f %.2f" % [frequencia, escuro]
+	if not _texturas.has(chave):
+		var ruido := FastNoiseLite.new()
+		ruido.frequency = frequencia
+		var faixa := Gradient.new()
+		faixa.set_color(0, Color(escuro, escuro, escuro))
+		faixa.set_color(1, Color.WHITE)
+		var t := NoiseTexture2D.new()
+		t.width = 128
+		t.height = 128
+		t.seamless = true
+		t.noise = ruido
+		t.color_ramp = faixa
+		_texturas[chave] = t
+	return _texturas[chave]
 
 
 func _bloco(pai: Node3D, tam: Vector3, pos: Vector3, cor: Color) -> MeshInstance3D:
