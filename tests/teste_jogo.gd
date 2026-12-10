@@ -1,0 +1,380 @@
+extends SceneTree
+## Teste automático do jogo inteiro: movimento, dash, pulo, tiros, colisões e lobos.
+## Rodar:  Godot --headless --fixed-fps 60 --path <pasta rpg> --script res://tests/teste_jogo.gd
+## Cada verificação imprime OK ou FALHOU. O código de saída é o número de falhas.
+
+## Campo aberto fora do mapa jogável, pra testar sem nada no caminho.
+const CAMPO := Vector3(76, 0, 8)
+const ARENA := Vector3(76, 0, -100)
+
+var falhas := 0
+var mundo: Node3D
+var j: Jogador
+var cidade: Cidade
+var floresta: Floresta
+
+
+func _initialize() -> void:
+	_rodar()
+
+
+func _checa(nome: String, ok: bool, detalhe := "") -> void:
+	if not ok:
+		falhas += 1
+	print("%s  %s  %s" % ["OK    " if ok else "FALHOU", nome, "(%s)" % detalhe if detalhe else ""])
+
+
+func _espera(segundos: float) -> void:
+	for i in int(round(segundos * 60.0)):
+		await physics_frame
+
+
+func _toque(acao: String) -> void:
+	Input.action_press(acao)
+	await physics_frame
+	await physics_frame
+	Input.action_release(acao)
+
+
+## Coloca o personagem em "p" olhando na direção "para".
+func _por(p: Vector3, para := Vector3(0, 0, -1), pitch := -0.2) -> void:
+	for a in ["frente", "tras", "esquerda", "direita", "dash", "pular", "atacar", "hab_e", "mirar"]:
+		Input.action_release(a)
+	j.global_position = p
+	j.velocity = Vector3.ZERO
+	j.definir_angulo(rad_to_deg(atan2(-para.x, -para.z)), pitch)
+	j.visual.rotation.y = atan2(-para.x, -para.z)
+	j.vigor = j.vigor_max
+	j.exausto = false
+	j._combate = 0.0
+	await _espera(0.35)
+
+
+func _lobo(onde: Vector3, nivel := 3, matilha := 0, percepcao := 15.0, alfa := false) -> Lobo:
+	var l := Lobo.new()
+	l.jogador = j
+	l.position = onde
+	l.nivel = nivel
+	l.alfa = alfa
+	l.matilha = matilha
+	l.percepcao = percepcao
+	l.toca = onde
+	mundo.add_child(l)
+	return l
+
+
+func _flechas() -> Array:
+	return mundo.find_children("*", "Node3D", true, false).filter(func(n): return n is Flecha)
+
+
+func _rodar() -> void:
+	Entradas.configurar()
+	mundo = Node3D.new()
+	root.add_child(mundo)
+	cidade = Cidade.new()
+	mundo.add_child(cidade)
+	floresta = Floresta.new()
+	mundo.add_child(floresta)
+	j = Jogador.new()
+	j.classe = load("res://data/classes/arqueiro.tres")
+	j.position = Vector3(0, 0.05, 5)
+	mundo.add_child(j)
+	await _espera(0.5)
+
+	await _testa_movimento()
+	await _testa_tiros()
+	await _testa_colisoes()
+	await _testa_lobos()
+	Engine.time_scale = 1.0
+	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
+	mundo.queue_free()
+	Som._cache.clear()
+	MundoBase._cache.clear()
+	await _espera(2.0)
+	print("--- %d falha(s) ---" % falhas)
+	quit(falhas)
+
+
+func _testa_movimento() -> void:
+	await _por(Vector3(0, 0.05, 8))
+	await _espera(0.6)
+	_checa("parado ele respira (animação)", j.animacao_atual == "parado", "'%s'" % j.animacao_atual)
+	var ini := j.global_position
+	Input.action_press("frente")
+	await _espera(1.0)
+	var d := ini.distance_to(j.global_position)
+	_checa("andar 1 s", d > 2.0 and d < 3.6, "%.2f m" % d)
+	_checa("andando de costas usa a animação", j.animacao_atual == "andar", j.animacao_atual)
+
+	await _por(Vector3(0, 0.05, 8))
+	Input.action_press("frente")
+	Input.action_press("direita")
+	Input.action_press("dash")
+	await _espera(1.0)
+	_checa("correr na diagonal usa a corrida em diagonal", j.correndo and j.animacao_atual == "correr" and j.direcao_sprite == "north-east",
+		"%s %s" % [j.animacao_atual, j.direcao_sprite])
+
+	await _por(Vector3(0, 0.05, 8))
+	await _espera(1.2)
+	ini = j.global_position
+	Input.action_press("frente")
+	await _toque("dash")
+	await _espera(0.3)
+	Input.action_release("frente")
+	d = ini.distance_to(j.global_position)
+	_checa("Shift dá o dash", d > 3.8 and d < 6.0, "%.2f m em 0,3 s" % d)
+
+	await _por(CAMPO)
+	await _espera(1.2)
+	Input.action_press("frente")
+	Input.action_press("dash")
+	var trocas := 0
+	var antes := false
+	for i in 720:
+		await physics_frame
+		j.marcar_combate()
+		if i > 30 and j.correndo != antes:
+			trocas += 1
+		antes = j.correndo
+		if i % 120 == 0:
+			j.global_position = CAMPO
+	_checa("em combate o fôlego acaba sem engasgar", trocas <= 5, "%d trocas entre correr e andar em 12 s" % trocas)
+
+	await _por(CAMPO)
+	Input.action_press("frente")
+	Input.action_press("dash")
+	await _espera(6.0)
+	_checa("fora de combate correr não gasta vigor", j.correndo and j.vigor > j.vigor_max - 20.0, "vigor %.0f" % j.vigor)
+
+	await _por(Vector3(0, 0.05, 8))
+	Input.action_press("pular")
+	var alto := 0.0
+	for i in 70:
+		await physics_frame
+		alto = maxf(alto, j.global_position.y)
+		if i == 2:
+			Input.action_release("pular")
+	_checa("Espaço pula e volta", alto > 0.9 and alto < 1.5 and j.global_position.y < 0.1, "subiu %.2f m" % alto)
+
+
+## Atira num alvo e devolve a distância entre o acerto e o ponto da mira.
+func _tiro_no_alvo(alvo: Alvo) -> Vector3:
+	var antes := alvo.acertos
+	await _toque("atacar")
+	await _espera(1.2)
+	return alvo.ultimo_ponto if alvo.acertos > antes else Vector3.INF
+
+
+func _testa_tiros() -> void:
+	for caso in [[12.0, false], [30.0, false], [18.0, true]]:
+		var dist: float = caso[0]
+		var mirando: bool = caso[1]
+		await _por(CAMPO, Vector3(0, 0, -1), 0.0)
+		if mirando:
+			Input.action_press("mirar")
+			await _espera(0.6)
+		var alvo := Alvo.new()
+		alvo.position = CAMPO + Vector3(0.0 if mirando else 0.75, 0, -dist)
+		mundo.add_child(alvo)
+		await _espera(0.2)
+		var mira := j.ponto_mirado()
+		var um: Vector3 = await _tiro_no_alvo(alvo)
+		var dois: Vector3 = await _tiro_no_alvo(alvo)
+		var modo := "mirando" if mirando else "sem mirar"
+		_checa("%s a %.0f m a flecha cai onde a mira aponta" % [modo, dist], um.distance_to(mira) < 0.12, "erro %.0f cm" % (um.distance_to(mira) * 100.0))
+		_checa("%s a %.0f m duas flechas vão no mesmo lugar" % [modo, dist], um.distance_to(dois) < 0.03, "%.1f cm entre elas" % (um.distance_to(dois) * 100.0))
+		if mirando:
+			_checa("na mira aparecem as mãos e o arco", j.maos.visible)
+			Input.action_release("mirar")
+		alvo.queue_free()
+		for f in _flechas():
+			f.queue_free()
+		await _espera(0.2)
+
+	await _por(CAMPO, Vector3(-1, 0, 0))
+	var antes := j.flechas_disparadas
+	await _toque("atacar")
+	_checa("o clique primeiro puxa a corda", j.atirando and j.flechas_disparadas == antes)
+	await _espera(1.7)
+	_checa("um clique solta só uma flecha", j.flechas_disparadas == antes + 1, "%d" % (j.flechas_disparadas - antes))
+
+	Input.action_press("hab_e")
+	await _espera(0.7)
+	_checa("E carrega aos poucos", j.carregando and j.carga > 0.5 and j.carga < 0.7, "carga %.2f" % j.carga)
+	await _espera(0.7)
+	_checa("chega no máximo", j.carga >= 1.0, "carga %.2f" % j.carga)
+	Input.action_release("hab_e")
+	await _espera(0.05)
+	var super_flecha := _flechas().filter(func(n): return n.super_flecha)
+	_checa("soltar o E dispara a super flecha", super_flecha.size() == 1, "dano %.0f" % (super_flecha[0].dano if super_flecha else 0.0))
+	_checa("recarga de 4,5 s", j.recarga_carregada > 4.2, "%.1f s" % j.recarga_carregada)
+
+
+## Anda 2,5 s contra um obstáculo e devolve se em algum momento entrou nele.
+func _bate(centro: Vector3, tam: Vector2, giro: float, normal: Vector3) -> Dictionary:
+	var base := Basis(Vector3.UP, giro)
+	var n := base * normal
+	var meia := absf(normal.x) * tam.x / 2.0 + absf(normal.z) * tam.y / 2.0
+	var comeco := Vector3(centro.x, 0.05, centro.z) + n * (meia + 2.0)
+	await _por(comeco, -n)
+	var entrou := false
+	var menor := 100.0
+	Input.action_press("frente")
+	for i in 120:
+		await physics_frame
+		var local := base.inverse() * (j.global_position - Vector3(centro.x, j.global_position.y, centro.z))
+		var fora := maxf(absf(local.x) - tam.x / 2.0, absf(local.z) - tam.y / 2.0)
+		menor = minf(menor, fora)
+		if fora < 0.3:
+			entrou = true
+		if i == 60:
+			Input.action_press("dash")      # tenta atravessar no dash também
+		if i == 63:
+			Input.action_release("dash")
+	Input.action_release("frente")
+	return {"entrou": entrou, "menor": menor}
+
+
+func _testa_colisoes() -> void:
+	var atravessadas := []
+	var total := 0
+	for i in Cidade.CASAS.size():
+		var c: Array = Cidade.CASAS[i]
+		for normal in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			var r: Dictionary = await _bate(Vector3(c[0], 0, c[1]), Vector2(c[2], c[4]), c[5], normal)
+			total += 1
+			if r["entrou"]:
+				atravessadas.append("casa %d lado %s" % [i, normal])
+	_checa("nenhuma casa pode ser atravessada", atravessadas.is_empty(), "%d tentativas, %d falhas %s" % [total, atravessadas.size(), str(atravessadas.slice(0, 4))])
+
+	var t := Cidade.TAVERNA
+	var paredes := 0
+	for normal in [Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var r: Dictionary = await _bate(t, Vector2(7.0, 8.0), 0.0, normal)
+		if r["entrou"]:
+			paredes += 1
+	_checa("paredes da taverna são sólidas", paredes == 0, "%d atravessadas" % paredes)
+	await _por(t + Vector3(6.0, 0.05, 0), Vector3(-1, 0, 0))
+	Input.action_press("frente")
+	await _espera(1.5)
+	Input.action_release("frente")
+	_checa("pela porta aberta da taverna dá pra entrar", absf(j.global_position.x - t.x) < 3.2 and absf(j.global_position.z - t.z) < 3.8,
+		"posição %s" % j.global_position)
+
+	var atravessou := 0
+	for i in 25:
+		var p := floresta.posicoes_arvores[i * 11]
+		var centro := Vector3(p.x, 0, p.y)
+		await _por(centro + Vector3(0, 0.05, 3.0), Vector3(0, 0, -1))
+		Input.action_press("frente")
+		for q in 90:
+			await physics_frame
+			if Vector2(j.global_position.x - p.x, j.global_position.z - p.y).length() < 0.6:
+				atravessou += 1
+				break
+		Input.action_release("frente")
+	_checa("árvores da floresta são sólidas (25 testadas)", atravessou == 0, "%d atravessadas" % atravessou)
+
+	await _por(Vector3(0, 0.05, -55), Vector3(0, 0, 1))
+	Input.action_press("frente")
+	await _espera(2.0)
+	Input.action_release("frente")
+	_checa("o portão norte dá passagem", j.global_position.z > -51.0, "z = %.1f" % j.global_position.z)
+
+
+func _testa_lobos() -> void:
+	await _por(ARENA)
+	var so := _lobo(ARENA + Vector3(0, 0.05, -11))
+	j.vida = j.vida_max
+	await _espera(4.0)
+	_checa("lobo corre até você e dá o bote", j.vida < j.vida_max, "vida %.0f de %.0f" % [j.vida, j.vida_max])
+
+	# flecha cravada anda junto, o corpo fica um tempo e some com ela, e o lobo renasce
+	so.renasce_em = 15.0
+	so.set_physics_process(false)
+	await _por(ARENA + Vector3(30, 0.05, 0))
+	var flecha := Flecha.new()
+	flecha.position = so.global_position + Vector3(0, 0.6, 4)
+	flecha.velocidade = Vector3(0, 0, -30)
+	flecha.dano = 12.0
+	mundo.add_child(flecha)
+	await _espera(0.5)
+	_checa("a flecha acerta o lobo e fica cravada nele", is_instance_valid(flecha) and flecha.presa and so.is_ancestor_of(flecha))
+	var local := flecha.global_position - so.global_position
+	so.global_position += Vector3(3, 0, 0)
+	await _espera(0.1)
+	_checa("e anda junto com o lobo", (flecha.global_position - so.global_position).distance_to(local) < 0.05)
+	so.set_physics_process(true)
+	var xp_antes := j.xp + (40 if j.nivel > 1 else 0)
+	for i in 2:
+		so.receber_flecha(12.0, so.global_position)
+	_checa("3 flechas derrubam um lobo nível 3", so.estado == Lobo.Estado.MORTO, "vida %.0f" % so.vida_max)
+	_checa("e dá XP", j.xp + (40 if j.nivel > 1 else 0) > xp_antes, "+%d XP" % (j.xp + (40 if j.nivel > 1 else 0) - xp_antes))
+	await _espera(5.0)
+	_checa("o corpo continua lá com a flecha", is_instance_valid(flecha) and so._sprite.visible)
+	await _espera(8.0)
+	_checa("depois o corpo e a flecha somem juntos", not is_instance_valid(flecha) and not so._sprite.visible)
+	await _espera(3.0)
+	_checa("o lobo nasce de novo", so.estado != Lobo.Estado.MORTO and so.vida == so.vida_max)
+	so.queue_free()
+
+	await _por(ARENA)
+	var teimoso := _lobo(ARENA + Vector3(0, 0.05, -8))
+	teimoso.renasce_em = 2.0
+	teimoso.set_physics_process(false)
+	teimoso.receber_flecha(999.0, teimoso.global_position)
+	teimoso.set_physics_process(true)
+	await _espera(24.0)
+	_checa("mesmo com você acampando perto ele volta", teimoso.estado != Lobo.Estado.MORTO)
+	teimoso.queue_free()
+
+	# matilha: atacar um chama todos, no máximo 2 atacam por vez; o solitário não chama
+	j.vida_max = 100000.0
+	j.vida = j.vida_max
+	await _por(ARENA)
+	var bando := []
+	for k in 4:
+		bando.append(_lobo(ARENA + Vector3(-6 + k * 4, 0.05, -17), 6 if k > 0 else 10, 7, 6.0, k == 0))
+	var sozinho := _lobo(ARENA + Vector3(14, 0.05, -16), 3, 0, 6.0)
+	await _espera(0.5)
+	bando[2].receber_flecha(5.0, bando[2].global_position)
+	await _espera(0.2)
+	_checa("acertar um chama a matilha inteira", bando.all(func(l): return l._em_caca()))
+	_checa("e não chama o lobo solitário", not sozinho._em_caca())
+	var maximo := 0
+	var mordidas_antes := j.vida
+	var viu := {}
+	var avisou := false
+	for i in 1500:
+		await physics_frame
+		maximo = maxi(maximo, bando.filter(func(l): return l._atacando()).size())
+		for l in bando:
+			viu[l.estado] = true
+			if l.estado == Lobo.Estado.CARREGANDO and l._carga.visible:
+				avisou = true
+		if i % 200 == 0:
+			j.global_position = ARENA
+	_checa("no máximo 2 atacam ao mesmo tempo", maximo >= 1 and maximo <= 2, "%d" % maximo)
+	_checa("antes da habilidade aparece a barra de carga", avisou)
+	_checa("usam o arranhão com impulso", viu.has(Lobo.Estado.GARRA))
+	_checa("os fortes usam o salto esmagador", viu.has(Lobo.Estado.SALTO))
+	_checa("o alfa uiva e enfurece a matilha", bando.any(func(l): return l._recarga_uivo > 0.5 and l.alfa))
+	var dano := mordidas_antes - j.vida
+	_checa("a matilha machuca de verdade", dano > 80.0, "%.0f de dano em 25 s parado" % dano)
+	for l in bando:
+		l.queue_free()
+	sozinho.queue_free()
+
+	await _por(Vector3(0, 0.05, -45))
+	var fujao := _lobo(Vector3(0, 0.05, -60))
+	await _espera(3.0)
+	_checa("lobo não entra na cidade", fujao.global_position.z <= Lobo.LIMITE_SUL + 0.1, "z = %.1f" % fujao.global_position.z)
+	fujao.queue_free()
+
+	await _por(ARENA)
+	j.vida = 10.0
+	j.receber_dano(999.0)
+	_checa("sem vida o personagem cai", j.morto)
+	await _espera(3.5)
+	_checa("e volta pra cidade com a vida cheia", not j.morto and j.vida == j.vida_max and j.global_position.z > -10.0,
+		"posição %s" % j.global_position)

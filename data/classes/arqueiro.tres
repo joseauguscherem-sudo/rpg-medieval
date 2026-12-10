@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/class_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+nome = "Arqueiro"
+descricao = "Frágil de perto, mortal de longe. Visão e mira no máximo."
+vida = 5
+vigor = 7
+velocidade = 6
+forca = 4
+visao = 10
+mira = 10
+dash_nome = "Salto das Folhas"
+dash_velocidade = 18.0
+dash_duracao = 0.25
+dash_recarga = 1.2
+dash_custo = 18.0
+dash_invulneravel = true
+dash_para_tras_parado = true
+dash_cor = Color(0.55, 0.8, 0.25, 1)

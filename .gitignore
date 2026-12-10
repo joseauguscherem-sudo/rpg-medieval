@@ -1,0 +1,5 @@
+# o motor e os arquivos que a Godot recria sozinha
+tools/godot-*/
+.godot/
+screenshots/
+__pycache__/

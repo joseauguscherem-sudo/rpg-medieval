@@ -1,0 +1,110 @@
+extends Node3D
+## Monta o jogo: cidade, floresta, o Arqueiro, os lobos e a tela de status.
+##
+## Argumentos de teste (depois de "--"):
+##   --captura=arquivo.png   tira uma foto da tela e fecha (assim eu confiro o visual)
+##   --mirar / --carregar / --atirar   começa fazendo a ação
+##   --angulo=yaw,pitch      yaw em graus, pitch em radianos
+##   --pos=x,z               onde o personagem começa
+##   --medir                 imprime o desempenho antes de fechar
+##   --quadros=n             quantos quadros esperar antes da foto
+##   --mapa                  abre o mapa grande
+
+const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
+## [posição, nível, alfa, matilha, percepção em metros, dorme]
+## Entrada: 4 lobos fracos (dois sozinhos e uma dupla). Meio: matilha de 3.
+## Toca: dois alfas nível 10 e dois nível 8.
+const LOBOS := [
+	[Vector3(11, 0, -72), 3, false, 0, 10.0, false],
+	[Vector3(-15, 0, -80), 3, false, 0, 10.0, false],
+	[Vector3(13, 0, -92), 3, false, 3, 11.0, false],
+	[Vector3(17, 0, -95), 4, false, 3, 11.0, false],
+	[Vector3(-8, 0, -111), 5, false, 1, 14.0, false],
+	[Vector3(-12, 0, -115), 6, false, 1, 14.0, false],
+	[Vector3(-7, 0, -117), 5, false, 1, 14.0, false],
+	[Vector3(-3, 0, -149), 10, true, 2, 15.0, true],
+	[Vector3(3, 0, -150), 10, true, 2, 15.0, true],
+	[Vector3(-6, 0, -139), 8, false, 2, 15.0, false],
+	[Vector3(6, 0, -137), 8, false, 2, 15.0, false],
+]
+
+var jogador: Jogador
+
+var _args := {}
+var _frames := 0
+
+
+func _ready() -> void:
+	Entradas.configurar()
+	_ler_argumentos()
+	add_child(Cidade.new())
+	var floresta := Floresta.new()
+	add_child(floresta)
+
+	jogador = Jogador.new()
+	jogador.classe = ARQUEIRO
+	jogador.position = Vector3(0, 0.05, 5)
+	if _args.has("pos"):
+		var p: PackedStringArray = _args["pos"].split(",")
+		jogador.position = Vector3(float(p[0]), 0.05, float(p[1]))
+	jogador.forcar_mirar = _args.has("mirar")
+	jogador.forcar_carregar = _args.has("carregar")
+	jogador.forcar_atirar = _args.has("atirar")
+	if _args.has("angulo"):
+		var a: PackedStringArray = _args["angulo"].split(",")
+		jogador.definir_angulo(float(a[0]), float(a[1]))
+	add_child(jogador)
+	jogador.ponto_inicial = Vector3(0, 0.05, 5)
+
+	for l in LOBOS:
+		var lobo := Lobo.new()
+		lobo.jogador = jogador
+		lobo.position = l[0]
+		lobo.nivel = l[1]
+		lobo.alfa = l[2]
+		lobo.matilha = l[3]
+		lobo.percepcao = l[4]
+		lobo.dorme = l[5]
+		add_child(lobo)
+
+	var hud := Hud.new()
+	hud.jogador = jogador
+	hud.floresta = floresta
+	add_child(hud)
+	if _args.has("mapa"):
+		hud._mapa_grande.visible = true
+
+	if not _args.has("captura"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _ler_argumentos() -> void:
+	for a in OS.get_cmdline_user_args():
+		var partes := a.trim_prefix("--").split("=", true, 1)
+		_args[partes[0]] = partes[1] if partes.size() > 1 else ""
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F11:
+		var w := get_window()
+		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+
+
+func _process(_delta: float) -> void:
+	if not _args.has("captura"):
+		return
+	_frames += 1
+	if _frames == int(_args.get("quadros", "90")):
+		await RenderingServer.frame_post_draw
+		if _args.has("medir"):
+			print("DESEMPENHO fps=%d desenhos=%d objetos=%d triangulos=%d" % [
+				Engine.get_frames_per_second(),
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+				Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		get_viewport().get_texture().get_image().save_png(_args["captura"])
+		get_tree().quit()
