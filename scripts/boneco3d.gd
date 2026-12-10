@@ -55,11 +55,30 @@ var andando_no_golpe := false
 const PEGADA := Vector3(-0.085, -0.025, 0.012)
 
 
-func equipar(id: String) -> void:
-	if id == _arma_equipada:
+var _modelo_da_arma := ""
+var _roupas: Array = []
+
+
+## Mostra no corpo as peças equipadas (o elmo esconde o cabelo).
+func vestir(equipamento: Dictionary) -> void:
+	for no: Node in _roupas:
+		_malhas = _malhas.filter(func(m): return not no.is_ancestor_of(m))
+		no.queue_free()
+	_roupas = Vestimenta.montar(self, equipamento)
+	for no: Node in _roupas:
+		for m: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
+			_malhas.append(m)
+	for m in _malhas:
+		if is_instance_valid(m) and m.name.begins_with("Hair"):
+			m.visible = not equipamento.has("capacete")
+
+
+func equipar(id: String, modelo := "") -> void:
+	if id == _arma_equipada and modelo == _modelo_da_arma:
 		return
 	cancelar_golpe()
 	_arma_equipada = id
+	_modelo_da_arma = modelo
 	_arco_costas.visible = id == "arco"
 	_aljava.visible = id == "arco"
 	if is_instance_valid(_suporte):
@@ -77,7 +96,7 @@ func equipar(id: String) -> void:
 	_pose_armas.guarda = 0.0
 	if id.is_empty() or id == "arco":
 		return
-	_arma_visual = ArmasIniciais.modelo(id)
+	_arma_visual = ArmasIniciais.modelo(id if modelo.is_empty() else modelo)
 	var mao := _esqueleto.get_bone_global_rest(_esqueleto.find_bone("hand_r")).origin
 	var eixo := Vector3(-0.30, 0.0, 1.0).normalized()     # o cabo cruza a palma um pouco inclinado
 	_suporte = _prender("hand_r", _arma_visual, Transform3D(Basis(Quaternion(Vector3.UP, eixo)), mao + PEGADA))

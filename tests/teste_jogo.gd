@@ -93,6 +93,7 @@ func _rodar() -> void:
 	await _testa_evolucao_e_itens()
 	await _testa_chefe()
 	await _testa_agachado()
+	await _testa_glacial_e_roupa()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -952,4 +953,57 @@ func _testa_agachado() -> void:
 	await _toque("dash")
 	_checa("Shift agachado levanta e usa a investida", not j.agachado and j.dando_dash)
 	await _espera(0.6)
+
+
+func _testa_glacial_e_roupa() -> void:
+	j.escolher_caminho("cajado", "glacial")
+	_checa("o Mago Glacial usa o cetro e os golpes dele", j.combate_arma is CombateGeada and j.nome_da_arma() == "Cetro da Geada")
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.15)
+	var l := _alvo_parado(6.0)
+	l.preso = 0.0
+	for tiro in 3:
+		await _mirar_no(l.global_position + Vector3.UP * 0.5)
+		await _toque("atacar")
+		await _espera(0.45)
+	_checa("três estilhaços congelam", l.preso > 0.0, "vida %.0f" % l.vida)
+	await _toque("hab_e")
+	await _espera(0.5)
+	_checa("a barreira de gelo fica de pé", get_nodes_in_group("barreiras_de_gelo").size() == 1)
+	var antes := l.vida
+	await _toque("hab_f")
+	await _espera(0.7)
+	_checa("estilhaçar quebra a barreira e o congelado", get_nodes_in_group("barreiras_de_gelo").is_empty() and l.vida < antes)
+	l.queue_free()
+	j.foco = 1.0
+	await _espera(0.4)
+	l = _alvo_parado(5.0)
+	await _mirar_no(l.global_position + Vector3.UP * 0.2)
+	antes = l.vida
+	await _toque("hab_r")
+	await _espera(1.0)
+	_checa("a prisão glacial acerta", l.vida < antes)
+	l.queue_free()
+	await _por(ARENA + Vector3.UP * 0.05)
+	j.recarga_dash = 0.0
+	var de := j.global_position
+	await _toque("dash")
+	await _espera(0.8)
+	_checa("os patins deslizam longe", j.global_position.distance_to(de) > 6.0, "%.1f m" % j.global_position.distance_to(de))
+	await _espera(1.0)
+	j.equipamento.clear()
+	for espaco in Itens.ESPACOS:
+		j.equipamento[espaco] = Itens.criar(espaco, 3, 8)
+	j._recalcular()
+	_checa("as peças aparecem no boneco", j.boneco._roupas.size() >= 8, "%d peças" % j.boneco._roupas.size())
+	Progresso.arquivo = "user://teste_caminho.cfg"
+	Progresso.ativo = true
+	Progresso.salvar(j)
+	j.caminho["cajado"] = "elemental"
+	Progresso.carregar(j)
+	_checa("o caminho escolhido é salvo", j.caminho["cajado"] == "glacial" and j.combate_arma is CombateGeada)
+	Progresso.ativo = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progresso.arquivo))
+	j.equipamento.clear()
+	j._recalcular()
+	j.escolher_caminho("cajado", "elemental")
 

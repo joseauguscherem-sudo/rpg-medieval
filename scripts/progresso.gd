@@ -9,7 +9,7 @@ static func salvar(j: Jogador) -> void:
 	if not ativo:
 		return
 	var c := ConfigFile.new()
-	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "equipamento", "inventario"]:
+	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "equipamento", "inventario", "caminho"]:
 		c.set_value("jogador", campo, j.get(campo))
 	if j.arma_escolhida:
 		c.set_value("jogador", "arma", j.arma)
@@ -45,9 +45,13 @@ static func carregar(j: Jogador) -> void:
 		j.maestria[id] = armas.get(id, [maxi(1, j.nivel), 0]).duplicate()
 	j.equipamento = c.get_value("jogador", "equipamento", {}).duplicate(true)
 	j.inventario = c.get_value("jogador", "inventario", []).duplicate(true)
+	var caminhos: Dictionary = c.get_value("jogador", "caminho", {})
+	for id in j.caminho:
+		j.caminho[id] = Classes.achar(id, caminhos.get(id, ""))[0]
 	var arma: String = c.get_value("jogador", "arma", "")
 	if ArmasIniciais.IDS.has(arma):
 		j.equipar(arma)
 	j._aplicar_nivel()
 	j.vigor = j.vigor_max
+	j.boneco.vestir(j.equipamento)
 

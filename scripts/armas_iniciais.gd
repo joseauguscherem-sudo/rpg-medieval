@@ -68,6 +68,10 @@ static func classe(id: String) -> ClassData:
 static var _modelos := {}
 
 static func modelo(id: String) -> Node3D:
+	# se o arquivo do cajado existir, ele vale no lugar do modelo feito por código
+	var arquivo := "res://assets/3d/cajados/%s.glb" % id
+	if ResourceLoader.exists(arquivo):
+		return (load(arquivo) as PackedScene).instantiate()
 	if not _modelos.has(id):
 		var raiz := Node3D.new()
 		_modelar(id, raiz)
@@ -95,6 +99,17 @@ static func _modelar(id: String, no: Node3D) -> void:
 		var largura := 0.34 if longa else 0.15
 		_peca(no, MundoBase.caixa_mesh(Vector3(largura, 0.042, 0.074)), Vector3(0, 0.073, 0), bronze)
 		_lamina(no, longa, aco, fio)
+	elif id == "geada":
+		var cabo := _material(Color("#2c4a63"), 0.35, 0.5)
+		_peca(no, MundoBase.cilindro_mesh(0.03, 0.025, 0.95, 8), Vector3(0, -0.1, 0), cabo)
+		for y in [-0.5, -0.08, 0.08, 0.34]:
+			_peca(no, MundoBase.cilindro_mesh(0.042, 0.042, 0.025, 8), Vector3(0, y, 0), aco)
+		var gelo := Efeitos.material_luz(Color("#a8ecff"), 0.9)
+		_peca(no, MundoBase.cilindro_mesh(0.0, 0.075, 0.3, 5), Vector3(0, 0.55, 0), gelo)
+		_peca(no, MundoBase.cilindro_mesh(0.075, 0.0, 0.1, 5), Vector3(0, 0.35, 0), gelo)
+		for lado in [-1.0, 1.0]:
+			var ponta := _peca(no, MundoBase.cilindro_mesh(0.0, 0.035, 0.19, 5), Vector3(lado * 0.085, 0.46, 0), gelo)
+			ponta.rotation.z = -lado * 0.6
 	elif id == "cajado":
 		var madeira := _material(Color("#503121"), 0.0, 0.76)
 		_peca(no, MundoBase.cilindro_mesh(0.032, 0.027, 0.91, 9), Vector3(0, -0.11, 0), madeira)

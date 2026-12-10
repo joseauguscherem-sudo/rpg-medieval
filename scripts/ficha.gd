@@ -102,6 +102,7 @@ func _montar_personagem(abas: TabContainer) -> void:
 
 
 func _listar_itens() -> void:
+	_boneco.vestir(jogador.equipamento)
 	_visto = str(jogador.equipamento) + str(jogador.inventario)
 	for caixa in [_vestidos, _mochila]:
 		for filho in caixa.get_children():
@@ -192,9 +193,9 @@ func _listar_habilidades() -> void:
 		titulo.text = "Vai até o armeiro para escolher tua primeira arma."
 		return
 	var id := jogador.arma
-	var nomes: Array = ArmasIniciais.DADOS[id]
+	var nomes := jogador.nomes_habilidades()
 	var m: Array = jogador.maestria[id]
-	titulo.text = "%s  ·  nível %d   (+%d%% de dano)" % [nomes[0], m[0], roundi((m[0] - 1) * Jogador.DANO_POR_NIVEL_DE_ARMA * 100.0)]
+	titulo.text = "%s  ·  nível %d   (+%d%% de dano)" % [jogador.nome_da_arma(), m[0], roundi((m[0] - 1) * Jogador.DANO_POR_NIVEL_DE_ARMA * 100.0)]
 	var dica := Label.new()
 	dica.text = "Sobe derrotando inimigos com ela. Nos níveis 10 e 20 os golpes ficam maiores."
 	dica.modulate = Color(0.75, 0.8, 0.72)
@@ -217,15 +218,26 @@ func _listar_habilidades() -> void:
 			if not jogador.liberada(tecla):
 				trava = "   (libera no nível %d)" % Jogador.LIBERA[tecla]
 				linha.modulate = Color(0.55, 0.55, 0.55)
-		rotulo.text = "%s  ·  %s%s\n%s" % [["Q", "E", "F", "R", "Shift"][n], nomes[n + 2], trava, ArmasIniciais.DESCRICOES[id][n]]
+		rotulo.text = "%s  ·  %s%s\n%s" % [["Q", "E", "F", "R", "Shift"][n], nomes[n], trava, jogador.descricoes_habilidades()[n]]
 		linha.add_child(rotulo)
+	var caminhos := Label.new()
+	var linhas := PackedStringArray()
+	for c: Array in Classes.CAMINHOS[id]:
+		var estado := "em uso" if c[0] == jogador.caminho[id] else ("em breve" if not c[4] else ("no armeiro" if m[0] >= c[3] else "maestria %d" % c[3]))
+		linhas.append("%s (%s)" % [c[1], estado])
+	caminhos.text = "Caminhos:  " + "  ·  ".join(linhas)
+	caminhos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caminhos.custom_minimum_size.x = 780
+	caminhos.add_theme_font_size_override("font_size", 13)
+	caminhos.modulate = Color(0.75, 0.8, 0.72)
+	_armas.add_child(caminhos)
 
 
 func abrir(sim: bool) -> void:
 	if sim:
 		_listar_habilidades()
 		_listar_itens()
-		_boneco.equipar("" if jogador.sem_arma else jogador.arma)
+		_boneco.equipar("" if jogador.sem_arma else jogador.arma, "geada" if jogador.caminho[jogador.arma] == "glacial" else "")
 	_fundo.visible = sim
 	jogador.em_menu = sim
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if sim else Input.MOUSE_MODE_CAPTURED

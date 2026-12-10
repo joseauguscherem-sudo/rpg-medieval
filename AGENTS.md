@@ -94,3 +94,10 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - A nuvem ataca: carregada dá +25% de dano por 14 s.
 - Próximo: evoluções por arma (4 estágios), cidade com lojas, monstros melhores, acampamento de bandidos.
 
+
+## Árvore de classes (docs/arvore-de-classes.md)
+- `scripts/classes.gd`: famílias e caminhos; `feito` = jogável. Prontos: os quatro iniciais e o Mago Glacial
+  (maestria 8, `armas/cajado/geada.gd`). `scripts/vestimenta.gd`: peças visíveis no boneco.
+- Cajados em GLB vão em `assets/3d/cajados/<id>.glb` (ex.: `geada.glb`); sem o arquivo, vale o modelo por código.
+  Até 10/12 os GLB do outro chat **não** estavam no repositório.
+- Próximos: Bandido, Porta-Escudo, Franco-atirador; depois evoluções por arma. Não usar subagentes sem o José pedir.

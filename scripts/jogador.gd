@@ -45,6 +45,11 @@ var vulneravel := 0.0              # leva mais dano (golpe de pedra do chefe)
 ## Cada arma sobe usando: id → [nível, xp]
 var maestria := {"espada": [1, 0], "adaga": [1, 0], "arco": [1, 0], "cajado": [1, 0]}
 var equipamento := {}              # espaço → peça
+## Caminho escolhido em cada família (ver classes.gd).
+var caminho := {"espada": "guerreiro", "adaga": "assassino", "arco": "arqueiro", "cajado": "elemental"}
+var _t_patins := 0.0
+var _rumo_patins := Vector3.FORWARD
+var _t_trilha := 0.0
 var inventario: Array = []         # peças guardadas
 var tudo_liberado := false         # só para os testes
 var durabilidade_de_teste := false # só para os testes: não cai
@@ -77,7 +82,32 @@ func ganhar_xp_arma(ganho: int) -> void:
 
 
 func nome_habilidade(tecla: String) -> String:
-	return ArmasIniciais.DADOS[arma][LIBERA.keys().find(tecla) + 2]
+	return nomes_habilidades()[LIBERA.keys().find(tecla)]
+
+
+## Q, E, F, R e Shift do caminho atual.
+func nomes_habilidades() -> Array:
+	if Classes.HABILIDADES.has(caminho[arma]):
+		return Classes.HABILIDADES[caminho[arma]].map(func(h): return h[0])
+	return ArmasIniciais.DADOS[arma].slice(2, 7)
+
+
+func descricoes_habilidades() -> Array:
+	if Classes.HABILIDADES.has(caminho[arma]):
+		return Classes.HABILIDADES[caminho[arma]].map(func(h): return h[1])
+	return ArmasIniciais.DESCRICOES[arma]
+
+
+## Nome da arma que está na mão (muda com o caminho).
+func nome_da_arma() -> String:
+	var c := Classes.achar(arma, caminho[arma])
+	return ArmasIniciais.DADOS[arma][0] if c[3] <= 1 else c[2]
+
+
+func escolher_caminho(id: String, qual: String) -> void:
+	var c := Classes.achar(id, qual)
+	caminho[id] = c[0] if c[4] and (maestria[id][0] >= c[3] or tudo_liberado) else Classes.CAMINHOS[id][0][0]
+	equipar(id)
 
 
 func liberada(tecla: String) -> bool:
@@ -143,6 +173,7 @@ func _recalcular() -> void:
 	_aplicar_nivel()
 	vida = vida_max * parte_vida
 	vigor = vigor_max * parte_vigor
+	boneco.vestir(equipamento)
 
 
 func equipar(id: String) -> void:
@@ -162,12 +193,14 @@ func equipar(id: String) -> void:
 	vigor = vigor_max * proporcao_vigor
 	vel_corrida = 1.9 + 0.6 * classe.velocidade
 	foco = 0.0
-	boneco.equipar(id)
+	_t_patins = 0.0
+	boneco.equipar(id, "geada" if caminho[id] == "glacial" else "")
+	boneco.vestir(equipamento)
 	_folhas_dash.color = classe.dash_cor
 	match id:
 		"espada": combate_arma = CombateEspada.new()
 		"adaga": combate_arma = CombateAdaga.new()
-		"cajado": combate_arma = CombateCajado.new()
+		"cajado": combate_arma = CombateGeada.new() if caminho["cajado"] == "glacial" else CombateCajado.new()
 		_: combate_arma = CombateArmas.new()
 	combate_arma.jogador = self
 var em_menu := false
@@ -681,6 +714,10 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 		_voar(dir, i, delta)
 		return
 
+	if _t_patins > 0.0:
+		_patinar(dir, delta)
+		return
+
 	if dando_dash:
 		_t_dash += delta
 		var duracao := 0.22 if _esquiva_comum else classe.dash_duracao
@@ -737,6 +774,29 @@ func _avisar_uma_vez(texto: String) -> void:
 	avisar.emit(texto, Color(0.85, 0.85, 0.8))
 
 
+## Desliza no gelo: rápido, mas a curva é aberta.
+func _patinar(dir: Vector3, delta: float) -> void:
+	_t_patins -= delta
+	if dir.length() > 0.1:
+		var giro := _rumo_patins.signed_angle_to(dir.normalized(), Vector3.UP)
+		_rumo_patins = _rumo_patins.rotated(Vector3.UP, clampf(giro, -2.0 * delta, 2.0 * delta))
+	var vel := 0.0 if enraizado > 0.0 else 12.0
+	velocity = Vector3(_rumo_patins.x * vel, 0.0 if is_on_floor() else velocity.y - GRAVIDADE * delta, _rumo_patins.z * vel)
+	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-_rumo_patins.x, -_rumo_patins.z), minf(1.0, 16.0 * delta))
+	_t_trilha -= delta
+	if _t_trilha <= 0.0:
+		_t_trilha = 0.05
+		var placa := MeshInstance3D.new()
+		placa.mesh = MundoBase.cilindro_mesh(0.55, 0.55, 0.03, 7)
+		placa.material_override = Efeitos.material_luz(Color("#a8e6ff"), 0.55)
+		get_parent().add_child(placa)
+		placa.global_position = Vector3(global_position.x, global_position.y + 0.03, global_position.z)
+		var t := placa.create_tween()
+		t.tween_interval(0.7)
+		t.tween_property(placa, "transparency", 1.0, 0.7)
+		t.tween_callback(placa.queue_free)
+
+
 func _tentar_agachar(baixo: bool) -> void:
 	if not baixo and not _espaco_para_capsula(global_position):
 		return
@@ -790,6 +850,12 @@ func _mobilidade(dir: Vector3) -> void:
 		"cajado":
 			combate_arma.cancelar()
 			vigor -= classe.dash_custo
+			if caminho["cajado"] == "glacial":
+				_t_patins = 1.5
+				_rumo_patins = dir.normalized() if dir.length() > 0.1 else Vector3.FORWARD.rotated(Vector3.UP, _yaw)
+				recarga_dash = 7.0
+				Som.tocar(self, "dash", -4.0)
+				return
 			nuvem = NuvemVoo.new()
 			add_child(nuvem)
 			_voo_iniciou = true
@@ -1267,7 +1333,7 @@ func _atualizar_desenho(delta: float) -> void:
 	var local := visual.global_basis.inverse() * velocity
 	var puxada := carga * 2.0 if carregando else curva_de_puxada(_t_tiro) if _t_tiro >= 0.0 else 1.0
 	boneco.em_combate = _combate > 0.0
-	boneco.agachar(agachado and not morto)
+	boneco.agachar((agachado or _t_patins > 0.0) and not morto)
 	boneco.atualizar(delta, nome, Vector2(local.x, -local.z), com_arco, _soltando > 0.0, puxada)
 	animacao_atual = "atirar" if com_arco else nome
 	boneco.piscar(_sem_dano < 0.18 and not morto)

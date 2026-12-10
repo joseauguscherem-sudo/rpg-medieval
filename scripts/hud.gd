@@ -210,7 +210,7 @@ func _process(delta: float) -> void:
 		var m: Array = jogador.maestria[jogador.arma]
 		_barra_arma.max_value = Jogador.xp_arma_para_subir(m[0])
 		_barra_arma.value = m[1]
-		_txt_arma.text = "%s · nível %d" % [nome, m[0]]
+		_txt_arma.text = "%s · nível %d" % [jogador.nome_da_arma(), m[0]]
 	_atualizar_chefe()
 	_noticias.visible = not jogador.em_menu
 	_roda.escondida = _mapa_grande.visible
@@ -228,13 +228,13 @@ func _process(delta: float) -> void:
 	_aviso.visible = _tempo_aviso > 0.0
 	_ferida.color.a = move_toward(_ferida.color.a, 0.18 if jogador.morto else 0.0, delta)
 
-	if _arma_ajuda != jogador.arma or _tinha_arma == jogador.sem_arma:
+	if _arma_ajuda != jogador.arma + jogador.caminho[jogador.arma] or _tinha_arma == jogador.sem_arma:
 		_atualizar_ajuda()
 	var habilidade := jogador.combate_arma.ultima_habilidade
 	if habilidade >= 0 and arma_exibe_habilidades():
 		if _ultima_habilidade != habilidade or _tempo_habilidade <= 0.0:
 			_ultima_habilidade = habilidade
-			_nome_habilidade.text = ArmasIniciais.DADOS[jogador.arma][habilidade + 2]
+			_nome_habilidade.text = jogador.nomes_habilidades()[habilidade]
 			_nome_habilidade.modulate = CombateArmas.CORES[jogador.arma]
 			_tempo_habilidade = 1.18
 		jogador.combate_arma.ultima_habilidade = -1
@@ -262,13 +262,13 @@ func arma_exibe_habilidades() -> bool:
 
 
 func _atualizar_ajuda() -> void:
-	_arma_ajuda = jogador.arma
+	_arma_ajuda = jogador.arma + jogador.caminho[jogador.arma]
 	_tinha_arma = not jogador.sem_arma
 	_tempo_habilidade = 0.0
 	var texto := "WASD · andar      Ctrl · correr      Espaço · pular\nC · agachar      Alt · esquiva\nM · mapa      Tab · personagem      H · fechar"
 	if not jogador.sem_arma:
-		var nomes: Array = ArmasIniciais.DADOS[jogador.arma]
-		texto += "\n\nQ · %s\nE · %s\nF · %s\nR · %s\nShift · %s" % [nomes[2], nomes[3], nomes[4], nomes[5], nomes[6]]
+		var nomes := jogador.nomes_habilidades()
+		texto += "\n\nQ · %s\nE · %s\nF · %s\nR · %s\nShift · %s" % [nomes[0], nomes[1], nomes[2], nomes[3], nomes[4]]
 		match jogador.arma:
 			"arco": texto += "\nBotão direito · mirar"
 			"espada", "adaga": texto += "\nBotão direito · fixar o alvo"

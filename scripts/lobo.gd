@@ -108,6 +108,21 @@ var _empurrao := Vector3.ZERO
 
 func repelir(impulso: Vector3) -> void:
 	_empurrao = impulso
+
+
+var frio := 0
+
+
+## Estilhaço de gelo: três seguidos congelam.
+func resfriar() -> void:
+	if not _vivo():
+		return
+	frio += 1
+	lento = maxf(lento, 1.8)
+	if frio >= 3:
+		frio = 0
+		imobilizar(2.2, true, false)
+		Efeitos.numero(get_parent(), global_position + Vector3.UP * 1.8, "CONGELADO", Color("#bfeeff"))
 var lento := 0.0
 var _lento_depois := 0.0
 var _veneno := 0.0

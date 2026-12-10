@@ -201,7 +201,21 @@ func _comprar() -> void:
 
 
 func _escolher(id: String) -> void:
+	var abertos := Classes.disponiveis(id, jogador.nivel_arma(id))
+	if abertos.size() > 1:
+		_limpar_respostas()
+		_fala.text = "Tua maestria já rende outro caminho. Qual queres?"
+		for c: Array in abertos:
+			_resposta("%s  ·  %s" % [c[1], c[2]], _escolher_caminho.bind(id, c[0]))
+		_resposta("Voltar.", _lista_de_armas)
+		return
 	jogador.equipar(id)
+	Progresso.salvar(jogador)
+	_fechar()
+
+
+func _escolher_caminho(id: String, qual: String) -> void:
+	jogador.escolher_caminho(id, qual)
 	Progresso.salvar(jogador)
 	_fechar()
 
