@@ -368,12 +368,11 @@ func _testa_lobos() -> void:
 	await _espera(0.3)
 
 	# cada golpe sozinho, sem depender de sorte
-	for golpe in [["arranhão com impulso", 5, Lobo.Estado.GARRA], ["salto esmagador", 10, Lobo.Estado.SALTO]]:
+	for golpe in [["arranhão com impulso", 5, Lobo.Estado.GARRA]]:
 		await _por(ARENA)
 		j.vida = j.vida_max
 		var lutador := _lobo(ARENA + Vector3(0, 0.05, -6), golpe[1])
 		lutador._recarga_garra = 0.0 if golpe[2] == Lobo.Estado.GARRA else 99.0
-		lutador._recarga_salto = 0.0 if golpe[2] == Lobo.Estado.SALTO else 99.0
 		lutador.alertar()
 		lutador._folga = 0.0
 		var usou := false
@@ -407,7 +406,7 @@ func _testa_lobos() -> void:
 	alvo_lobo._atualizar_desenho(0.016, 0.0, 8.0)
 	_checa("nível e vida só aparecem depois de levar dano", escondido and alvo_lobo._etiqueta.visible and alvo_lobo._barra.visible)
 	alvo_lobo.queue_free()
-	_checa("cores do nível", Lobo.cor_do_nivel(0).g > 0.9 and Lobo.cor_do_nivel(16).g < 0.3 and Lobo.cor_do_nivel(5).r > 0.9
+	_checa("cores do nível", Lobo.cor_do_nivel(0).g > 0.9 and Lobo.cor_do_nivel(16).g < 0.5 and Lobo.cor_do_nivel(5).r > 0.9
 		and Lobo.cor_do_nivel(-6).r == Lobo.cor_do_nivel(-6).b)
 
 	# lobos espalhados pela floresta, fora da trilha e diferentes a cada vez

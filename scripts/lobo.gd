@@ -4,16 +4,17 @@ extends CharacterBody3D
 ## Caçam em matilha: cercam, poucos atacam por vez e recuam depois.
 ## Habilidades (sempre com aviso e barra de carga antes):
 ##   nível 4+  ARRANHÃO com impulso (linha vermelha no chão)
-##   nível 8+  SALTO esmagador (círculo vermelho onde vai cair)
+##   nível 8+  UIVO: chama quem está perto; todos correm e atacam mais rápido
 ##   alfa      UIVO que fortalece a matilha
 
-enum Estado { DORMINDO, VAGANDO, UIVANDO, CACANDO, ARMANDO, BOTE, RECUANDO, VOLTANDO, CARREGANDO, GARRA, SALTO, MORTO }
+enum Estado { DORMINDO, VAGANDO, UIVANDO, CACANDO, ARMANDO, BOTE, RECUANDO, VOLTANDO, CARREGANDO, GARRA, MORTO }
 
 const NIVEL_DA_GARRA := 4
 const NIVEL_DO_SANGRAMENTO := 6
-const NIVEL_DO_SALTO := 8
-const COR_RISCO := Color(1.0, 0.42, 0.12, 0.45)
-const COR_RISCO_TRAVADO := Color(1.0, 0.86, 0.55, 0.95)
+const NIVEL_DO_UIVO := 8
+const PRESSA := 1.6             # quanto o uivo acelera os ataques
+const COR_RISCO := Color(0.95, 0.6, 0.3, 0.35)
+const COR_RISCO_TRAVADO := Color(1.0, 0.9, 0.65, 0.75)
 const VEL_CERCO := 3.8
 const VEL_BOTE := 11.0
 const VEL_PASSEIO := 1.4
@@ -63,8 +64,6 @@ var _etiqueta: Label3D
 var _anel: MeshInstance3D
 var _energia: CPUParticles3D
 var _rastros: Array[MeshInstance3D] = []
-var _alvo_anel: MeshInstance3D
-var _alvo_anel_dentro: MeshInstance3D
 var _t_poeira := 0.0
 ## Onde ele pode renascer (vazio = renasce em casa). Preenchido por Ninhos.
 var area := Rect2()
@@ -86,10 +85,7 @@ var _angulo_cerco := 0.0
 var _habilidade := ""
 var _duracao_carga := 1.0
 var _recarga_garra := 3.0
-var _recarga_salto := 5.0
 var _recarga_uivo := 6.0
-var _alvo_salto := Vector3.ZERO
-var _origem_salto := Vector3.ZERO
 
 
 ## Números do lobo conforme o nível.
@@ -158,13 +154,13 @@ func _ready() -> void:
 	# vida e nível só aparecem depois de levar dano
 	var alto := 1.3 * _escala + 0.08
 	_barra_fundo = _quadro_barra(Color(0, 0, 0, 0.55), 0, alto, 0.06)
-	_barra = _quadro_barra(Color(0.85, 0.16, 0.14) if not alfa else Color(0.72, 0.22, 0.88), 1, alto, 0.06)
+	_barra = _quadro_barra(Color(0.72, 0.27, 0.22) if not alfa else Color(0.72, 0.22, 0.88), 1, alto, 0.06)
 	_etiqueta = _texto(Vector3(0, alto + 0.17, 0), 19)
 	_etiqueta.text = ("Alfa " if alfa else "") + "Nv %d" % nivel
 	_mostrar_barra(false)
 	_etiqueta.visible = false
 
-	_anel = Efeitos.anel(1.0, 0.07, Color(1.0, 0.55, 0.12), 0.85)
+	_anel = Efeitos.anel(1.0, 0.07, Color(0.95, 0.65, 0.3), 0.55)
 	_anel.top_level = true
 	add_child(_anel)
 	_energia = Efeitos.particulas(Color(1.0, 0.6, 0.15), 24, 1.0 * _escala, 0.05, 0.07)
@@ -184,11 +180,6 @@ func _ready() -> void:
 		risco.top_level = true
 		add_child(risco)
 		_rastros.append(risco)
-	_alvo_anel = Efeitos.anel(2.3, 0.045, Color(1.0, 0.45, 0.1), 0.6)
-	_alvo_anel_dentro = Efeitos.anel(2.3, 0.03, Color(1.0, 0.85, 0.4), 0.75)
-	for a in [_alvo_anel, _alvo_anel_dentro]:
-		a.top_level = true
-		add_child(a)
 	_esconder_aviso()
 
 	if dorme:
@@ -244,8 +235,6 @@ func _mostrar_barra(ver: bool) -> void:
 func _esconder_aviso() -> void:
 	_anel.visible = false
 	_energia.emitting = false
-	_alvo_anel.visible = false
-	_alvo_anel_dentro.visible = false
 	for r in _rastros:
 		r.visible = false
 
@@ -261,14 +250,14 @@ func _vivo() -> bool:
 
 func _em_caca() -> bool:
 	return estado in [Estado.UIVANDO, Estado.CACANDO, Estado.ARMANDO, Estado.BOTE, Estado.RECUANDO,
-		Estado.CARREGANDO, Estado.GARRA, Estado.SALTO]
+		Estado.CARREGANDO, Estado.GARRA]
 
 
 ## Está num golpe? (o uivo não é golpe: não ocupa a vez de ninguém)
 func _atacando() -> bool:
 	if estado == Estado.CARREGANDO:
 		return _habilidade != "uivo"
-	return estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA, Estado.SALTO]
+	return estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA]
 
 
 func _companheiros() -> Array:
@@ -354,7 +343,6 @@ func _renascer(onde: Vector3) -> void:
 	_modelo.tocar("Idle")
 	_sombra.visible = true
 	_recarga_garra = 3.0
-	_recarga_salto = 5.0
 	_recarga_uivo = 6.0
 	_mudar(Estado.DORMINDO if dorme and onde == casa else Estado.VAGANDO)
 	_destino = casa
@@ -415,15 +403,15 @@ func _physics_process(delta: float) -> void:
 	var presa := not jogador.morto and jogador.global_position.z < LIMITE_SUL
 	var desejada := Vector3.ZERO
 	_atordoado = maxf(0.0, _atordoado - delta)
-	_folga = maxf(0.0, _folga - delta)
+	var pressa := PRESSA if furia > 0.0 else 1.0
+	_folga = maxf(0.0, _folga - delta * pressa)
 	furia = maxf(0.0, furia - delta)
-	_recarga_garra = maxf(0.0, _recarga_garra - delta)
-	_recarga_salto = maxf(0.0, _recarga_salto - delta)
+	_recarga_garra = maxf(0.0, _recarga_garra - delta * pressa)
 	_recarga_uivo = maxf(0.0, _recarga_uivo - delta)
 	_t += delta
 	if _em_caca():
 		jogador.marcar_combate()
-		if (not presa or distancia > 45.0) and not estado in [Estado.BOTE, Estado.GARRA, Estado.SALTO]:
+		if (not presa or distancia > 45.0) and not estado in [Estado.BOTE, Estado.GARRA]:
 			_cancelar_habilidade()
 			_mudar(Estado.VOLTANDO)
 
@@ -452,7 +440,7 @@ func _physics_process(delta: float) -> void:
 		Estado.ARMANDO:
 			if _atordoado > 0.0:
 				_t -= delta
-			if _t >= AVISO:
+			if _t >= AVISO / (PRESSA if furia > 0.0 else 1.0):
 				_dir_bote = plano.normalized()
 				_mordeu = false
 				_mudar(Estado.BOTE)
@@ -471,7 +459,7 @@ func _physics_process(delta: float) -> void:
 		Estado.CARREGANDO:
 			_carregar_habilidade(plano)
 		Estado.GARRA:
-			desejada = _dir_bote * 17.0
+			desejada = _dir_bote * 12.0
 			_t_poeira -= delta
 			if _t_poeira <= 0.0:
 				_t_poeira = 0.06
@@ -483,17 +471,9 @@ func _physics_process(delta: float) -> void:
 					jogador.receber_dano(_dano_atual() * 1.6)
 					if nivel >= NIVEL_DO_SANGRAMENTO:
 						jogador.sangrar(_dano_atual() * 0.8, 3.0)
-			if _t >= 0.36:
+			if _t >= 0.5:
 				_folga = randf_range(1.0, 2.0)
 				_mudar(Estado.RECUANDO)
-		Estado.SALTO:
-			var fase := clampf(_t / 0.55, 0.0, 1.0)
-			var alvo := _origem_salto.lerp(_alvo_salto, fase)
-			desejada = (alvo - global_position) / maxf(delta, 0.001)
-			desejada.y = 0.0
-			desejada = desejada.limit_length(30.0)
-			if fase >= 1.0:
-				_pousar()
 		Estado.RECUANDO:
 			desejada = -plano.normalized() * VEL_CERCO
 			if _t >= RECUO:
@@ -509,11 +489,11 @@ func _physics_process(delta: float) -> void:
 			else:
 				desejada = volta.normalized() * vel_caca * 0.55
 
-	if _atordoado > 0.0 and not estado in [Estado.BOTE, Estado.GARRA, Estado.SALTO]:
+	if _atordoado > 0.0 and not estado in [Estado.BOTE, Estado.GARRA]:
 		desejada *= 0.3
 
 	# acelera e freia aos poucos (sem movimento "travado"); nos golpes é seco
-	if estado in [Estado.BOTE, Estado.GARRA, Estado.SALTO]:
+	if estado in [Estado.BOTE, Estado.GARRA]:
 		velocity.x = desejada.x
 		velocity.z = desejada.z
 	else:
@@ -525,7 +505,7 @@ func _physics_process(delta: float) -> void:
 		global_position.z = LIMITE_SUL
 
 	var rapidez := Vector2(velocity.x, velocity.z).length()
-	if estado in [Estado.CARREGANDO, Estado.GARRA, Estado.SALTO]:
+	if estado in [Estado.CARREGANDO, Estado.GARRA]:
 		_rumo = atan2(-_dir_bote.x, -_dir_bote.z) if _dir_bote.length() > 0.1 else _rumo
 	elif estado in [Estado.ARMANDO, Estado.UIVANDO, Estado.RECUANDO]:
 		_rumo = atan2(-plano.x, -plano.z)
@@ -539,23 +519,20 @@ func _physics_process(delta: float) -> void:
 
 
 func _dano_atual() -> float:
-	return dano * (1.25 if furia > 0.0 else 1.0)
+	return dano
 
 
 ## Cerca a presa; quando abre vaga, ataca (habilidade se der, senão mordida).
 func _cacar(delta: float, plano: Vector3, distancia: float) -> Vector3:
 	var companheiros := _companheiros()
 	var atacando := companheiros.filter(func(o): return o._atacando()).size()
-	var rapidez := vel_caca * (1.3 if furia > 0.0 else 1.0)
+	var rapidez := vel_caca * (1.35 if furia > 0.0 else 1.0)
 	var vez := _folga <= 0.0 and atacando < ATACANTES_POR_VEZ
 
-	if alfa and _recarga_uivo <= 0.0 and not companheiros.is_empty() and distancia < 20.0:
+	if (alfa or nivel >= NIVEL_DO_UIVO) and _recarga_uivo <= 0.0 and furia <= 0.0 and distancia < 20.0:
 		_preparar("uivo", 1.2, plano)
 		return Vector3.ZERO
 	if vez and absf(jogador.global_position.y - global_position.y) < 1.5:
-		if nivel >= NIVEL_DO_SALTO and _recarga_salto <= 0.0 and distancia > 4.5 and distancia < 11.0:
-			_preparar("salto", 1.1, plano)
-			return Vector3.ZERO
 		if nivel >= NIVEL_DA_GARRA and _recarga_garra <= 0.0 and distancia > 3.0 and distancia < 7.5:
 			_preparar("garra", 1.0, plano)
 			return Vector3.ZERO
@@ -592,7 +569,6 @@ func _preparar(nome: String, duracao: float, plano: Vector3) -> void:
 	_habilidade = nome
 	_duracao_carga = duracao
 	_dir_bote = plano.normalized()
-	_alvo_salto = jogador.global_position
 	_mudar(Estado.CARREGANDO)
 	Som.no_mundo(get_parent(), "rosnado" if nome != "uivo" else "uivo", global_position + Vector3.UP, 4.0, 0.1, 60.0)
 
@@ -603,7 +579,6 @@ func _carregar_habilidade(plano: Vector3) -> void:
 	var travado := _t > _duracao_carga - 0.35
 	if not travado:
 		_dir_bote = plano.normalized()
-		_alvo_salto = Vector3(jogador.global_position.x, global_position.y, jogador.global_position.z)
 	if _t >= _duracao_carga:
 		_soltar_habilidade()
 		return
@@ -624,14 +599,6 @@ func _carregar_habilidade(plano: Vector3) -> void:
 			r.visible = true
 			r.global_transform = Transform3D(Basis.looking_at(_dir_bote, Vector3.UP), Vector3(inicio.x, 0.08, inicio.z))
 			r.scale = Vector3(1.0, 1.0, comprimento * (0.82 if i != 1 else 1.0))
-	elif _habilidade == "salto":
-		# dois anéis no ponto de queda: o de dentro fecha até o centro
-		var onde := Vector3(_alvo_salto.x, 0.09, _alvo_salto.z)
-		_alvo_anel.visible = true
-		_alvo_anel.global_position = onde
-		_alvo_anel_dentro.visible = true
-		_alvo_anel_dentro.global_position = onde
-		_alvo_anel_dentro.scale = Vector3.ONE * maxf(0.08, 1.0 - fracao)
 
 
 func _soltar_habilidade() -> void:
@@ -642,19 +609,15 @@ func _soltar_habilidade() -> void:
 			_recarga_garra = randf_range(7.0, 9.0)
 			_mudar(Estado.GARRA)
 			Som.no_mundo(get_parent(), "garra", global_position + Vector3.UP, 4.0)
-		"salto":
-			_recarga_salto = randf_range(9.0, 12.0)
-			_origem_salto = global_position
-			_mudar(Estado.SALTO)
-			Som.no_mundo(get_parent(), "dash", global_position + Vector3.UP, 4.0)
 		"uivo":
-			_recarga_uivo = randf_range(16.0, 20.0)
-			furia = 8.0
-			for outro in _companheiros():
-				outro.furia = 8.0
-				Efeitos.onda(get_parent(), outro.global_position + Vector3(0, 0.1, 0), Vector3.UP, Color(1.0, 0.3, 0.2), 1.8, 0.5)
-			Efeitos.onda(get_parent(), global_position + Vector3(0, 0.15, 0), Vector3.UP, Color(1.0, 0.3, 0.2), 7.0, 0.8)
-			Efeitos.numero(get_parent(), global_position + Vector3(0, 2.4, 0), "MATILHA ENFURECIDA!", Color(1.0, 0.4, 0.3))
+			_recarga_uivo = randf_range(18.0, 24.0)
+			for outro in get_parent().get_children():
+				if outro is Lobo and outro._vivo() and outro.global_position.distance_to(global_position) < 20.0:
+					outro.furia = 8.0
+					if not outro._em_caca():
+						outro.alertar(false)
+					Efeitos.onda(get_parent(), outro.global_position + Vector3(0, 0.1, 0), Vector3.UP, Color(0.95, 0.65, 0.4), 1.6, 0.5)
+			Efeitos.numero(get_parent(), global_position + Vector3(0, 2.2, 0), "AUUUU!", Color(0.95, 0.75, 0.5))
 			_mudar(Estado.CACANDO)
 	_habilidade = ""
 
@@ -664,18 +627,6 @@ func _cancelar_habilidade() -> void:
 	_esconder_aviso()
 
 
-func _pousar() -> void:
-	var longe := Vector2(jogador.global_position.x - global_position.x, jogador.global_position.z - global_position.z).length()
-	if longe < 2.3 and jogador.global_position.y < 0.8:
-		jogador.receber_dano(_dano_atual() * 1.8)
-	jogador.tremer(clampf(0.1 - longe * 0.01, 0.0, 0.1))
-	Efeitos.onda(get_parent(), Vector3(global_position.x, 0.1, global_position.z), Vector3.UP, Color(0.85, 0.7, 0.5), 2.6, 0.4)
-	Efeitos.explosao(get_parent(), global_position + Vector3(0, 0.2, 0), Color(0.5, 0.38, 0.22), 26, 4.0, false)
-	Som.no_mundo(get_parent(), "explosao", global_position, -4.0)
-	_folga = randf_range(1.2, 2.2)
-	_mudar(Estado.RECUANDO)
-
-
 # ---------------------------------------------------------------- desenho
 
 ## Cor do nível comparado ao seu.
@@ -683,7 +634,7 @@ static func cor_do_nivel(diferenca: int) -> Color:
 	if diferenca >= 100:
 		return Color(0.08, 0.06, 0.08)      # preto
 	if diferenca >= 15:
-		return Color(1.0, 0.18, 0.15)       # vermelho
+		return Color(0.92, 0.42, 0.36)      # vermelho
 	if diferenca >= 10:
 		return Color(1.0, 0.45, 0.08)       # laranja
 	if diferenca >= 3:
@@ -713,31 +664,34 @@ func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void
 		ritmo = 0.4
 	elif estado == Estado.ARMANDO:
 		nome = "Idle_2_HeadLow"
-		brilho = Color(1.0, 0.3, 0.1, 0.3)
+		brilho = Color(1.0, 0.55, 0.25, 0.14)
 	elif estado == Estado.CARREGANDO:
 		var f := clampf(_t / _duracao_carga, 0.0, 1.0)
 		nome = "Idle_2" if _habilidade == "uivo" else "Idle_2_HeadLow"
 		ritmo = 1.0
 		tremor = Vector3(randf_range(-0.03, 0.03), 0, randf_range(-0.03, 0.03)) * f
-		brilho = Color(1.0, 0.35, 0.08, f * (0.3 + 0.25 * absf(sin(_t * 14.0))))
-	elif estado == Estado.GARRA or estado == Estado.BOTE:
+		brilho = Color(1.0, 0.6, 0.25, f * (0.14 + 0.08 * absf(sin(_t * 14.0))))
+	elif estado == Estado.GARRA:
+		if distancia > 2.2 and not _mordeu:
+			nome = "Gallop_Jump"
+			ritmo = 1.7
+			altura = sin(clampf(_t / 0.5, 0.0, 1.0) * PI) * 0.7
+		else:
+			nome = "Attack"
+			ritmo = 2.2
+	elif estado == Estado.BOTE:
 		nome = "Attack"
 		ritmo = 2.0
-		if estado == Estado.BOTE:
-			altura = sin(clampf(_t / DURACAO_BOTE, 0.0, 1.0) * PI) * 0.45
-	elif estado == Estado.SALTO:
-		nome = "Gallop_Jump"
-		ritmo = 1.4
-		altura = sin(clampf(_t / 0.55, 0.0, 1.0) * PI) * 2.0
+		altura = sin(clampf(_t / DURACAO_BOTE, 0.0, 1.0) * PI) * 0.45
 	elif estado == Estado.UIVANDO:
 		nome = "Idle_2"
 	if _atordoado > 0.1:
-		brilho = Color(1.0, 0.1, 0.1, 0.5)
-		if not estado in [Estado.GARRA, Estado.BOTE, Estado.SALTO, Estado.CARREGANDO]:
+		brilho = Color(1.0, 0.85, 0.75, 0.22)
+		if not estado in [Estado.GARRA, Estado.BOTE, Estado.CARREGANDO]:
 			nome = "Idle_HitReact_Left"
 			ritmo = 1.5
 	elif furia > 0.0 and estado != Estado.CARREGANDO:
-		brilho = Color(1.0, 0.3, 0.2, 0.18 + 0.08 * sin(furia * 9.0))
+		brilho = Color(1.0, 0.6, 0.3, 0.1 + 0.04 * sin(furia * 9.0))
 	_modelo.tocar(nome, ritmo)
 	_modelo.brilhar(brilho)
 	_modelo.position = Vector3(0, altura, 0) + tremor

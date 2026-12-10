@@ -28,8 +28,6 @@ const ALTURA_CABECA := 1.64
 const DIST_CAMERA_NORMAL := 3.5
 const OMBRO_NORMAL := 0.75
 const SUAVIDADE_CAMERA := 14.0
-const ZOOM_MIRA_PADRAO := 1.5
-const ZOOM_MIRA_MINIMO := 1.2
 # --- arco ---
 const TIRO_PUXAR := 0.4          # do clique até a flecha sair
 const TIRO_TOTAL := 0.85         # tempo até poder atirar de novo
@@ -81,10 +79,6 @@ var vida := 1.0
 var vigor_max := 1.0
 var vigor := 1.0
 var vel_corrida := 5.0
-## Maior zoom da mira (depende da visão). A rodinha do mouse ajusta.
-var zoom_max := 1.0
-var zoom_mira := ZOOM_MIRA_PADRAO
-var zoom_atual := 1.0
 var mirando := false
 var correndo := false
 var exausto := false
@@ -132,8 +126,6 @@ var _folhas_arco: OrbitaFolhas
 var _sugando: CPUParticles3D
 var _nucleo: MeshInstance3D
 var _luz_energia: OmniLight3D
-var _circulo: Node3D
-var _circulo_material: StandardMaterial3D
 var _folhas_dash: CPUParticles3D
 
 
@@ -145,7 +137,6 @@ func _ready() -> void:
 	vigor_max = classe.vigor * 10.0
 	vigor = vigor_max
 	vel_corrida = 1.9 + 0.6 * classe.velocidade
-	zoom_max = 1.0 + 0.18 * (classe.visao - 1)
 	_montar_corpo()
 	_montar_camera()
 	_montar_efeitos()
@@ -245,34 +236,6 @@ func _montar_efeitos() -> void:
 	_luz_energia.visible = false
 	add_child(_luz_energia)
 
-	# círculo de raízes no chão: dois anéis e folhas apontando pro centro
-	_circulo = Node3D.new()
-	_circulo.position = Vector3(0, 0.07, 0)
-	_circulo.visible = false
-	add_child(_circulo)
-	_circulo_material = Efeitos.material_luz(Efeitos.VERDE, 0.7)     # sem somar luz: fica verde
-	for raio in [0.95, 1.4]:
-		var anel := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = raio - 0.04
-		torus.outer_radius = raio
-		torus.rings = 40
-		torus.ring_segments = 3
-		anel.mesh = torus
-		anel.material_override = _circulo_material
-		anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_circulo.add_child(anel)
-	for i in 8:
-		var a := TAU * i / 8.0
-		var folha := MeshInstance3D.new()
-		folha.mesh = Efeitos.folha_mesh()
-		folha.material_override = _circulo_material
-		folha.position = Vector3(cos(a), 0, sin(a)) * 1.18
-		folha.basis = Basis(Vector3.UP, -a + PI / 2.0) * Basis(Vector3.RIGHT, PI / 2.0)
-		folha.scale = Vector3.ONE * 0.36
-		folha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_circulo.add_child(folha)
-
 	_folhas_dash = Efeitos.particulas(classe.dash_cor, 28, 0.45, 1.2, 0.07, true)
 	_folhas_dash.emitting = false
 	_folhas_dash.position = Vector3(0, 0.9, 0)
@@ -347,7 +310,7 @@ func _processar_sangue(delta: float) -> void:
 	var perde := _sangue_por_seg * 0.5
 	vida = maxf(0.0, vida - perde)
 	_sem_dano = 0.0
-	Efeitos.numero(get_parent(), global_position + Vector3(randf_range(-0.4, 0.4), 1.7, 0), "-%d" % maxi(1, roundi(perde)), Color(0.85, 0.1, 0.15))
+	Efeitos.numero(get_parent(), global_position + Vector3(randf_range(-0.4, 0.4), 1.7, 0), "-%d" % maxi(1, roundi(perde)), Color(0.9, 0.42, 0.38))
 	Efeitos.explosao(get_parent(), global_position + Vector3(0, 1.0, 0), Color(0.7, 0.05, 0.08), 8, 1.8, false)
 	if vida <= 0.0:
 		_cair()
@@ -383,17 +346,12 @@ func _renascer() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		# com zoom a mira fica mais lenta, pra dar pra acertar de longe
-		var fator := 1.0 / maxf(1.0, zoom_atual)
+		var fator := 1.0
 		_yaw -= event.relative.x * SENSIBILIDADE * fator
 		# na mira dá pra olhar mais pra baixo (o corpo nem aparece)
 		var baixo := -1.1 if mirando else PITCH_BAIXO
 		_pitch = clampf(_pitch - event.relative.y * SENSIBILIDADE * fator, baixo, PITCH_CIMA)
-	elif event is InputEventMouseButton and event.pressed and mirando:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_mira = minf(zoom_max, zoom_mira + 0.2)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_mira = maxf(ZOOM_MIRA_MINIMO, zoom_mira - 0.2)
+
 
 
 func _ler_intencao() -> Dictionary:
@@ -683,12 +641,10 @@ func _disparar(c: float, desvio := 0.0, em_leque := false) -> void:
 func _process(delta: float) -> void:
 	var t := clampf(SUAVIDADE_CAMERA * delta, 0.0, 1.0)
 	var fov_alvo := FOV_NORMAL
-	if mirando:
-		fov_alvo = rad_to_deg(2.0 * atan(tan(deg_to_rad(FOV_NORMAL) / 2.0) / zoom_mira))
-	elif dando_dash:
+	if dando_dash:
 		fov_alvo = FOV_NORMAL + 8.0
 	elif carregando:
-		fov_alvo = FOV_NORMAL - carga * 8.0     # a câmera "prende o fôlego"
+		fov_alvo = FOV_NORMAL - carga * 11.0    # a visão vai "abrindo o alvo"
 	_soco = move_toward(_soco, 0.0, 30.0 * delta)
 	camera.fov = lerpf(camera.fov, fov_alvo + _soco, t)
 	braco.spring_length = lerpf(braco.spring_length, 0.0 if mirando else DIST_CAMERA_NORMAL, t)
@@ -696,7 +652,6 @@ func _process(delta: float) -> void:
 	pivo.position.y = lerpf(pivo.position.y, ALTURA_CABECA if mirando else ALTURA_OMBRO, t)
 	_tremor = move_toward(_tremor, 0.0, delta * 0.45)
 	camera.v_offset = randf_range(-_tremor, _tremor) * 0.5
-	zoom_atual = tan(deg_to_rad(FOV_NORMAL) / 2.0) / tan(deg_to_rad(camera.fov) / 2.0)
 	if not mirando:
 		_pitch = maxf(_pitch, PITCH_BAIXO)
 	pivo.rotation = Vector3(_pitch, _yaw, 0.0)
@@ -779,18 +734,14 @@ func _atualizar_efeitos(_delta: float) -> void:
 	var onde := global_position + Vector3(0, 1.25, 0) + cam.x * 0.55 + frente * 0.15
 
 	if forca >= 1.0 and _carga_antes < 1.0:
-		Efeitos.onda(get_parent(), global_position + Vector3(0, 0.1, 0), Vector3.UP, cor, 3.0, 0.45)
 		Efeitos.explosao(get_parent(), onde, cor, 24, 3.5)
 		tremer(0.05)
-	elif forca >= CARGA_FORCA and _carga_antes < CARGA_FORCA:
-		Efeitos.onda(get_parent(), global_position + Vector3(0, 0.1, 0), Vector3.UP, cor, 1.8, 0.35)
 	_carga_antes = forca
 
 	_folhas_arco.visible = no_corpo
 	_nucleo.visible = no_corpo and forca >= CARGA_FORTE
 	_luz_energia.visible = forca >= 0.25
 	_sugando.emitting = no_corpo and forca >= CARGA_FORCA
-	_circulo.visible = forca >= CARGA_FORCA
 	if forca < 0.25:
 		return
 	_folhas_arco.global_position = onde
@@ -807,10 +758,5 @@ func _atualizar_efeitos(_delta: float) -> void:
 	_luz_energia.global_position = onde
 	_luz_energia.light_color = cor
 	_luz_energia.light_energy = 0.6 + forca * 2.2
-	_circulo.scale = Vector3.ONE * (0.5 + forca * 0.6) * (1.0 + (sin(Time.get_ticks_msec() * 0.012) * 0.05 if forca >= 1.0 else 0.0))
-	_circulo.rotation.y += _delta_circulo(forca)
-	_circulo_material.albedo_color = Color(cor.r, cor.g, cor.b, 0.35 + forca * 0.45)
 
 
-func _delta_circulo(forca: float) -> float:
-	return get_process_delta_time() * (0.8 + forca * 2.5)

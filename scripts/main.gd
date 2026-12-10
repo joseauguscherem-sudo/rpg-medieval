@@ -52,8 +52,7 @@ func _ready() -> void:
 		lobo.nivel = int(p[0])
 		lobo.position = jogador.position + frente * float(p[1])
 		lobo.percepcao = 30.0
-		lobo._recarga_garra = 0.0 if lobo.nivel < Lobo.NIVEL_DO_SALTO else 99.0
-		lobo._recarga_salto = 0.0
+		lobo._recarga_garra = 0.0
 		add_child(lobo)
 
 	var hud := Hud.new()

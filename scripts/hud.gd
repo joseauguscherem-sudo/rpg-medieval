@@ -12,10 +12,8 @@ var _barra_vigor: ProgressBar
 var _txt_vigor: Label
 var _barra_xp: ProgressBar
 var _txt_xp: Label
-var _mira: Panel
 var _barra_carga: ProgressBar
 var _cheio_carga: StyleBoxFlat
-var _txt_zoom: Label
 var _aviso: Label
 var _tempo_aviso := 0.0
 var _ferida: ColorRect
@@ -71,7 +69,7 @@ func _ready() -> void:
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_ajuda = _rotulo(14)
-	_ajuda.text = "WASD andar   Shift rolar (segure pra correr)   Espaço pular\nClique: atirar   Q: disparo múltiplo   E (segure): flecha carregada\nBotão direito: mirar (rodinha ajusta o zoom)   M: mapa\nH: esconde ajuda   Esc solta o mouse   F11 tela cheia   F3 desempenho"
+	_ajuda.text = "WASD andar   Shift rolar (segure pra correr)   Espaço pular\nClique: atirar   Q: disparo múltiplo   E (segure): flecha carregada\nBotão direito: mirar   M: mapa\nH: esconde ajuda   Esc solta o mouse   F11 tela cheia   F3 desempenho"
 	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -104, 460, 90))
 
 	_perf = _rotulo(13)
@@ -114,11 +112,6 @@ func _process(delta: float) -> void:
 	_barra_xp.value = jogador.xp
 	_txt_xp.text = "XP %d / %d" % [jogador.xp, falta]
 
-	var zoom := jogador.mirando
-	_mira.visible = true
-	_mira.modulate.a = 1.0 if (zoom or jogador.atirando or jogador.carregando) else 0.55
-	_txt_zoom.visible = zoom
-	_txt_zoom.text = "Zoom %.1fx" % jogador.zoom_atual
 
 	_barra_carga.visible = jogador.carregando
 	_barra_carga.value = jogador.carga
@@ -141,23 +134,11 @@ func _process(delta: float) -> void:
 
 
 func _montar_mira() -> void:
-	_mira = Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.set_border_width_all(2)
-	sb.border_color = Color(1, 1, 1, 0.9)
-	sb.set_corner_radius_all(11)
-	_mira.add_theme_stylebox_override("panel", sb)
-	_mira.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ancorar(_mira, Control.PRESET_CENTER, Rect2(-11, -11, 22, 22))
-	add_child(_mira)
-	# ponto no centro: é exatamente aí que a flecha acerta
-	var ponto := ColorRect.new()
-	ponto.color = Color(1, 1, 1, 0.95)
-	ponto.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ponto.position = Vector2(9.5, 9.5)
-	ponto.size = Vector2(3, 3)
-	_mira.add_child(ponto)
+	var mira := Mira.new()
+	mira.jogador = jogador
+	mira.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ancorar(mira, Control.PRESET_CENTER, Rect2(-130, -130, 260, 260))
+	add_child(mira)
 
 	_barra_carga = ProgressBar.new()
 	_barra_carga.show_percentage = false
@@ -169,7 +150,7 @@ func _montar_mira() -> void:
 	_cheio_carga = StyleBoxFlat.new()
 	_barra_carga.add_theme_stylebox_override("background", fundo)
 	_barra_carga.add_theme_stylebox_override("fill", _cheio_carga)
-	_ancorar(_barra_carga, Control.PRESET_CENTER, Rect2(-50, 20, 100, 9))
+	_ancorar(_barra_carga, Control.PRESET_CENTER, Rect2(-50, 112, 100, 9))
 	add_child(_barra_carga)
 	for marca in [0.5, 0.75]:
 		var traco := ColorRect.new()
@@ -179,9 +160,6 @@ func _montar_mira() -> void:
 		traco.size = Vector2(2, 9)
 		_barra_carga.add_child(traco)
 
-	_txt_zoom = _rotulo(16)
-	_ancorar(_txt_zoom, Control.PRESET_CENTER_BOTTOM, Rect2(-80, -140, 160, 30))
-	_txt_zoom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _montar_habilidades() -> void:

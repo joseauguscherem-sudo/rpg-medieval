@@ -55,7 +55,7 @@ func _ready() -> void:
 	_montar_arco()
 	_montar_aljava()
 	_montar_arvore()
-	_vermelho = Efeitos.material_luz(Color(1.0, 0.15, 0.1), 0.45)
+	_vermelho = Efeitos.material_luz(Color(1.0, 0.4, 0.3), 0.22)
 
 
 ## Passa as malhas de uma peça pro esqueleto que é animado (mesmos ossos).
