@@ -13,6 +13,7 @@ static func configurar() -> void:
 	_tecla("hab_r", [KEY_R])
 	_tecla("hab_f", [KEY_F])
 	_tecla("mapa", [KEY_M])
+	_tecla("ficha", [KEY_C, KEY_TAB])
 	_mouse("atacar", MOUSE_BUTTON_LEFT)
 	_mouse("mirar", MOUSE_BUTTON_RIGHT)
 

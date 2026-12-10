@@ -62,6 +62,9 @@ func _ready() -> void:
 	add_child(_mapa_grande)
 
 	_montar_mira()
+	var ficha := Ficha.new()
+	ficha.jogador = jogador
+	add_child(ficha)
 	_montar_habilidades()
 
 	_aviso = _rotulo(34)
@@ -69,7 +72,7 @@ func _ready() -> void:
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_ajuda = _rotulo(14)
-	_ajuda.text = "WASD andar   Shift rolar (segure pra correr)   Espaço pular\nClique: atirar   Q: prender   E (segure): carregada   F: veneno   R: chuva\nBotão direito: mirar   M: mapa\nH: esconde ajuda   Esc solta o mouse   F11 tela cheia   F3 desempenho"
+	_ajuda.text = "WASD andar   Shift rolar (segure pra correr)   Espaço pular\nClique: atirar   Q: prender   E (segure): carregada   F: veneno   R: chuva\nBotão direito: mirar   M: mapa   C: ficha\nH: esconde ajuda   Esc solta o mouse   F11 tela cheia   F3 desempenho"
 	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -104, 460, 90))
 
 	_perf = _rotulo(13)

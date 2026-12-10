@@ -10,6 +10,22 @@ signal morreu
 signal renasceu
 signal subiu_de_nivel(nivel: int)
 
+const PONTOS_POR_NIVEL := 3
+## chave → [nome na ficha, o que cada ponto faz]
+const ATRIBUTOS := {
+	"vida": ["Vida", "+10 de vida"],
+	"forca": ["Força", "+7% de dano"],
+	"mira": ["Mira", "flecha mais rápida e carga mais curta"],
+	"foco": ["Foco", "a ult enche 8% mais rápido"],
+	"resistencia": ["Resistência", "+8 de vigor"],
+	"durabilidade": ["Durabilidade", "leva 3% menos dano (até 45%)"],
+	"sorte": ["Sorte", "+3% de golpe crítico (dano ×1,6)"],
+}
+
+var atributos := {"vida": 0, "forca": 0, "mira": 0, "foco": 0, "resistencia": 0, "durabilidade": 0, "sorte": 0}
+var pontos := 0
+var em_menu := false
+
 # --- movimento ---
 const GRAVIDADE := 24.0
 const VEL_PULO := 7.6
@@ -263,8 +279,20 @@ static func xp_para_subir(l: int) -> int:
 
 
 func _aplicar_nivel() -> void:
-	vida_max = classe.vida * 10.0 * (1.0 + 0.15 * (nivel - 1))
+	vida_max = classe.vida * 10.0 + 10.0 * atributos["vida"]
+	vigor_max = classe.vigor * 10.0 + 8.0 * atributos["resistencia"]
 	vida = vida_max
+
+
+func gastar_ponto(chave: String) -> void:
+	if pontos <= 0:
+		return
+	pontos -= 1
+	atributos[chave] += 1
+	var antes := vida
+	var ganho := 10.0 if chave == "vida" else 0.0
+	_aplicar_nivel()
+	vida = minf(vida_max, antes + ganho)          # gastar ponto não cura de graça
 
 
 func ganhar_xp(base: int, nivel_monstro: int) -> int:
@@ -276,6 +304,7 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 	while nivel < 20 and xp >= xp_para_subir(nivel):
 		xp -= xp_para_subir(nivel)
 		nivel += 1
+		pontos += PONTOS_POR_NIVEL
 		_aplicar_nivel()
 		subiu = true
 		subiu_de_nivel.emit(nivel)
@@ -287,12 +316,13 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 
 
 func multiplicador_dano() -> float:
-	return 1.0 + 0.10 * (nivel - 1)
+	return 1.0 + 0.07 * atributos["forca"]
 
 
 func receber_dano(quanto: float) -> void:
 	if morto or invulneravel:
 		return
+	quanto *= 1.0 - minf(0.45, 0.03 * atributos["durabilidade"])
 	vida = maxf(0.0, vida - quanto)
 	_sem_dano = 0.0
 	marcar_combate()
@@ -368,6 +398,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _ler_intencao() -> Dictionary:
+	if em_menu:                       # com a ficha aberta o boneco fica parado
+		return {"mov": Vector2.ZERO, "pular": false, "dash": false, "segurar_dash": false, "mirar": false,
+			"atirar": false, "clique": false, "carregar": false, "prender": false, "veneno": false,
+			"chuva": false, "cancelar": false}
 	return {
 		"mov": Input.get_vector("esquerda", "direita", "frente", "tras"),
 		"pular": Input.is_action_just_pressed("pular"),
@@ -410,7 +444,7 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	recarga_carregada = maxf(0.0, recarga_carregada - delta)
 	recarga_prender = maxf(0.0, recarga_prender - delta)
 	recarga_veneno = maxf(0.0, recarga_veneno - delta)
-	foco = minf(1.0, foco + delta / FOCO_TEMPO)
+	foco = minf(1.0, foco + delta * (1.0 + 0.08 * atributos["foco"]) / FOCO_TEMPO)
 	_processar_sangue(delta)
 	if morto:
 		return
@@ -520,7 +554,7 @@ func _usar_arco(i: Dictionary, delta: float) -> void:
 			_som_carga.play()
 		carregando = true
 		var antes := carga
-		carga = minf(1.0, carga + delta / CARGA_TEMPO)
+		carga = minf(1.0, carga + delta * (1.0 + 0.03 * atributos["mira"]) / CARGA_TEMPO)
 		if carga >= 1.0 and antes < 1.0:
 			Som.tocar(self, "carga_pronta", -4.0, 0.0)
 	elif carregando:
@@ -667,13 +701,16 @@ func _disparar(c: float, prende := false) -> void:
 	if mirando:
 		# sai da flecha que está na mão, bem perto da linha da mira
 		saida = camera.global_transform * Vector3(-0.05, -0.12, -0.75)
-	var vel := VEL_FLECHA * (1.0 + c * 0.45)
+	var vel: float = VEL_FLECHA * (1.0 + c * 0.45) * (1.0 + 0.04 * atributos["mira"])
 	var gravidade := Flecha.GRAVIDADE_SUPER if c >= 1.0 else Flecha.GRAVIDADE
 	var direcao := direcao_de_tiro(saida, ponto_mirado(), vel, gravidade)
 
 	var flecha := Flecha.new()
+	var critico: bool = randf() < 0.03 * atributos["sorte"]
 	flecha.velocidade = direcao * vel
 	flecha.dano = DANO_FLECHA * multiplicador_dano() * (1.0 if c <= 0.0 else multiplicador_carga(c))
+	if critico:
+		flecha.dano *= 1.6
 	flecha.dono = get_rid()
 	flecha.arqueiro = self
 	flecha.carga = 0.3 if prende else c            # a que prende solta folhas

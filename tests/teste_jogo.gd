@@ -431,6 +431,17 @@ func _testa_lobos() -> void:
 	alvo_chuva.queue_free()
 	await _espera(0.2)
 
+	# subir de nível dá pontos pra escolher
+	var nivel_antes := j.nivel
+	var pontos_antes := j.pontos
+	j.ganhar_xp(Jogador.xp_para_subir(j.nivel), j.nivel)
+	_checa("subir de nível dá 3 pontos", j.nivel > nivel_antes and j.pontos - pontos_antes == 3 * (j.nivel - nivel_antes), "%d" % j.pontos)
+	var vida_antiga := j.vida_max
+	var dano_antigo := j.multiplicador_dano()
+	j.gastar_ponto("vida")
+	j.gastar_ponto("forca")
+	_checa("o ponto vai pro atributo escolhido", j.vida_max == vida_antiga + 10.0 and j.multiplicador_dano() > dano_antigo)
+
 	# nível e vida só aparecem depois do dano, com a cor da diferença
 	var alvo_lobo := _lobo(ARENA + Vector3(0, 0.05, -8), 5)
 	alvo_lobo.set_physics_process(false)
