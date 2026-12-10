@@ -85,6 +85,7 @@ func _rodar() -> void:
 	await _testa_tiros()
 	await _testa_colisoes()
 	await _testa_lobos()
+	await _testa_armas_e_pantano()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -496,3 +497,82 @@ func _testa_lobos() -> void:
 	await _espera(3.5)
 	_checa("e volta pra cidade com a vida cheia", not j.morto and j.vida == j.vida_max and j.global_position.z > -10.0,
 		"posição %s" % j.global_position)
+
+
+func _testa_armas_e_pantano() -> void:
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, 0.0)
+	var alvo := _lobo(ARENA + Vector3(0, 0.05, -1.65), 3, 0, 0.0)
+	var antes := alvo.vida
+	j.equipar("espada")
+	await _toque("atacar")
+	_checa("espada acerta um inimigo na frente", alvo.vida < antes)
+	await _toque("hab_f")
+	var vida_com_guarda := j.vida
+	j.receber_dano(12.0)
+	_checa("guarda da espada reduz o dano e consome a defesa", vida_com_guarda - j.vida <= 3.1 and j.combate_arma.guarda == 0.0)
+	alvo.queue_free()
+	await _espera(0.08)
+
+	j.equipar("adaga")
+	alvo = _lobo(ARENA + Vector3(0, 0.05, -1.55), 3, 0, 0.0)
+	await _toque("hab_e")
+	_checa("adaga aplica veneno com E", alvo._veneno > 0.0)
+	alvo.queue_free()
+	await _espera(0.08)
+
+	j.equipar("cajado")
+	# A magia de área usa o centro da mira, que aponta para o solo em -Z.
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.24)
+	var ponto := j.ponto_mirado()
+	alvo = _lobo(Vector3(ponto.x, 0.05, ponto.z), 3, 0, 0.0)
+	await _espera(0.08)
+	await _toque("hab_q")
+	_checa("cajado enraíza com magia de gelo", alvo.preso > 0)
+	alvo.queue_free()
+
+	_checa("progressão visual do pequeno ao guardião", Lobo.escala_do_lobo(3, false) < Lobo.escala_do_lobo(4, false)
+		and Lobo.escala_do_lobo(8, false) < Lobo.escala_do_lobo(10, true)
+		and Lobo.escala_do_lobo(10, true) < Lobo.escala_do_lobo(12, true, true))
+	var brejo := Pantano.new()
+	mundo.add_child(brejo)
+	Pantano.povoar(mundo, j)
+	await _espera(0.05)
+	var criaturas := mundo.get_children().filter(func(n): return n is CriaturaPantano)
+	_checa("pântano nasce com quatro criaturas distintas", criaturas.size() == 4
+		and criaturas.map(func(n): return n.especie) == [0, 1, 2, 3])
+	_checa("pântano usa a mesma colisão e acerto dos inimigos",
+		criaturas.all(func(n): return n._acerto.dono == n and not n.is_in_group("lobos")))
+	for criatura: CriaturaPantano in criaturas:
+		var alvo_do_golpe := criatura.global_position + Vector3(0.8, 0, 0)
+		await _por(alvo_do_golpe)
+		j.vida = j.vida_max
+		j.vigor = j.vigor_max
+		j.enraizado = 0.0
+		criatura._anunciar()
+		_checa("criatura avisa antes de atacar: %s" % criatura._nome_exibido(), criatura._marca_ataque.visible)
+		criatura._soltar_golpe()
+		if criatura.especie == 1:
+			criatura._poca(0.1)
+		_checa("golpe do pântano causa dano: %s" % criatura._nome_exibido(), j.vida < j.vida_max)
+		if criatura.especie == 2:
+			_checa("raiz impede o movimento do jogador", j.enraizado > 0.0)
+		if criatura.especie == 3:
+			_checa("explosão espectral drena vigor", j.vigor < j.vigor_max)
+		j.global_position = ARENA
+		j.vida = j.vida_max
+	var sapo: CriaturaPantano = criaturas[0]
+	var moedas_antes := j.moedas
+	sapo.dano_area(sapo.vida + 1.0, Color.WHITE)
+	_checa("vencer criatura dá moedas", j.moedas > moedas_antes and sapo.estado == Lobo.Estado.MORTO)
+
+	Progresso.ativo = true
+	var arquivo_anterior := Progresso.arquivo
+	Progresso.arquivo = "user://teste-armas.cfg"
+	Progresso.salvar(j)
+	j.equipar("arco")
+	j.moedas = 0
+	Progresso.carregar(j)
+	_checa("arma escolhida e moedas sobrevivem ao salvamento", j.arma == "cajado" and j.moedas > moedas_antes)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progresso.arquivo))
+	Progresso.arquivo = arquivo_anterior
+	Progresso.ativo = false

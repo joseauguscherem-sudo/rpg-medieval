@@ -21,6 +21,14 @@ func _draw() -> void:
 	var c := size / 2.0
 	draw_circle(c, DIST + RAIO + 7.0, Color(0.03, 0.05, 0.03, 0.4))
 	draw_arc(c, DIST, 0, TAU, 64, Color(OURO, 0.35), 2.0, true)
+	if jogador.arma != "arco":
+		var tempos: Array = CombateArmas.RECARGAS[jogador.arma]
+		var posicoes := [Vector2(0, -DIST), Vector2(-DIST, 0), Vector2(DIST, 0)]
+		for n in tempos.size():
+			_casa(c + posicoes[n], RAIO, ["Q", "E", "F"][n], "", jogador.combate_arma.recargas[n], tempos[n], true)
+		_casa(c + Vector2(0, DIST), RAIO, "Shift", "rolar", jogador.recarga_dash, jogador.classe.dash_recarga, true)
+		_casa(c, RAIO_ULT, "R", "", 1.0 - jogador.foco, 1.0, true)
+		return
 	_casa(c + Vector2(0, -DIST), RAIO, "Q", "prender", jogador.recarga_prender, Jogador.PRENDER_RECARGA, true)
 	_casa(c + Vector2(-DIST, 0), RAIO, "E", "carregada", jogador.recarga_carregada, Jogador.CARGA_RECARGA, true)
 	_casa(c + Vector2(DIST, 0), RAIO, "F", "veneno", jogador.recarga_veneno, Jogador.VENENO_RECARGA, true)
@@ -95,3 +103,4 @@ func _icone(p: Vector2, r: float, qual: String, cor: Color) -> void:
 				_flecha(p + o * r + Vector2(-r * 0.22, -r * 0.75), p + o * r + Vector2(r * 0.12, r * 0.55), cor, 2.2)
 		_:
 			_texto(p + Vector2(0, 9), "?", 26, cor)
+

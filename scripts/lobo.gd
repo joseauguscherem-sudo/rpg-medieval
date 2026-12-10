@@ -31,6 +31,49 @@ const TEMPO_CARCACA := 12.0
 
 var jogador: Jogador
 var nivel := 3
+var raridade := ""
+var guardiao := false
+var nome_lobo := ""
+var vinganca := 0
+
+static func escala_do_lobo(n: int, lider: bool, ultimo := false) -> float:
+	if ultimo:
+		return 2.18
+	if lider:
+		return 1.76
+	return 0.7 + 0.115 * clampi(n - 3, 0, 7)
+
+func _criar_modelo() -> Lobo3D:
+	return Lobo3D.new()
+
+func _nome_exibido() -> String:
+	var titulo := "Guardião da Toca" if guardiao else ("Alfa" if alfa else ("Lobo" if raridade.is_empty() else "Lobo " + raridade))
+	if not nome_lobo.is_empty():
+		titulo = nome_lobo + " · " + titulo
+	return "%s · Nv %d" % [titulo, nivel]
+
+func _atingir(quanto: float, sangramento: float) -> void:
+	jogador.receber_dano(quanto)
+	if jogador.morto:
+		if vinganca < 3 and not guardiao:
+			vinganca += 1
+			nivel += 1
+			vida_max = vida_do_nivel(nivel, alfa) * (1.0 if raridade.is_empty() else 1.26)
+			dano = dano_do_nivel(nivel, alfa) * (1.0 if raridade.is_empty() else 1.15)
+			if nome_lobo.is_empty():
+				nome_lobo = ["Presafria", "Cinza", "Dente Turvo", "Bruma"].pick_random()
+			_etiqueta.text = _nome_exibido()
+			_etiqueta.visible = true
+		return
+	if sangramento > 0.0:
+		jogador.sangrar(sangramento, 3.0)
+	if raridade == "da Geada":
+		jogador.lento = maxf(jogador.lento, 2.4)
+	elif raridade == "da Peçonha":
+		jogador.sangrar(dano * 0.55, 3.0)
+	elif raridade == "do Trovão":
+		jogador.vigor = maxf(0.0, jogador.vigor - 16.0)
+
 ## O líder: maior, mais forte e sabe uivar.
 var alfa := false
 ## Mesmo número = mesma matilha. 0 = sozinho.
@@ -114,8 +157,13 @@ func _ready() -> void:
 	vida = vida_max
 	dano = dano_do_nivel(nivel, alfa)
 	vel_caca = 6.4 + 0.1 * nivel
-	_escala = 1.4 if alfa else 0.96 + 0.03 * nivel
+	_escala = escala_do_lobo(nivel, alfa, guardiao) * (1.0 if raridade.is_empty() else 1.12)
 	_cor = Color(0.8, 0.72, 0.95) if alfa else Color(1, 1, 1).darkened(clampf((nivel - 3) * 0.025, 0.0, 0.2))
+	if not raridade.is_empty():
+		_cor = {"da Geada": Color("#82b7ed"), "da Peçonha": Color("#91c879"), "do Trovão": Color("#e8c379")}[raridade]
+		vida_max *= 1.26
+		vida = vida_max
+		dano *= 1.15
 	collision_layer = Jogador.CAMADA_INIMIGOS
 	collision_mask = Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO | Jogador.CAMADA_INIMIGOS
 	add_to_group("lobos")
@@ -150,7 +198,7 @@ func _ready() -> void:
 	_acerto.add_child(_acerto_col)
 	_carcaca.add_child(_acerto)
 
-	_modelo = Lobo3D.new()
+	_modelo = _criar_modelo()
 	_modelo.tamanho = _escala
 	_modelo.cor = _cor
 	_carcaca.add_child(_modelo)
@@ -164,7 +212,7 @@ func _ready() -> void:
 	_barra_fundo = _quadro_barra(Color(0, 0, 0, 0.55), 0, alto, 0.06)
 	_barra = _quadro_barra(Color(0.72, 0.27, 0.22) if not alfa else Color(0.72, 0.22, 0.88), 1, alto, 0.06)
 	_etiqueta = _texto(Vector3(0, alto + 0.17, 0), 19)
-	_etiqueta.text = ("Alfa " if alfa else "") + "Nv %d" % nivel
+	_etiqueta.text = _nome_exibido()
 	_mostrar_barra(false)
 	_etiqueta.visible = false
 
@@ -375,8 +423,10 @@ func _morrer() -> void:
 	_etiqueta.visible = false
 	_esconder_aviso()
 	velocity = Vector3.ZERO
+	var moedas := maxi(1, nivel / 2) + (2 if alfa or not raridade.is_empty() else 0)
+	jogador.moedas += moedas
 	var ganho := jogador.ganhar_xp(xp_do_nivel(nivel, alfa), nivel)
-	Efeitos.numero(get_parent(), global_position + Vector3(0, 1.6, 0), "+%d XP" % ganho, Color(0.5, 0.85, 1.0))
+	Efeitos.numero(get_parent(), global_position + Vector3(0, 1.6, 0), "+%d XP · +%d moedas" % [ganho, moedas], Color(0.5, 0.85, 1.0))
 	Som.no_mundo(get_parent(), "lobo_morre", global_position + Vector3.UP, 2.0)
 	_modelo.brilhar(Color(0, 0, 0, 0))
 	_modelo.ligar(true)
@@ -511,9 +561,7 @@ func _physics_process(delta: float) -> void:
 				_mordeu = true
 				if not jogador.invulneravel:
 					Efeitos.mordida(get_parent(), jogador.global_position + Vector3(0, 1.0, 0), _dir_bote)
-					jogador.receber_dano(_dano_atual())
-					if nivel >= NIVEL_DO_SANGRAMENTO:
-						jogador.sangrar(_dano_atual() * 0.6, 3.0)
+					_atingir(_dano_atual(), _dano_atual() * 0.6 if nivel >= NIVEL_DO_SANGRAMENTO else 0.0)
 			if _t >= DURACAO_BOTE or (_mordeu and distancia < 1.0):
 				_mudar(Estado.RECUANDO)
 		Estado.CARREGANDO:
@@ -528,9 +576,7 @@ func _physics_process(delta: float) -> void:
 				_mordeu = true
 				Efeitos.golpe_de_garra(get_parent(), jogador.global_position + Vector3(0, 1.05, 0), _dir_bote)
 				if not jogador.invulneravel:
-					jogador.receber_dano(_dano_atual() * 1.6)
-					if nivel >= NIVEL_DO_SANGRAMENTO:
-						jogador.sangrar(_dano_atual() * 0.8, 3.0)
+					_atingir(_dano_atual() * 1.6, _dano_atual() * 0.8 if nivel >= NIVEL_DO_SANGRAMENTO else 0.0)
 			if _t >= 0.5:
 				_folga = randf_range(1.0, 2.0)
 				_mudar(Estado.RECUANDO)
@@ -681,7 +727,7 @@ func _soltar_habilidade() -> void:
 		"uivo":
 			_recarga_uivo = randf_range(18.0, 24.0)
 			for outro in get_parent().get_children():
-				if outro is Lobo and outro._vivo() and outro.global_position.distance_to(global_position) < 20.0:
+				if outro is Lobo and outro.is_in_group("lobos") and outro._vivo() and outro.global_position.distance_to(global_position) < 20.0:
 					outro.furia = 8.0
 					if not outro._em_caca():
 						outro.alertar(false)
@@ -772,5 +818,6 @@ func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void
 
 	var machucado := vida < vida_max and distancia <= jogador.classe.visao * 4.0
 	_mostrar_barra(machucado)
-	_etiqueta.visible = machucado
+	_etiqueta.visible = machucado or (distancia < 15.0 and (not raridade.is_empty() or not nome_lobo.is_empty() or guardiao))
 	_etiqueta.modulate = cor_do_nivel(nivel - jogador.nivel)
+

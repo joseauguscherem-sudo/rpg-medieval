@@ -13,6 +13,7 @@ static func configurar() -> void:
 	_tecla("hab_r", [KEY_R])
 	_tecla("hab_f", [KEY_F])
 	_tecla("mapa", [KEY_M])
+	_tecla("armeiro", [KEY_T])
 	_tecla("ficha", [KEY_C, KEY_TAB])
 	_mouse("atacar", MOUSE_BUTTON_LEFT)
 	_mouse("mirar", MOUSE_BUTTON_RIGHT)
@@ -33,3 +34,4 @@ static func _mouse(nome: String, botao: MouseButton) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = botao
 	InputMap.action_add_event(nome, ev)
+

@@ -26,6 +26,7 @@ func _ready() -> void:
 	add_child(Cidade.new())
 	var floresta := Floresta.new()
 	add_child(floresta)
+	add_child(Pantano.new())
 
 	jogador = Jogador.new()
 	jogador.classe = ARQUEIRO
@@ -44,6 +45,7 @@ func _ready() -> void:
 	jogador.ponto_inicial = Vector3(0, 0.05, 5)
 
 	Ninhos.povoar(self, jogador, floresta)
+	Pantano.povoar(self, jogador)
 	Progresso.ativo = get_tree().current_scene == self and OS.get_cmdline_user_args().is_empty()
 	Progresso.carregar(jogador)
 	if _args.has("lobo"):
@@ -64,7 +66,16 @@ func _ready() -> void:
 	if _args.has("mapa"):
 		hud._mapa_grande.visible = true
 
-	if not _args.has("captura"):
+	if OS.get_cmdline_user_args().is_empty() or _args.has("armeiro"):
+		var armeiro := Armeiro.new()
+		armeiro.jogador = jogador
+		add_child(armeiro)
+		if not jogador.arma_escolhida:
+			armeiro.abrir.call_deferred()
+	elif ArmasIniciais.IDS.has(_args.get("arma", "")):
+		jogador.equipar(_args["arma"])
+
+	if not _args.has("captura") and not _args.has("armeiro"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -105,3 +116,4 @@ func _process(_delta: float) -> void:
 				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 		get_viewport().get_texture().get_image().save_png(_args["captura"])
 		get_tree().quit()
+

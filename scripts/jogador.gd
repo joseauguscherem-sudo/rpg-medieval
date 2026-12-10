@@ -24,6 +24,30 @@ const ATRIBUTOS := {
 
 var atributos := {"vida": 0, "forca": 0, "mira": 0, "foco": 0, "resistencia": 0, "durabilidade": 0, "sorte": 0}
 var pontos := 0
+var moedas := 0
+var arma := "arco"
+var arma_escolhida := false
+var combate_arma := CombateArmas.new()
+var enraizado := 0.0
+var lento := 0.0
+
+func equipar(id: String) -> void:
+	if not ArmasIniciais.IDS.has(id):
+		return
+	var proporcao_vida := vida / maxf(1.0, vida_max)
+	var proporcao_vigor := vigor / maxf(1.0, vigor_max)
+	arma = id
+	arma_escolhida = true
+	classe = ArmasIniciais.classe(id)
+	_aplicar_nivel()
+	vida = vida_max * proporcao_vida
+	vigor = vigor_max * proporcao_vigor
+	vel_corrida = 1.9 + 0.6 * classe.velocidade
+	foco = 0.0
+	boneco.equipar(id)
+	_folhas_dash.color = classe.dash_cor
+	combate_arma = CombateArmas.new()
+	combate_arma.jogador = self
 var em_menu := false
 
 # --- movimento ---
@@ -154,6 +178,7 @@ var _folhas_dash: CPUParticles3D
 
 
 func _ready() -> void:
+	combate_arma.jogador = self
 	collision_layer = CAMADA_JOGADOR
 	collision_mask = CAMADA_MUNDO | CAMADA_VEGETACAO | CAMADA_INIMIGOS
 	ponto_inicial = position
@@ -324,6 +349,8 @@ func multiplicador_dano() -> float:
 func receber_dano(quanto: float) -> void:
 	if morto or invulneravel:
 		return
+	if arma == "espada":
+		quanto = combate_arma.bloquear(quanto)
 	quanto *= 1.0 - minf(0.45, 0.03 * atributos["durabilidade"])
 	vida = maxf(0.0, vida - quanto)
 	_sem_dano = 0.0
@@ -377,6 +404,8 @@ func _cair() -> void:
 
 func _renascer() -> void:
 	morto = false
+	enraizado = 0.0
+	lento = 0.0
 	global_position = ponto_inicial
 	velocity = Vector3.ZERO
 	vida = vida_max
@@ -403,7 +432,7 @@ func _ler_intencao() -> Dictionary:
 	if em_menu:                       # com a ficha aberta o boneco fica parado
 		return {"mov": Vector2.ZERO, "pular": false, "dash": false, "segurar_dash": false, "mirar": false,
 			"atirar": false, "clique": false, "carregar": false, "prender": false, "veneno": false,
-			"chuva": false, "cancelar": false}
+			"chuva": false, "cancelar": false, "especial": false}
 	return {
 		"mov": Input.get_vector("esquerda", "direita", "frente", "tras"),
 		"pular": Input.is_action_just_pressed("pular"),
@@ -412,6 +441,7 @@ func _ler_intencao() -> Dictionary:
 		"mirar": Input.is_action_pressed("mirar") or forcar_mirar,
 		"atirar": Input.is_action_pressed("atacar") or forcar_atirar,
 		"clique": Input.is_action_just_pressed("atacar"),
+		"especial": Input.is_action_just_pressed("hab_e"),
 		"carregar": Input.is_action_pressed("hab_e") or forcar_carregar,
 		"prender": Input.is_action_just_pressed("hab_q") or forcar_prender,
 		"veneno": Input.is_action_just_pressed("hab_f"),
@@ -435,8 +465,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _aplicar(i: Dictionary, delta: float) -> void:
-	_escolher_area(i, delta)
-	mirando = i["mirar"]
+	if arma == "arco":
+		_escolher_area(i, delta)
+	mirando = arma == "arco" and i["mirar"]
 	var mov: Vector2 = i["mov"]
 	var dir := Basis(Vector3.UP, _yaw) * Vector3(mov.x, 0.0, mov.y)
 	if dir.length() > 1.0:
@@ -455,7 +486,11 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	if _sem_dano > SEM_DANO_PRA_CURAR:
 		vida = minf(vida_max, vida + CURA_POR_SEG * delta)
 
-	if i["dash"] and not dando_dash and recarga_dash <= 0.0 and vigor >= classe.dash_custo:
+	enraizado = maxf(0.0, enraizado - delta)
+	lento = maxf(0.0, lento - delta)
+	if arma != "arco" and not dando_dash:
+		combate_arma.atualizar(i, delta)
+	if i["dash"] and enraizado <= 0.0 and not dando_dash and recarga_dash <= 0.0 and vigor >= classe.dash_custo:
 		_iniciar_dash(dir)
 
 	if dando_dash:
@@ -469,8 +504,14 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 			velocity *= 0.3
 		return
 
-	_usar_arco(i, delta)
+	if arma == "arco":
+		_usar_arco(i, delta)
+	if enraizado > 0.0:
+		dir = Vector3.ZERO
 	_mover(dir, i["segurar_dash"], delta)
+	if lento > 0.0:
+		velocity.x *= 0.72
+		velocity.z *= 0.72
 
 	if is_on_floor():
 		velocity.y = VEL_PULO if i["pular"] else 0.0
@@ -487,7 +528,8 @@ func _iniciar_dash(dir: Vector3) -> void:
 		d = -frente if classe.dash_para_tras_parado else frente
 	d.y = 0.0
 	_dir_dash = d.normalized()
-	boneco.rolar(visual.global_basis.inverse() * _dir_dash)
+	if arma == "arco" or arma == "adaga":
+		boneco.rolar(visual.global_basis.inverse() * _dir_dash)
 	vigor -= classe.dash_custo
 	_tempo_sem_gastar = 0.0
 	dando_dash = true
@@ -855,5 +897,6 @@ func _atualizar_efeitos(_delta: float) -> void:
 	_luz_energia.global_position = onde
 	_luz_energia.light_color = cor
 	_luz_energia.light_energy = 0.6 + forca * 2.2
+
 
 

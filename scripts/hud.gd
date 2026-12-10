@@ -19,6 +19,7 @@ var _tempo_aviso := 0.0
 var _ferida: ColorRect
 var _ajuda: Label
 var _perf: Label
+var _arma_ajuda := ""
 var _minimapa: Mapa
 var _mapa_grande: Mapa
 
@@ -72,8 +73,8 @@ func _ready() -> void:
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_ajuda = _rotulo(14)
-	_ajuda.text = "WASD andar   Shift rolar (segure pra correr)   Espaço pular\nClique: atirar   Q: prender   E (segure): carregada   F: veneno   R: chuva\nBotão direito: mirar   M: mapa   Tab: menu\nH: esconde ajuda   Esc solta o mouse   F11 tela cheia   F3 desempenho"
-	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -104, 460, 90))
+
+	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -104, 530, 90))
 
 	_perf = _rotulo(13)
 	_ancorar(_perf, Control.PRESET_TOP_RIGHT, Rect2(-230, 210, 214, 76))
@@ -103,7 +104,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var c := jogador.classe
-	_txt_classe.text = "%s  Nv %d    Visão %d   Mira %d" % [c.nome, jogador.nivel, c.visao, c.mira]
+	_txt_classe.text = "%s  Nv %d    ·    %d moedas" % [c.nome, jogador.nivel, jogador.moedas]
 	_barra_vida.max_value = jogador.vida_max
 	_barra_vida.value = jogador.vida
 	_txt_vida.text = "Vida %d / %d" % [ceili(jogador.vida), roundi(jogador.vida_max)]
@@ -129,11 +130,21 @@ func _process(delta: float) -> void:
 	_aviso.visible = _tempo_aviso > 0.0
 	_ferida.color.a = move_toward(_ferida.color.a, 0.18 if jogador.morto else 0.0, delta)
 
+	if _arma_ajuda != jogador.arma:
+		_atualizar_ajuda()
 	if _perf.visible:
 		_perf.text = "%d quadros por segundo\n%d desenhos\n%d objetos na tela" % [
 			Engine.get_frames_per_second(),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)]
+
+
+func _atualizar_ajuda() -> void:
+	_arma_ajuda = jogador.arma
+	var nomes: Array = ArmasIniciais.DADOS[jogador.arma]
+	_ajuda.text = "WASD andar · Shift: %s · Espaço pular\nClique: atacar · Q: %s · E: %s\nF: %s · R: %s\nM: mapa · Tab: menu · T: armeiro" % [nomes[6], nomes[2], nomes[3], nomes[4], nomes[5]]
+	if jogador.arma == "arco":
+		_ajuda.text += " · Botão direito: mirar"
 
 
 func _montar_mira() -> void:
@@ -221,3 +232,4 @@ func _barra(pos: Vector2, tam: Vector2, cor: Color) -> Array:
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(t)
 	return [b, t]
+

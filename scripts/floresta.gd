@@ -27,9 +27,13 @@ func _ready() -> void:
 
 
 func _distancia_da_trilha(p: Vector2) -> float:
+	return minf(_distancia_de_caminho(p, TRILHA), _distancia_de_caminho(p, Pantano.TRILHA))
+
+
+func _distancia_de_caminho(p: Vector2, caminho: Array) -> float:
 	var menor := 1000.0
-	for i in TRILHA.size() - 1:
-		var q := Geometry2D.get_closest_point_to_segment(p, TRILHA[i], TRILHA[i + 1])
+	for i in caminho.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(p, caminho[i], caminho[i + 1])
 		menor = minf(menor, p.distance_to(q))
 	return menor
 
@@ -57,7 +61,7 @@ func _montar_arvores() -> void:
 	while posicoes_arvores.size() < 300 and tentativas < 4000:
 		tentativas += 1
 		var p := Vector2(_rng.randf_range(-LADO, LADO), _rng.randf_range(FUNDO, BORDA_CIDADE - 4.0))
-		if _distancia_da_trilha(p) < 3.6:
+		if Pantano.RESERVA.has_point(p) or _distancia_da_trilha(p) < 3.6:
 			continue
 		if p.distance_to(Vector2(CAVERNA.x, CAVERNA.z + 5)) < 17.0:
 			continue
@@ -171,7 +175,7 @@ func _montar_pedras() -> void:
 	var feitas := 0
 	while feitas < 38:
 		var p := Vector2(_rng.randf_range(-LADO + 3, LADO - 3), _rng.randf_range(FUNDO + 4, BORDA_CIDADE - 6))
-		if _distancia_da_trilha(p) < 3.5 or p.distance_to(Vector2(CAVERNA.x, CAVERNA.z)) < 16.0:
+		if Pantano.RESERVA.has_point(p) or _distancia_da_trilha(p) < 3.5 or p.distance_to(Vector2(CAVERNA.x, CAVERNA.z)) < 16.0:
 			continue
 		var raio := _rng.randf_range(0.6, 1.5)
 		_pedra(Vector3(p.x, raio * 0.35, p.y), raio, rocha, true)
@@ -183,13 +187,13 @@ func _montar_mato() -> void:
 	var capim: Array[Transform3D] = []
 	for i in 360:
 		var p := Vector2(_rng.randf_range(-LADO, LADO), _rng.randf_range(FUNDO, BORDA_CIDADE - 2.0))
-		if _distancia_da_trilha(p) < 2.6:
+		if Pantano.RESERVA.has_point(p) or _distancia_da_trilha(p) < 2.6:
 			continue
 		var e := _rng.randf_range(0.6, 1.5)
 		arbustos.append(Transform3D(Basis().scaled(Vector3(e, e * 0.75, e)), Vector3(p.x, 0.28 * e, p.y)))
 	for i in 1400:
 		var p := Vector2(_rng.randf_range(-LADO, LADO), _rng.randf_range(FUNDO, BORDA_CIDADE - 2.0))
-		if _distancia_da_trilha(p) < 2.0:
+		if Pantano.RESERVA.has_point(p) or _distancia_da_trilha(p) < 2.0:
 			continue
 		var e := _rng.randf_range(0.7, 1.6)
 		capim.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * e), Vector3(p.x, 0.2 * e, p.y)))
@@ -214,3 +218,4 @@ func _montar_bordas() -> void:
 		solido(forma_caixa(Vector3(comp, 8, 2.0)), Vector3(s * (Cidade.LADO + comp / 2.0), 4, BORDA_CIDADE + 1.0))
 		solido(forma_caixa(Vector3(1, 8, BORDA_CIDADE - FUNDO + 4)), Vector3(s * (LADO + 2.5), 4, (BORDA_CIDADE + FUNDO) / 2.0))
 	solido(forma_caixa(Vector3(LADO * 2 + 6, 8, 1)), Vector3(0, 4, FUNDO - 2.0))
+

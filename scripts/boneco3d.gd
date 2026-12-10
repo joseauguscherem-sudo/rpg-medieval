@@ -30,6 +30,35 @@ var _pose: PoseArco
 var _malhas: Array[MeshInstance3D] = []
 var _arco: Node3D                 # na mão, quando atira
 var _arco_costas: Node3D
+var _aljava: Node3D
+var _arma_equipada := "arco"
+var _encaixe: Node3D
+var _arma_visual: Node3D
+var _golpe: Tween
+
+func equipar(id: String) -> void:
+	_arma_equipada = id
+	_arco_costas.visible = id == "arco"
+	_aljava.visible = id == "arco"
+	if is_instance_valid(_arma_visual):
+		_arma_visual.queue_free()
+	if id == "arco":
+		return
+	if _encaixe == null:
+		_encaixe = Node3D.new()
+		_prender("hand_r", _encaixe, Transform3D(Basis.from_euler(Vector3(0, 0, -0.45)), Vector3(-0.70, 1.43, 0)))
+	_arma_visual = ArmasIniciais.modelo(id)
+	_encaixe.add_child(_arma_visual)
+
+func golpear() -> void:
+	if not is_instance_valid(_arma_visual):
+		return
+	if _golpe and _golpe.is_running():
+		_golpe.kill()
+	_arma_visual.rotation.x = -0.75
+	_golpe = create_tween()
+	_golpe.tween_property(_arma_visual, "rotation:x", 1.35, 0.14)
+	_golpe.tween_property(_arma_visual, "rotation:x", 0.0, 0.18)
 var _cordas: Array[MeshInstance3D] = []
 var _flecha: Node3D
 var _mistura := 0.0
@@ -181,7 +210,8 @@ func _montar_arco() -> void:
 
 
 func _montar_aljava() -> void:
-	var aljava := Node3D.new()
+	_aljava = Node3D.new()
+	var aljava := _aljava
 	_vara(aljava, Vector3(0, -0.26, 0), Vector3(0, 0.24, 0), 0.07, _material(Color(0.3, 0.17, 0.08)))
 	for i in 4:
 		var onde := Vector3(cos(i * 1.7) * 0.035, 0, sin(i * 1.7) * 0.035)
@@ -275,7 +305,7 @@ func atualizar(delta: float, nome: String, local: Vector2, mirando_arco: bool, s
 	_pose.puxada = _puxada
 	var na_mao := _mistura > 0.45
 	_arco.visible = na_mao and is_visible_in_tree()
-	_arco_costas.visible = not na_mao
+	_arco_costas.visible = not na_mao and _arma_equipada == "arco"
 	if not _arco.visible:
 		_flecha.visible = false
 
@@ -300,3 +330,4 @@ func esconder(sim: bool) -> void:
 func piscar(sim: bool) -> void:
 	for m in _malhas:
 		m.material_overlay = _vermelho if sim else null
+

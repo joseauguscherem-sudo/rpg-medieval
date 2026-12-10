@@ -4,15 +4,15 @@ extends Control
 ## Não pausa o jogo, porque vai ser co-op.
 
 const ESPACOS := ["Capacete", "Colete", "Luvas", "Acessório", "Capa", "Mascote"]
-const ARVORE := """ARCO   (em uso)
+const ARVORE := """ARCO
       Besta  ·  Arco longo  ·  Mosquete            bloqueados
 
-ESPADA   (no armeiro, em breve)
+ESPADA
       Espada longa  ·  Espadas duplas              bloqueadas
 
-ADAGAS   (em breve)
+ADAGA
 
-CAJADO   (em breve)
+CAJADO
 
 A maestria vai subir usando a arma e liberar as da mesma família."""
 
@@ -23,6 +23,7 @@ var _titulo: Label
 var _aviso: Label
 var _boneco: Boneco3D
 var _linhas := {}
+var _armas: Label
 
 
 func _ready() -> void:
@@ -59,7 +60,8 @@ func _ready() -> void:
 	_montar_evolucao(abas)
 	var armas := Label.new()
 	armas.name = "Armas"
-	armas.text = "\n" + ARVORE
+	_armas = armas
+	armas.text = ARVORE
 	abas.add_child(armas)
 
 
@@ -146,6 +148,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func abrir(sim: bool) -> void:
+	if sim:
+		_armas.text = "Emprestada pelo armeiro: %s\n\n%s" % [ArmasIniciais.DADOS[jogador.arma][0], ARVORE]
+		_boneco.equipar(jogador.arma)
 	_fundo.visible = sim
 	jogador.em_menu = sim
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if sim else Input.MOUSE_MODE_CAPTURED
@@ -161,3 +166,4 @@ func _process(delta: float) -> void:
 	for chave in _linhas:
 		_linhas[chave][0].text = str(jogador.atributos[chave])
 		_linhas[chave][1].disabled = jogador.pontos <= 0
+

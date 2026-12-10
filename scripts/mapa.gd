@@ -53,6 +53,7 @@ func _draw() -> void:
 	_mata(tudo)
 	_cidade()
 	_caverna()
+	_pantano()
 
 	# jogador: ponta de flecha com contorno
 	var aqui := _p(jogador.global_position.x, jogador.global_position.z)
@@ -129,6 +130,18 @@ func _mata(tudo: Rect2) -> void:
 		draw_polyline(arvore, TINTA, 1.0, true)
 
 
+func _pantano() -> void:
+	var centro := _p(Pantano.CENTRO.x, Pantano.CENTRO.z)
+	var ramal := PackedVector2Array()
+	for p in Pantano.TRILHA:
+		ramal.append(_p(p.x, p.y))
+	draw_polyline(ramal, ESTRADA, maxf(2.0, 2.3 * _escala), true)
+	draw_circle(centro, 12.0 * _escala, Color("#426658"), true, -1.0, true)
+	draw_arc(centro, 12.0 * _escala, 0, TAU, 32, TINTA, 1.0, true)
+	if grande:
+		_texto(get_theme_default_font(), centro + Vector2(21, -32), "Pântano", 15)
+
+
 func _cidade() -> void:
 	var chao := Rect2(_p(-Cidade.LADO, Cidade.MURALHA_NORTE), _p(Cidade.LADO, Cidade.FUNDO_SUL) - _p(-Cidade.LADO, Cidade.MURALHA_NORTE))
 	draw_rect(chao, Color(0.8, 0.72, 0.5))
@@ -183,3 +196,4 @@ func _texto(fonte: Font, onde: Vector2, texto: String, tamanho: int) -> void:
 	var p := onde - Vector2(larg / 2.0, 0)
 	draw_string_outline(fonte, p, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, 5, Color(0.97, 0.92, 0.76))
 	draw_string(fonte, p, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, TINTA)
+
