@@ -3,3 +3,4 @@ tools/godot-*/
 .godot/
 screenshots/
 __pycache__/
+tools/gh/

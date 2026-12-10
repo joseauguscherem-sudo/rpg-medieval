@@ -14,6 +14,13 @@ Marcar o que ficar pronto. Gostou: boneco 3D adulto, rolamento do arco, flecha c
 - [ ] Fracos: um ataque só. Tirar o salto que atravessa o mapa. Manter a garra com animação melhor.
 - [ ] Uivo que chama a matilha e deixa todos mais rápidos (andando e atacando).
 
+## Mira (primeira pessoa)
+- [ ] Braço de palito e sem textura, arco sem textura: engrossar e dar textura.
+- [ ] Tirar o zoom, o texto "Zoom 1.5x" e a regulagem na rodinha. Mira (retículo) um pouco maior.
+
+## Desempenho
+- [ ] Está ficando pesado. Comprimir texturas pra placa de vídeo e cortar o que for caro. Manter 60 quadros.
+
 ## Geral
 - [ ] Ao subir de nível, **escolher o atributo**: vida, força, mira, foco/mana, resistência, durabilidade, sorte.
 - [ ] Cores fortes demais (vermelho chamativo): suavizar.
