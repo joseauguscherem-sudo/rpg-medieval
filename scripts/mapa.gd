@@ -38,8 +38,8 @@ func _p(x: float, z: float) -> Vector2:
 func _draw() -> void:
 	if jogador == null:
 		return
-	_escala = size.y / 214.0 if grande else size.x / 76.0
-	_foco = Vector2(0, -75) if grande else Vector2(jogador.global_position.x, jogador.global_position.z)
+	_escala = size.y / 466.0 if grande else size.x / 76.0
+	_foco = Vector2(0, -190) if grande else Vector2(jogador.global_position.x, jogador.global_position.z)
 	var tudo := Rect2(Vector2.ZERO, size)
 
 	draw_rect(tudo, PAPEL)
@@ -47,13 +47,15 @@ func _draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	for i in 60:
-		var q := _p(rng.randf_range(-100, 100), rng.randf_range(-200, 55))
+		var q := _p(rng.randf_range(-150, 150), rng.randf_range(-420, 55))
 		draw_circle(q, rng.randf_range(2.0, 9.0) * _escala, Color(0.62, 0.5, 0.3, 0.06), true, -1.0, true)
 
 	_mata(tudo)
 	_cidade()
-	_caverna()
 	_pantano()
+	_acampamento()
+	if Floresta.toca_descoberta:
+		_caverna()
 
 	# jogador: ponta de flecha com contorno
 	var aqui := _p(jogador.global_position.x, jogador.global_position.z)
@@ -69,8 +71,10 @@ func _draw() -> void:
 	var fonte := get_theme_default_font()
 	if grande:
 		_texto(fonte, _p(0, 36), "VILA", 18)
-		_texto(fonte, _p(-34, -100), "Floresta dos Lobos", 17)
-		_texto(fonte, _p(0, -165), "Toca dos Lobos", 15)
+		_texto(fonte, _p(-48, -105), "Floresta dos Lobos", 16)
+		_texto(fonte, _p(-40, -305), "Mata Funda", 16)
+		if Floresta.toca_descoberta:
+			_texto(fonte, _p(Floresta.CAVERNA.x - 10, Floresta.CAVERNA.z - 22), "Toca", 15)
 
 	# rosa dos ventos
 	var r := Vector2(size.x / 2.0, 18.0) if not grande else Vector2(size.x - 44.0, 46.0)
@@ -108,17 +112,19 @@ func _mata(tudo: Rect2) -> void:
 		borda.append(q + Vector2(sin(i * 2.7), cos(i * 3.3)) * 2.6 * _escala)
 	draw_colored_polygon(borda, MATA)
 
-	var trilha := PackedVector2Array()
-	for ponto in Floresta.TRILHA:
-		trilha.append(_p(ponto.x, ponto.y))
-	draw_polyline(trilha, TINTA, maxf(3.0, 3.6 * _escala) + 2.0, true)
-	draw_polyline(trilha, ESTRADA, maxf(3.0, 3.6 * _escala), true)
+	var principal: Array = Floresta.TRILHA if Floresta.toca_descoberta else Floresta.TRILHA.slice(0, Floresta.FIM_DA_TERRA + 1)
+	for caminho in [[principal, 3.6], [Floresta.RAMAL_LAGO, 2.6], [Floresta.RAMAL_ACAMPAMENTO, 2.6]]:
+		var trilha := PackedVector2Array()
+		for ponto: Vector2 in caminho[0]:
+			trilha.append(_p(ponto.x, ponto.y))
+		draw_polyline(trilha, TINTA, maxf(3.0, caminho[1] * _escala) + 2.0, true)
+		draw_polyline(trilha, ESTRADA, maxf(3.0, caminho[1] * _escala), true)
 
 	# pinheirinhos desenhados
 	var i := 0
 	for p in floresta.posicoes_arvores:
 		i += 1
-		if grande and i % 2 == 0:
+		if grande and i % 5 != 0:
 			continue
 		var q := _p(p.x, p.y)
 		if not tudo.has_point(q):
@@ -131,18 +137,34 @@ func _mata(tudo: Rect2) -> void:
 
 
 func _pantano() -> void:
-	var centro := _p(Pantano.CENTRO.x, Pantano.CENTRO.z)
-	var ramal := PackedVector2Array()
-	for p in Pantano.TRILHA:
-		ramal.append(_p(p.x, p.y))
-	draw_polyline(ramal, ESTRADA, maxf(2.0, 2.3 * _escala), true)
-	draw_circle(centro, 12.0 * _escala, Color("#426658"), true, -1.0, true)
-	draw_arc(centro, 12.0 * _escala, 0, TAU, 32, TINTA, 1.0, true)
+	var margem := PackedVector2Array()
+	for i in 40:
+		var a := TAU * i / 40.0
+		var r := Floresta.forma_do_lago(a)
+		margem.append(_p(Floresta.LAGO.x + cos(a) * Floresta.LAGO_RAIO.x * r, Floresta.LAGO.y + sin(a) * Floresta.LAGO_RAIO.y * r))
+	draw_colored_polygon(margem, Color("#4d7f86"))
+	margem.append(margem[0])
+	draw_polyline(margem, TINTA, 1.2, true)
 	if grande:
-		_texto(get_theme_default_font(), centro + Vector2(21, -32), "Pântano", 15)
+		var fonte := get_theme_default_font()
+		_texto(fonte, _p(Floresta.LAGO.x, Floresta.LAGO.y - 22), "Lago", 15)
 		var armeiro := _p(Armeiro.LOCAL.x, Armeiro.LOCAL.z)
-		draw_circle(armeiro, 5.0, Color("#885628"), true, -1.0, true)
-		_texto(get_theme_default_font(), armeiro + Vector2(30, -12), "Armeiro", 14)
+		draw_circle(armeiro, 4.0, Color("#885628"), true, -1.0, true)
+		_texto(fonte, armeiro + Vector2(30, -6), "Armeiro", 13)
+
+
+## Três barracas desenhadas onde ficam os bandidos.
+func _acampamento() -> void:
+	var c := _p(Floresta.ACAMPAMENTO.x, Floresta.ACAMPAMENTO.y)
+	var u := maxf(5.0, 5.0 * _escala)
+	for d in [Vector2(-1.3, 0.2), Vector2(1.3, 0.2), Vector2(0, -1.1)]:
+		var base: Vector2 = c + d * u
+		var barraca := PackedVector2Array([base + Vector2(0, -u), base + Vector2(u * 0.8, u * 0.4), base + Vector2(-u * 0.8, u * 0.4)])
+		draw_colored_polygon(barraca, Color(0.55, 0.24, 0.17))
+		barraca.append(barraca[0])
+		draw_polyline(barraca, TINTA, 1.0, true)
+	if grande:
+		_texto(get_theme_default_font(), c + Vector2(0, u * 3.2), "Bandidos", 14)
 
 
 func _cidade() -> void:

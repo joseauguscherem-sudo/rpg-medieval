@@ -1,8 +1,15 @@
 class_name CombateCajado
 extends CombateArmas
 
+var _combo := 0
+var _fim_combo := 0
+
+
 func basico() -> void:
-	preparar("raio", _magia.bind("raio", 10.0))
+	_combo = (_combo + 1) % 3 if Time.get_ticks_msec() < _fim_combo else 0
+	_fim_combo = Time.get_ticks_msec() + 1300
+	var estilo: String = ["raio", "raio_ponta", "raio_varre"][_combo]
+	preparar(estilo, _magia.bind("raio", 10.0 + _combo * 2.0, estilo))
 
 
 func especial(n: int) -> bool:
@@ -32,8 +39,9 @@ func _repulsao() -> void:
 func _onda(onde: Vector3, raio: float) -> void:
 	Efeitos.onda(jogador.get_parent(), onde + Vector3.UP * 0.12, Vector3.UP, CORES["cajado"], raio, 0.32)
 
-func _magia(tipo: String, dano: float) -> void:
-	var origem := jogador.boneco.origem_magia()
+func _magia(tipo: String, dano: float, gesto := "") -> void:
+	# o primeiro clique e o orbe de fogo saem da mão esquerda; o resto, da pedra do cajado
+	var origem := jogador.boneco.origem_magia(gesto == "raio" or tipo == "fogo")
 	var vetor := (jogador.ponto_mirado() - origem).limit_length(29.0)
 	if vetor.length() < 0.5:
 		return

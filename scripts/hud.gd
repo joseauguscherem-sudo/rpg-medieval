@@ -9,9 +9,7 @@ var _txt_classe: Label
 var _barra_vida: ProgressBar
 var _txt_vida: Label
 var _barra_vigor: ProgressBar
-var _txt_vigor: Label
 var _barra_xp: ProgressBar
-var _txt_xp: Label
 var _barra_carga: ProgressBar
 var _barra_arma: ProgressBar
 var _txt_arma: Label
@@ -23,7 +21,8 @@ var _cheio_carga: StyleBoxFlat
 var _aviso: Label
 var _tempo_aviso := 0.0
 var _ferida: ColorRect
-var _ajuda: Label
+var _ajuda: PanelContainer
+var _texto_ajuda: Label
 var _perf: Label
 var _arma_ajuda := ""
 var _tinha_arma := false
@@ -31,6 +30,7 @@ var _nome_habilidade: Label
 var _ultima_habilidade := -1
 var _tempo_habilidade := 0.0
 var _minimapa: Mapa
+var _roda: Roda
 var _mapa_grande: Mapa
 
 
@@ -41,26 +41,37 @@ func _ready() -> void:
 	_ferida.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ferida)
 
+	# alto à esquerda: nível, moedas e a arma
 	_txt_classe = _rotulo(18)
-	_txt_classe.position = Vector2(20, 14)
-	var vida := _barra(Vector2(20, 46), Vector2(280, 18), Color(0.78, 0.16, 0.16))
-	_barra_vida = vida[0]
-	_txt_vida = vida[1]
-	var vigor := _barra(Vector2(20, 70), Vector2(280, 18), Color(0.85, 0.66, 0.12))
-	_barra_vigor = vigor[0]
-	_txt_vigor = vigor[1]
-	var xp := _barra(Vector2(20, 94), Vector2(280, 14), Color(0.2, 0.5, 0.85))
-	_barra_xp = xp[0]
-	_txt_xp = xp[1]
+	_txt_classe.position = Vector2(24, 16)
+	_txt_arma = _rotulo(14, Estilo.FRACO)
+	_txt_arma.position = Vector2(24, 42)
+	_barra_arma = Estilo.barra(Estilo.DESTAQUE, 1)
+	_barra_arma.position = Vector2(24, 62)
+	_barra_arma.custom_minimum_size = Vector2(180, 4)
+	add_child(_barra_arma)
 
-	var da_arma := _barra(Vector2(20, 114), Vector2(280, 14), Color(0.78, 0.5, 0.18))
-	_barra_arma = da_arma[0]
-	_txt_arma = da_arma[1]
+	# embaixo no meio: vida, vigor, habilidades e a linha de experiência
+	_barra_vida = Estilo.barra(Estilo.VIDA)
+	_ancorar(_barra_vida, Control.PRESET_CENTER_BOTTOM, Rect2(-160, -112, 320, 13))
+	add_child(_barra_vida)
+	_txt_vida = Estilo.rotulo(11)
+	_txt_vida.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_txt_vida.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_txt_vida.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_barra_vida.add_child(_txt_vida)
+	_barra_vigor = Estilo.barra(Estilo.VIGOR)
+	_ancorar(_barra_vigor, Control.PRESET_CENTER_BOTTOM, Rect2(-160, -96, 320, 5))
+	add_child(_barra_vigor)
+	_barra_xp = Estilo.barra(Color("#5b86c4"), 0)
+	_ancorar(_barra_xp, Control.PRESET_CENTER_BOTTOM, Rect2(-210, -9, 420, 3))
+	add_child(_barra_xp)
 
-	# itens pegos, níveis e recados: uma listinha que some sozinha
+	# avisos de itens e níveis: embaixo à esquerda
 	_noticias = VBoxContainer.new()
 	_noticias.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ancorar(_noticias, Control.PRESET_CENTER_TOP, Rect2(-300, 62, 600, 140))
+	_noticias.alignment = BoxContainer.ALIGNMENT_END
+	_ancorar(_noticias, Control.PRESET_BOTTOM_LEFT, Rect2(24, -170, 420, 146))
 	add_child(_noticias)
 	_montar_chefe()
 
@@ -72,14 +83,14 @@ func _ready() -> void:
 	_minimapa = Mapa.new()
 	_minimapa.jogador = jogador
 	_minimapa.floresta = floresta
-	_ancorar(_minimapa, Control.PRESET_TOP_RIGHT, Rect2(-206, 14, 190, 190))
+	_ancorar(_minimapa, Control.PRESET_TOP_RIGHT, Rect2(-174, 16, 158, 158))
 	add_child(_minimapa)
 
 	_mapa_grande = Mapa.new()
 	_mapa_grande.jogador = jogador
 	_mapa_grande.floresta = floresta
 	_mapa_grande.grande = true
-	_ancorar(_mapa_grande, Control.PRESET_CENTER, Rect2(-240, -320, 480, 640))
+	_ancorar(_mapa_grande, Control.PRESET_CENTER, Rect2(-210, -330, 420, 660))
 	_mapa_grande.visible = false
 	add_child(_mapa_grande)
 
@@ -89,29 +100,37 @@ func _ready() -> void:
 	add_child(ficha)
 	_montar_habilidades()
 
-	_aviso = _rotulo(34)
-	_ancorar(_aviso, Control.PRESET_CENTER, Rect2(-300, -150, 600, 50))
+	_aviso = _rotulo(30, Estilo.DESTAQUE)
+	_ancorar(_aviso, Control.PRESET_CENTER, Rect2(-300, -160, 600, 46))
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	_nome_habilidade = _rotulo(18)
-	_ancorar(_nome_habilidade, Control.PRESET_BOTTOM_RIGHT, Rect2(-312, -286, -17, -253))
-	_nome_habilidade.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_nome_habilidade = _rotulo(16)
+	_ancorar(_nome_habilidade, Control.PRESET_CENTER_BOTTOM, Rect2(-300, -142, 600, 24))
+	_nome_habilidade.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_nome_habilidade.hide()
 
-	_ajuda = _rotulo(14)
+	# a ajuda só aparece quando pedida (H)
+	_ajuda = PanelContainer.new()
+	var caixa := Estilo.caixa()
+	caixa.set_content_margin_all(14)
+	_ajuda.add_theme_stylebox_override("panel", caixa)
+	_ajuda.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ancorar(_ajuda, Control.PRESET_CENTER_LEFT, Rect2(24, -110, 430, 220))
+	add_child(_ajuda)
+	_texto_ajuda = Estilo.rotulo(15)
+	_ajuda.add_child(_texto_ajuda)
+	_ajuda.hide()
 
-	_ajuda.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_ancorar(_ajuda, Control.PRESET_BOTTOM_LEFT, Rect2(20, -170, 560, 158))
-
-	_perf = _rotulo(13)
-	_ancorar(_perf, Control.PRESET_TOP_RIGHT, Rect2(-230, 210, 214, 76))
+	_perf = _rotulo(13, Estilo.FRACO)
+	_ancorar(_perf, Control.PRESET_TOP_RIGHT, Rect2(-230, 182, 214, 76))
 	_perf.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_perf.visible = false
 
 	jogador.levou_dano.connect(func(_q): _ferida.color.a = 0.35)
-	jogador.subiu_de_nivel.connect(func(n): mostrar_aviso("Nível %d!" % n, Color(0.6, 0.85, 1.0), 2.5))
+	jogador.subiu_de_nivel.connect(func(n): mostrar_aviso("Nível %d" % n, Estilo.DESTAQUE, 2.5))
 	jogador.morreu.connect(func(): mostrar_aviso("Você caiu... voltando pra cidade", Color(1.0, 0.5, 0.4), 3.0))
 	jogador.avisar.connect(noticia)
+	noticia.call_deferred("H mostra os controles", Estilo.FRACO)
 
 
 ## Recado curto no alto da tela (no máximo quatro por vez).
@@ -120,14 +139,8 @@ func noticia(texto: String, cor: Color) -> void:
 		var velha := _noticias.get_child(0)
 		_noticias.remove_child(velha)
 		velha.queue_free()
-	var l := Label.new()
+	var l := Estilo.rotulo(15, cor)
 	l.text = texto
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 18)
-	l.add_theme_color_override("font_color", cor)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	l.add_theme_constant_override("outline_size", 5)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_noticias.add_child(l)
 	var t := l.create_tween()
 	t.tween_interval(3.2)
@@ -139,24 +152,14 @@ func noticia(texto: String, cor: Color) -> void:
 func _montar_chefe() -> void:
 	_chefe = VBoxContainer.new()
 	_chefe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ancorar(_chefe, Control.PRESET_CENTER_BOTTOM, Rect2(-195, -112, 390, 52))
+	_chefe.add_theme_constant_override("separation", 2)
+	_ancorar(_chefe, Control.PRESET_CENTER_TOP, Rect2(-220, 58, 440, 40))
 	add_child(_chefe)
-	_chefe_nome = Label.new()
+	_chefe_nome = Estilo.rotulo(17)
 	_chefe_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_chefe_nome.add_theme_font_size_override("font_size", 19)
-	_chefe_nome.add_theme_color_override("font_outline_color", Color.BLACK)
-	_chefe_nome.add_theme_constant_override("outline_size", 6)
 	_chefe.add_child(_chefe_nome)
-	_chefe_barra = ProgressBar.new()
-	_chefe_barra.show_percentage = false
-	_chefe_barra.custom_minimum_size = Vector2(390, 14)
-	_chefe_barra.step = 0.001
-	var fundo := StyleBoxFlat.new()
-	fundo.bg_color = Color(0, 0, 0, 0.65)
-	var cheio := StyleBoxFlat.new()
-	cheio.bg_color = Color(0.72, 0.12, 0.1)
-	_chefe_barra.add_theme_stylebox_override("background", fundo)
-	_chefe_barra.add_theme_stylebox_override("fill", cheio)
+	_chefe_barra = Estilo.barra(Estilo.VIDA)
+	_chefe_barra.custom_minimum_size = Vector2(440, 8)
 	_chefe.add_child(_chefe_barra)
 	_chefe.hide()
 
@@ -190,30 +193,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var c := jogador.classe
 	var nome: String = "Aventureiro" if jogador.sem_arma else ArmasIniciais.DADOS[jogador.arma][0]
-	_txt_classe.text = "%s  Nv %d    ·    %d moedas" % [nome, jogador.nivel, jogador.moedas]
+	_txt_classe.text = "Nível %d    ·    %d moedas" % [jogador.nivel, jogador.moedas]
 	_barra_vida.max_value = jogador.vida_max
 	_barra_vida.value = jogador.vida
-	_txt_vida.text = "Vida %d / %d" % [ceili(jogador.vida), roundi(jogador.vida_max)]
+	_txt_vida.text = "%d / %d" % [ceili(jogador.vida), roundi(jogador.vida_max)]
 	_barra_vigor.max_value = jogador.vigor_max
 	_barra_vigor.value = jogador.vigor
-	_txt_vigor.text = "Vigor %d / %d" % [roundi(jogador.vigor), roundi(jogador.vigor_max)]
-	var falta := Jogador.xp_para_subir(jogador.nivel)
-	_barra_xp.max_value = falta
+	_barra_vigor.visible = jogador.vigor < jogador.vigor_max - 0.5      # cheio não precisa aparecer
+	_barra_xp.max_value = Jogador.xp_para_subir(jogador.nivel)
 	_barra_xp.value = jogador.xp
-	_txt_xp.text = "XP %d / %d" % [jogador.xp, falta]
-
 
 	_barra_arma.visible = not jogador.sem_arma
+	_txt_arma.visible = not jogador.sem_arma
 	if not jogador.sem_arma:
 		var m: Array = jogador.maestria[jogador.arma]
-		var precisa := Jogador.xp_arma_para_subir(m[0])
-		_barra_arma.max_value = precisa
+		_barra_arma.max_value = Jogador.xp_arma_para_subir(m[0])
 		_barra_arma.value = m[1]
-		_txt_arma.text = "%s nv %d   %d / %d" % [ArmasIniciais.DADOS[jogador.arma][0], m[0], m[1], precisa]
+		_txt_arma.text = "%s · nível %d" % [nome, m[0]]
 	_atualizar_chefe()
 	_noticias.visible = not jogador.em_menu
+	_roda.escondida = _mapa_grande.visible
 
 	_barra_carga.visible = jogador.carregando
 	_barra_carga.value = jogador.carga
@@ -265,14 +265,14 @@ func _atualizar_ajuda() -> void:
 	_arma_ajuda = jogador.arma
 	_tinha_arma = not jogador.sem_arma
 	_tempo_habilidade = 0.0
-	_ajuda.text = ""
-	if jogador.sem_arma:
-		return
-	var nomes: Array = ArmasIniciais.DADOS[jogador.arma]
-	_ajuda.text = "Q · %s     E · %s\nF · %s     R · %s\nShift · %s     Ctrl · Correr     C · Agachar     Alt · Esquiva\nM · Mapa     Tab · Habilidades" % [nomes[2], nomes[3], nomes[4], nomes[5], nomes[6]]
-	match jogador.arma:
-		"arco": _ajuda.text += "\nBotão direito · Mirar"
-		"espada", "adaga": _ajuda.text += "\nBotão direito · Fixar / soltar alvo"
+	var texto := "WASD · andar      Ctrl · correr      Espaço · pular\nC · agachar      Alt · esquiva\nM · mapa      Tab · personagem      H · fechar"
+	if not jogador.sem_arma:
+		var nomes: Array = ArmasIniciais.DADOS[jogador.arma]
+		texto += "\n\nQ · %s\nE · %s\nF · %s\nR · %s\nShift · %s" % [nomes[2], nomes[3], nomes[4], nomes[5], nomes[6]]
+		match jogador.arma:
+			"arco": texto += "\nBotão direito · mirar"
+			"espada", "adaga": texto += "\nBotão direito · fixar o alvo"
+	_texto_ajuda.text = texto
 
 
 func _montar_mira() -> void:
@@ -306,9 +306,10 @@ func _montar_mira() -> void:
 
 func _montar_habilidades() -> void:
 	var roda := Roda.new()
+	_roda = roda
 	roda.jogador = jogador
 	roda.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ancorar(roda, Control.PRESET_BOTTOM_RIGHT, Rect2(-238, -244, 214, 214))
+	_ancorar(roda, Control.PRESET_CENTER_BOTTOM, Rect2(-146, -80, 292, 68))
 	add_child(roda)
 
 
@@ -321,43 +322,7 @@ func _ancorar(no: Control, preset: Control.LayoutPreset, r: Rect2) -> void:
 	no.offset_bottom = r.position.y + r.size.y
 
 
-func _rotulo(tamanho: int) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", tamanho)
-	l.add_theme_color_override("font_color", Color.WHITE)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	l.add_theme_constant_override("outline_size", 5)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _rotulo(tamanho: int, tinta := Estilo.TEXTO) -> Label:
+	var l := Estilo.rotulo(tamanho, tinta)
 	add_child(l)
 	return l
-
-
-func _barra(pos: Vector2, tam: Vector2, cor: Color) -> Array:
-	var b := ProgressBar.new()
-	b.position = pos
-	b.custom_minimum_size = tam
-	b.size = tam
-	b.step = 0.001
-	b.show_percentage = false
-	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fundo := StyleBoxFlat.new()
-	fundo.bg_color = Color(0, 0, 0, 0.55)
-	fundo.set_corner_radius_all(4)
-	var cheio := StyleBoxFlat.new()
-	cheio.bg_color = cor
-	cheio.set_corner_radius_all(4)
-	b.add_theme_stylebox_override("background", fundo)
-	b.add_theme_stylebox_override("fill", cheio)
-	add_child(b)
-
-	var t := Label.new()
-	t.set_anchors_preset(Control.PRESET_FULL_RECT)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 11)
-	t.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	t.add_theme_constant_override("outline_size", 4)
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(t)
-	return [b, t]
-

@@ -85,3 +85,12 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
   (pacote Universal Animation Library 2, ainda não baixado), multiplayer.
 - Antes de dizer que funciona: `tests/teste_jogo.gd` usa todas as habilidades das quatro armas.
 
+## Estado em 10/12/2026 (noite)
+- **Salvar no GitHub a cada etapa** (pedido do José): commit + `git push origin master`.
+- Visão do jogo em `docs/visao-do-jogo.md`; time de agentes em `docs/agentes.md`; recomendações em `docs/estudos/`.
+- Mapa: `scripts/floresta.gd` (220x350 m, lago, toca no alto à direita), `scripts/natureza.gd` e `scripts/shaders/`
+  (árvores, capim, água e chão por código). Interface: `scripts/hud.gd`, `roda.gd`, `estilo.gd`.
+- Magias do cajado e a tesoura das adagas são poses em `scripts/pose_armas.gd` (`MAGIAS`); adaga é dupla.
+- A nuvem ataca: carregada dá +25% de dano por 14 s.
+- Próximo: evoluções por arma (4 estágios), cidade com lojas, monstros melhores, acampamento de bandidos.
+

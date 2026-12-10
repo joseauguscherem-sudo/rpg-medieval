@@ -114,6 +114,8 @@ func _ritmo() -> float:
 func _fases() -> void:
 	# descansou longe do jogador e recuperou: as fases voltam
 	if vida >= vida_max:
+		if _chamou:
+			_dispensar_reforcos()
 		_chamou = false
 		_enfurecido = false
 		vel_caca = 5.6
@@ -126,6 +128,13 @@ func _fases() -> void:
 		vel_caca = 7.4
 		Efeitos.numero(get_parent(), global_position + Vector3.UP * 3.2, "FÚRIA!", Color(1.0, 0.35, 0.25))
 		Efeitos.onda(get_parent(), global_position + Vector3.UP * 0.2, Vector3.UP, Color(1.0, 0.3, 0.2), 5.0, 0.6)
+
+
+## A matilha chamada vai embora sem dar recompensa.
+func _dispensar_reforcos() -> void:
+	for lobo: Lobo in get_tree().get_nodes_in_group("reforcos"):
+		lobo.remove_from_group("reforcos")
+		lobo.queue_free()
 
 
 func _chamar_matilha() -> void:
@@ -224,9 +233,7 @@ func _morrer() -> void:
 	jogador.moedas += moedas
 	jogador.ganhar_xp(420, nivel)
 	jogador.avisar.emit("O Lobisomem caiu!  +%d moedas" % moedas, Color(1.0, 0.8, 0.4))
-	for lobo: Lobo in get_tree().get_nodes_in_group("reforcos"):
-		if lobo._vivo():
-			lobo._morrer()
+	_dispensar_reforcos()
 
 
 func _soltar_habilidade() -> void:

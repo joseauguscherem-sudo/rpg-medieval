@@ -13,13 +13,25 @@ static func salvar(j: Jogador) -> void:
 		c.set_value("jogador", campo, j.get(campo))
 	if j.arma_escolhida:
 		c.set_value("jogador", "arma", j.arma)
-	c.save(arquivo)
+	# grava num arquivo à parte e só então troca; guarda o anterior como reserva
+	if c.save(arquivo + ".tmp") != OK:
+		return
+	if FileAccess.file_exists(arquivo):
+		DirAccess.copy_absolute(arquivo, arquivo + ".bak")
+	DirAccess.rename_absolute(arquivo + ".tmp", arquivo)
 
 
 static func carregar(j: Jogador) -> void:
-	var c := ConfigFile.new()
-	if not ativo or c.load(arquivo) != OK:
+	if not ativo:
 		return
+	var c := ConfigFile.new()
+	if c.load(arquivo) != OK:
+		if FileAccess.file_exists(arquivo):
+			DirAccess.copy_absolute(arquivo, arquivo + ".corrompido")
+			push_warning("Progresso ilegível; tentando a cópia de segurança")
+		c = ConfigFile.new()
+		if c.load(arquivo + ".bak") != OK:
+			return
 	j.nivel = c.get_value("jogador", "nivel", 1)
 	j.xp = c.get_value("jogador", "xp", 0)
 	j.pontos = c.get_value("jogador", "pontos", 0)

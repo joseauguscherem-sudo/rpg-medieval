@@ -71,9 +71,18 @@ func _montar_ceu() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.7
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.68, 0.82, 0.76)
-	env.fog_density = 0.006      # esconde o que está longe (e some de desenhar)
+	env.fog_light_color = Color(0.66, 0.79, 0.74)
+	env.fog_density = 0.0085     # esconde o que está longe (e some de desenhar)
 	env.fog_sky_affect = 0.15
+	env.fog_sun_scatter = 0.25
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.12
+	env.tonemap_white = 1.3
+	# golpes, magias e avisos brilham um pouco
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.95
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -89,9 +98,10 @@ func _montar_ceu() -> void:
 
 
 func _montar_chao() -> void:
-	# um chão sólido só, da cidade até o fundo da floresta (topo em y = 0)
-	var tam := Vector3(190, 1, 280)
-	var base := solido(forma_caixa(tam), Vector3(0, -0.5, -75))
+	# um chão sólido só, da cidade até o fundo da floresta (topo em y = 0); sobra pro lado
+	# direito, onde os testes montam a arena deles
+	var tam := Vector3(580, 1, 540)
+	var base := solido(forma_caixa(tam), Vector3(130, -0.5, -190))
 	malha(base, caixa_mesh(tam), Vector3.ZERO, textura("grama", 4.0))
 	# ruas e praça (só visual, um pouco acima da grama)
 	var pedras := textura("pedras", 3.0)

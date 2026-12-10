@@ -63,6 +63,8 @@ func _nome_exibido() -> String:
 	return "%s · Nv %d" % [titulo, nivel]
 
 func _atingir(quanto: float, sangramento: float) -> void:
+	if jogador.morto:
+		return
 	jogador.receber_dano(quanto)
 	if jogador.morto:
 		if vinganca < 3 and not guardiao:
@@ -91,7 +93,7 @@ var matilha := 0
 var dorme := false
 var percepcao := 15.0
 var casa := Vector3.ZERO
-var toca := Vector3(0, 0, -143)
+var toca := Floresta.CAVERNA + Vector3(0, 0, 6)
 var renasce_em := 40.0
 var vida := 33.0
 var vida_max := 33.0
@@ -577,8 +579,13 @@ func _physics_process(delta: float) -> void:
 	var para := jogador.global_position - global_position
 	var plano := Vector3(para.x, 0, para.z)
 	var distancia := plano.length()
+	# longe demais: nem desenha nem anima (o mapa é grande)
 	if distancia > DIST_DORMIR_IA:
+		if visible:
+			visible = false
+			_modelo.ligar(false)
 		return
+	visible = true
 
 	var presa := not jogador.morto and jogador.global_position.z < LIMITE_SUL
 	var desejada := Vector3.ZERO
@@ -673,17 +680,15 @@ func _physics_process(delta: float) -> void:
 		velocity.x = desejada.x
 		velocity.z = desejada.z
 	else:
-		velocity.x = move_toward(velocity.x, desejada.x, ACELERACAO * delta)
-		velocity.z = move_toward(velocity.z, desejada.z, ACELERACAO * delta)
+		var freio := 0.55 if lento > 0.0 else 1.0
+		velocity.x = move_toward(velocity.x, desejada.x * freio, ACELERACAO * delta)
+		velocity.z = move_toward(velocity.z, desejada.z * freio, ACELERACAO * delta)
 	if preso > 0.0:                       # enraizado: não anda nem ataca
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_folga = maxf(_folga, 0.3)
 		if estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA]:
 			_mudar(Estado.CACANDO)
-	elif lento > 0.0:
-		velocity.x *= 0.55
-		velocity.z *= 0.55
 	velocity.y = 0.0 if is_on_floor() else velocity.y - Jogador.GRAVIDADE * delta
 	_aplicar_empurrao(delta)
 	move_and_slide()
@@ -705,7 +710,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _aplicar_empurrao(delta: float) -> void:
-	velocity += _empurrao
+	if _empurrao.length() < 0.1:
+		return
+	move_and_collide(_empurrao * delta)
 	_empurrao = _empurrao.move_toward(Vector3.ZERO, delta * 30.0)
 
 

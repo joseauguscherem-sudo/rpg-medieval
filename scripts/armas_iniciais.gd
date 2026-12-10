@@ -15,7 +15,7 @@ const DESCRICOES := {
 	"adaga": ["Teleporta para o flanco do alvo e corta com alta chance de crítico.", "Aplica veneno que causa dano ao longo do tempo.",
 		"Lança lâminas em leque à frente.", "Gira com vários cortes e deixa veneno nos inimigos próximos.", "Mira em uma superfície a até 30 m e clica para teleportar."],
 	"cajado": ["Prende no gelo os inimigos na área marcada pelo impacto.", "Dispara uma esfera de fogo que explode no primeiro impacto.",
-		"Repele os inimigos próximos e interrompe o avanço.", "Invoca uma descarga arcana em área no ponto mirado.", "Sobe numa nuvem por até 90 s. Espaço sobe, C desce."],
+		"Repele os inimigos próximos e interrompe o avanço.", "Invoca uma descarga arcana em área no ponto mirado.", "Sobe numa nuvem por até 90 s. Atacar do alto a carrega: mais dano, por 14 s."],
 	"arco": ["Prende os inimigos perto do impacto.", "Segura para carregar. Solta para disparar.", "Marca uma área de veneno com o mouse.",
 		"Marca uma área para a chuva de flechas.", "Rola no chão. No ar, dá um segundo pulo antes de aterrissar."],
 }

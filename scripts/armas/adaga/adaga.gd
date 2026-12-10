@@ -4,12 +4,19 @@ extends CombateArmas
 const SOMBRA := Color("#8f57ca")
 const LAMINA := Color("#e0adff")
 const VENENO := Color("#9ad16a")
-var _talho := false
+var _combo := 0
+var _fim_combo := 0
 
 
+## Direita, esquerda, talho de volta e as duas em X.
 func basico() -> void:
-	_talho = not _talho
-	preparar("talho" if _talho else "estocada", _corte.bind(2.12, 7.0, 0.26))
+	_combo = (_combo + 1) % 4 if Time.get_ticks_msec() < _fim_combo else 0
+	_fim_combo = Time.get_ticks_msec() + 900
+	var estilo: String = ["estocada", "fisgada", "talho", "tesoura"][_combo]
+	if estilo == "tesoura":
+		preparar(estilo, _corte.bind(2.35, 13.0, 0.12))
+	else:
+		preparar(estilo, _corte.bind(2.12, 6.0, 0.26))
 
 
 func especial(n: int) -> bool:

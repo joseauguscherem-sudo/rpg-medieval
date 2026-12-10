@@ -1,16 +1,15 @@
 class_name Roda
 extends Control
-## Roda de habilidades no canto: quatro em volta e a ult no meio.
-## As que ainda não existem aparecem apagadas.
+## Barra de habilidades embaixo, no meio: Q, E, F, R e o Shift.
 
-const RAIO := 31.0
-const RAIO_ULT := 37.0
-const DIST := 74.0
-const OURO := Color(0.93, 0.78, 0.38)
-const CLARO := Color(0.88, 1.0, 0.7)
+const LADO := 52.0
+const LADO_MENOR := 44.0
+const VAO := 8.0
 const APAGADO := Color(0.55, 0.55, 0.55)
+const CLARO := Color(0.95, 0.9, 0.72)
 
 var jogador: Jogador
+var escondida := false          # o mapa grande está aberto
 
 
 func _process(_delta: float) -> void:
@@ -18,85 +17,58 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if jogador.sem_arma or jogador.em_menu:
+	if jogador.sem_arma or jogador.em_menu or escondida:
 		return
-	var c := size / 2.0
-	draw_circle(c, DIST + RAIO + 7.0, Color(0.03, 0.05, 0.03, 0.4))
-	draw_arc(c, DIST, 0, TAU, 64, Color(OURO, 0.35), 2.0, true)
-	if jogador.arma != "arco":
-		var tempos: Array = CombateArmas.RECARGAS[jogador.arma]
-		var posicoes := [Vector2(0, -DIST), Vector2(-DIST, 0), Vector2(DIST, 0)]
-		for n in tempos.size():
-			_casa_arma(c + posicoes[n], RAIO, ["Q", "E", "F"][n], n,
-				jogador.combate_arma.recargas[n], tempos[n])
-		var recarga_mob := 27.0 if jogador.arma == "cajado" else (7.0 if jogador.arma == "adaga" else jogador.classe.dash_recarga)
-		_casa_arma(c + Vector2(0, DIST), RAIO, "Shift", 4, jogador.recarga_dash, recarga_mob)
-		if jogador.nuvem != null:
-			_texto(c + Vector2(0, DIST - 14), "%ds" % ceili(jogador.nuvem.tempo), 14, Color("#a4daf5"))
-		_casa_arma(c, RAIO_ULT, "R", 3, 0.0, 1.0)
-		var tinta: Color = CombateArmas.CORES[jogador.arma]
-		draw_arc(c, RAIO_ULT + 4.0, -PI / 2.0, -PI / 2.0 + maxf(0.01, TAU * jogador.foco), 42, tinta, 4.0, true)
-		_travas(c)
-		return
-	_casa(c + Vector2(0, -DIST), RAIO, "Q", "prender", jogador.recarga_prender, Jogador.PRENDER_RECARGA, true)
-	_casa(c + Vector2(-DIST, 0), RAIO, "E", "carregada", jogador.recarga_carregada, Jogador.CARGA_RECARGA, true)
-	_casa(c + Vector2(DIST, 0), RAIO, "F", "veneno", jogador.recarga_veneno, Jogador.VENENO_RECARGA, true)
-	_casa(c + Vector2(0, DIST), RAIO, "Shift", "rolar", jogador.recarga_dash, jogador.classe.dash_recarga, true)
-	_casa(c, RAIO_ULT, "R", "chuva", 1.0 - jogador.foco, 1.0, true)
-	# a barra de foco enche em volta da ult
-	draw_arc(c, RAIO_ULT + 5.0, -PI / 2.0, -PI / 2.0 + TAU * jogador.foco, 48, Color(0.45, 0.9, 1.0), 4.0, true)
-	_travas(c)
+	var arco := jogador.arma == "arco"
+	var tinta: Color = Estilo.FOCO if arco else CombateArmas.CORES[jogador.arma]
+	var x := 0.0
+	for i in 5:
+		var lado := LADO if i < 4 else LADO_MENOR
+		var casa := Rect2(x, LADO - lado, lado, lado)
+		x += lado + VAO
+		_casa(casa, i, tinta, arco)
 
 
-## Cobre as habilidades que a arma ainda não liberou.
-func _travas(c: Vector2) -> void:
-	var casas := {"prender": Vector2(0, -DIST), "especial": Vector2(-DIST, 0), "veneno": Vector2(DIST, 0), "chuva": Vector2.ZERO}
-	for tecla in casas:
-		if jogador.liberada(tecla):
-			continue
-		var p: Vector2 = c + casas[tecla]
-		draw_circle(p, RAIO_ULT if tecla == "chuva" else RAIO, Color(0.02, 0.02, 0.02, 0.82))
-		_texto(p + Vector2(0, 5), "nv %d" % Jogador.LIBERA[tecla], 15, Color(0.75, 0.72, 0.62))
+func _casa(casa: Rect2, i: int, tinta: Color, arco: bool) -> void:
+	var meio := casa.get_center()
+	var tecla: String = ["Q", "E", "F", "R", "Shift"][i]
+	var id: String = ["prender", "especial", "veneno", "chuva", ""][i]
+	var trancada := id != "" and not jogador.liberada(id)
+	var recarga := 0.0
+	var total := 1.0
+	if arco:
+		recarga = [jogador.recarga_prender, jogador.recarga_carregada, jogador.recarga_veneno, 0.0, jogador.recarga_dash][i]
+		total = [Jogador.PRENDER_RECARGA, Jogador.CARGA_RECARGA, Jogador.VENENO_RECARGA, 1.0, jogador.classe.dash_recarga][i]
+	elif i < 3:
+		recarga = jogador.combate_arma.recargas[i]
+		total = CombateArmas.RECARGAS[jogador.arma][i]
+	elif i == 4:
+		recarga = jogador.recarga_dash
+		total = 27.0 if jogador.arma == "cajado" else (7.0 if jogador.arma == "adaga" else jogador.classe.dash_recarga)
 
-
-func _casa_arma(p: Vector2, r: float, tecla: String, id: int, recarga: float, total: float) -> void:
-	var lado := r * 1.72
-	var onde := Rect2(p - Vector2.ONE * lado / 2, Vector2.ONE * lado)
-	var fora: Color = CombateArmas.CORES[jogador.arma]
-	draw_circle(p, r, Color("#111820"))
-	draw_texture_rect(ArmasIniciais.icone(jogador.arma, id), onde, false,
-		Color(0.53, 0.53, 0.53) if recarga > 0.0 else Color.WHITE)
-	if recarga > 0.0:
-		draw_arc(p, r - 4.0, -PI / 2.0, -PI / 2.0 + maxf(0.02, TAU * recarga / total), 32, Color(fora, 0.76), 2.0, true)
-		_texto(p + Vector2(0, -14), "%.1f" % recarga, 12, fora)
-	draw_arc(p, r, 0, TAU, 40, Color(fora, 0.74), 2.0, true)
-	var canto := p + Vector2(0, r - 1.5)
-	var meia := 18.0 if tecla == "Shift" else 10.0
-	draw_rect(Rect2(canto - Vector2(meia, 8), Vector2(meia * 2.0, 18)), Color("#13191e"))
-	_texto(canto + Vector2(0, 5), tecla, 13, Color.WHITE)
-
-
-func _casa(p: Vector2, r: float, tecla: String, icone: String, recarga: float, total: float, tem: bool) -> void:
-	var pronta := tem and recarga <= 0.0
-	var cor := CLARO if pronta else APAGADO
-	draw_circle(p, r, Color(0.09, 0.15, 0.1, 0.95) if tem else Color(0.1, 0.1, 0.1, 0.8))
-	_icone(p, r * 0.58, icone, cor)
-	if tem and recarga > 0.0:
-		# fatia escura que vai sumindo com a recarga
-		var fatia := PackedVector2Array([p])
-		var parte := clampf(recarga / total, 0.0, 0.999)
-		for i in 25:
-			var a := -PI / 2.0 - TAU * parte * (1.0 - i / 24.0)
-			fatia.append(p + Vector2(cos(a), sin(a)) * r)
-		if parte > 0.02:
-			draw_colored_polygon(fatia, Color(0, 0, 0, 0.62))
-		_texto(p + Vector2(0, 6), ("%d%%" % int((1.0 - recarga) * 100.0)) if total == 1.0 else "%.1f" % recarga, 17, Color.WHITE)
-	draw_arc(p, r, 0, TAU, 48, OURO if pronta else Color(0.35, 0.33, 0.26), 3.0 if r > RAIO else 2.5, true)
-	# a tecla numa plaquinha no canto de baixo da casa
-	var canto := p + Vector2(r, r) * 0.74
-	var meia := 9.0 if tecla.length() == 1 else 19.0
-	draw_rect(Rect2(canto - Vector2(meia, 8), Vector2(meia * 2.0, 17)), Color(0.02, 0.03, 0.02, 0.92))
-	_texto(canto + Vector2(0, 5), tecla, 13, Color.WHITE if tem else APAGADO)
+	var pronta := not trancada and recarga <= 0.0 and (i != 3 or jogador.foco >= 1.0)
+	draw_style_box(Estilo.caixa(Estilo.PAINEL, tinta if pronta else Color(Estilo.LINHA, 0.55), 4, 2 if pronta else 1), casa)
+	# a ultimate enche de baixo pra cima
+	if i == 3 and not trancada and jogador.foco < 1.0:
+		var alto := (casa.size.y - 4.0) * jogador.foco
+		draw_rect(Rect2(casa.position.x + 2.0, casa.end.y - 2.0 - alto, casa.size.x - 4.0, alto), Color(tinta, 0.28))
+	if arco:
+		var desenho: String = ["prender", "carregada", "veneno", "chuva", "rolar"][i]
+		_icone(meio, casa.size.x * 0.3, desenho, CLARO if pronta else APAGADO)
+	else:
+		draw_texture_rect(ArmasIniciais.icone(jogador.arma, i), casa.grow(-2.0), false,
+			Color.WHITE if pronta else Color(0.5, 0.5, 0.5))
+	if trancada:
+		draw_rect(casa.grow(-2.0), Color(0, 0, 0, 0.72))
+		_texto(meio + Vector2(0, 5), "nv %d" % Jogador.LIBERA[id], 13, Estilo.FRACO)
+	elif recarga > 0.0:
+		var parte := clampf(recarga / total, 0.0, 1.0)
+		draw_rect(Rect2(casa.position.x + 2.0, casa.position.y + 2.0, casa.size.x - 4.0, (casa.size.y - 4.0) * parte), Color(0, 0, 0, 0.62))
+		_texto(meio + Vector2(0, 6), "%.0f" % ceilf(recarga), 17, Estilo.TEXTO)
+	if i == 4 and jogador.nuvem != null:
+		_texto(meio + Vector2(0, 5), "%d" % ceili(jogador.nuvem.tempo), 15, Color("#bfe4f5"))
+	# a tecla embaixo da casa
+	_texto(Vector2(meio.x, casa.end.y + 13.0), tecla, 11, Estilo.FRACO)
 
 
 func _texto(onde: Vector2, texto: String, tamanho: int, cor: Color) -> void:

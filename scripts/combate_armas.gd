@@ -108,7 +108,7 @@ func alvos_perto(alcance: float, cone: float) -> Array[Lobo]:
 	var alvos: Array[Lobo] = []
 	for alvo: Lobo in Alvos.perto(jogador.get_parent(), origem, alcance):
 		var plano := alvo.global_position - origem
-		if absf(plano.y) > 1.6:
+		if absf(plano.y) > (8.0 if jogador.nuvem != null else 1.6):      # da nuvem alcança o chão
 			continue
 		plano.y = 0.0
 		# bicho grande conta mesmo com o centro um pouco fora do cone

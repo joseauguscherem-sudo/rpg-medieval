@@ -16,6 +16,7 @@ const NIVEL_MAXIMO := 50
 const ARMA_MAXIMA := 100
 const DANO_POR_NIVEL_DE_ARMA := 0.02
 const MOCHILA := 24
+const BONUS_DA_NUVEM := 0.25
 ## Nível da arma que libera cada habilidade (Q, E, F, R). O clique e o Shift vêm de graça.
 const LIBERA := {"prender": 3, "especial": 1, "veneno": 5, "chuva": 8}
 const LETRA := {"prender": "Q", "especial": "E", "veneno": "F", "chuva": "R"}
@@ -112,7 +113,9 @@ func pegar_item(peca: Dictionary) -> void:
 		inventario.append(peca)
 		if inventario.size() > MOCHILA:
 			inventario.sort_custom(func(a, b): return Itens.poder(a) > Itens.poder(b))
-			inventario.resize(MOCHILA)
+			var vendida: Dictionary = inventario.pop_back()
+			moedas += Itens.preco_de_venda(vendida)
+			avisar.emit("Mochila cheia: vendi %s" % Itens.titulo(vendida), Color(0.85, 0.85, 0.8))
 	var melhor := not vestiu and Itens.poder(peca) > Itens.poder(equipamento[espaco])
 	var resto := " — vestido" if vestiu else (" — melhor que o teu: Tab" if melhor else "")
 	avisar.emit(Itens.titulo(peca) + resto, Itens.CORES[peca["raridade"]])
@@ -133,14 +136,13 @@ func vestir(indice: int) -> void:
 	Progresso.salvar(self)
 
 
-## Recalcula vida e vigor máximos sem curar de graça.
+## Recalcula vida e vigor máximos mantendo a mesma proporção (trocar peça não cura).
 func _recalcular() -> void:
-	var antes := vida
-	var antes_max := vida_max
-	var folego := vigor
+	var parte_vida := vida / maxf(1.0, vida_max)
+	var parte_vigor := vigor / maxf(1.0, vigor_max)
 	_aplicar_nivel()
-	vida = clampf(antes + maxf(0.0, vida_max - antes_max), 0.0, vida_max)
-	vigor = minf(folego, vigor_max)
+	vida = vida_max * parte_vida
+	vigor = vigor_max * parte_vigor
 
 
 func equipar(id: String) -> void:
@@ -284,6 +286,7 @@ var sombra: MeshInstance3D
 var animacao_atual := ""
 
 var _t_tiro := -1.0
+var _pausa_tiro := 0.0
 var _soltou := false
 var _tiro_pedido := false
 var _soltando := 0.0
@@ -477,7 +480,8 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 
 func multiplicador_dano() -> float:
 	var da_arma := 1.0 + DANO_POR_NIVEL_DE_ARMA * (nivel_arma() - 1)
-	return (1.0 + 0.05 * atributos["forca"]) * da_arma * (1.0 + bonus("dano"))
+	var do_alto := 1.0 + BONUS_DA_NUVEM if nuvem != null and nuvem.carregada else 1.0
+	return (1.0 + 0.05 * atributos["forca"]) * da_arma * (1.0 + bonus("dano")) * do_alto
 
 
 func receber_dano(quanto: float) -> void:
@@ -530,6 +534,8 @@ func _cair() -> void:
 	_alvo_fixo = null
 	combate_arma.cancelar()
 	morto = true
+	invulneravel = false
+	_folhas_dash.emitting = false
 	_sangue_resta = 0.0
 	_prendendo = false
 	_t_caido = 0.0
@@ -666,7 +672,7 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	if agachado and (i["dash"] or i["esquivar"] or i["pular"]) and is_on_floor():
 		_tentar_agachar(false)
 	if enraizado <= 0.0 and not dando_dash and not agachado:
-		if i["esquivar"] and is_on_floor() and _recarga_esquiva <= 0.0 and vigor >= 13.0:
+		if i["esquivar"] and nuvem == null and is_on_floor() and _recarga_esquiva <= 0.0 and vigor >= 13.0:
 			_iniciar_dash(dir, true)
 		elif i["dash"]:
 			_mobilidade(dir)
@@ -702,9 +708,6 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	_mover(dir, i["correr"], delta)
 	if _alvo_fixo or (arma != "arco" and combate_arma.executando()):
 		visual.rotation.y = lerp_angle(visual.rotation.y, _yaw, minf(1.0, 18.0 * delta))
-	if lento > 0.0:
-		velocity.x *= 0.72
-		velocity.z *= 0.72
 
 	if is_on_floor():
 		velocity.y = VEL_PULO if i["pular"] and not agachado else 0.0
@@ -721,11 +724,10 @@ func _filtrar_ataques(i: Dictionary) -> void:
 		if pedida and not liberada(tecla):
 			_avisar_uma_vez("%s libera no nível %d da arma" % [LETRA[tecla], LIBERA[tecla]])
 			i[tecla] = false
-	if nuvem != null:
-		for chave in ["atirar", "clique", "especial", "carregar", "prender", "veneno", "chuva"]:
-			if i[chave] and chave != "carregar":
-				_avisar_uma_vez("Pousa pra atacar (Shift)")
-			i[chave] = false
+	# atacar do alto carrega a nuvem: golpes mais fortes, mas ela dura pouco
+	if nuvem != null and not nuvem.carregada and (i["atirar"] or i["especial"] or i["prender"] or i["veneno"] or i["chuva"]):
+		nuvem.carregar()
+		avisar.emit("Nuvem carregada: +%d%% de dano por %d s" % [roundi(BONUS_DA_NUVEM * 100), roundi(nuvem.tempo)], Color("#9fc4ff"))
 
 
 func _avisar_uma_vez(texto: String) -> void:
@@ -813,7 +815,7 @@ func superficie_segura(de: Vector3, ate: Vector3) -> Variant:
 	if batida.is_empty() or batida.normal.y < 0.62:
 		return null
 	var destino: Vector3 = batida.position + Vector3.UP * 0.045
-	if absf(destino.x) > Floresta.LADO or destino.z < Floresta.FUNDO or destino.z > Cidade.FUNDO_SUL:
+	if destino.z < Floresta.FUNDO or destino.z > Cidade.FUNDO_SUL or (absf(destino.x) > Floresta.LADO and absf(global_position.x) <= Floresta.LADO):
 		return null
 	return destino if _espaco_para_capsula(destino) else null
 
@@ -830,8 +832,9 @@ func _voar(dir: Vector3, i: Dictionary, delta: float) -> void:
 		_encerrar_voo()
 		return
 	var subida := 3.9 if i["subir"] or _voo_iniciou else (-3.5 if i["descer"] else 0.0)
-	if global_position.y >= NuvemVoo.TETO and subida > 0:
-		subida = minf(subida, (NuvemVoo.TETO - global_position.y) * 4.0)
+	var teto := nuvem.teto()
+	if global_position.y >= teto and subida >= 0:
+		subida = clampf((teto - global_position.y) * 4.0, -3.5, subida)
 	if subida < 0.0 and is_on_floor():
 		_encerrar_voo()
 		return
@@ -841,7 +844,7 @@ func _voar(dir: Vector3, i: Dictionary, delta: float) -> void:
 		dir = Vector3.ZERO
 		subida = 0.0
 	var vel := dir * 7.2
-	if absf(global_position.x) >= Floresta.LADO - 1.0 and signf(vel.x) == signf(global_position.x):
+	if absf(absf(global_position.x) - Floresta.LADO) < 1.0 and signf(vel.x) == signf(global_position.x):
 		vel.x = 0.0
 	if (global_position.z <= Floresta.FUNDO + 2.0 and vel.z < 0.0) or (global_position.z >= Cidade.FUNDO_SUL - 2.0 and vel.z > 0.0):
 		vel.z = 0.0
@@ -960,6 +963,8 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 		vel *= 0.49
 	if mirando or com_arco:
 		vel *= 0.65
+	if lento > 0.0:
+		vel *= 0.6
 	var alvo := dir * vel
 	var acel := ACELERACAO if is_on_floor() else ACELERACAO * 0.4
 	velocity.x = move_toward(velocity.x, alvo.x, acel * delta)
@@ -984,13 +989,18 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 
 func _usar_arco(i: Dictionary, delta: float) -> void:
 	_soltando = maxf(0.0, _soltando - delta)
+	_pausa_tiro = maxf(0.0, _pausa_tiro - delta)
 
 	# --- flecha carregada (E) ---
 	# o E vale assim que a flecha comum já saiu (não espera a recuperação)
 	if i["carregar"] and recarga_carregada <= 0.0 and (_t_tiro < 0.0 or _soltou):
+		if _t_tiro >= 0.0:
+			_pausa_tiro = maxf(_pausa_tiro, TIRO_TOTAL - _t_tiro)    # a recuperação continua contando
 		_t_tiro = -1.0
 		_tiro_pedido = false
 		if not carregando:
+			if is_instance_valid(_som_carga):
+				_som_carga.queue_free()
 			_som_carga = AudioStreamPlayer.new()
 			_som_carga.stream = load(Som.PASTA + "carga.wav")
 			_som_carga.volume_db = -6.0
@@ -1022,7 +1032,7 @@ func _usar_arco(i: Dictionary, delta: float) -> void:
 		_soltou = false
 		_tiro_pedido = false
 		Som.tocar(self, "arco_puxar", -4.0)
-	if _t_tiro < 0.0 and not carregando and (_tiro_pedido or i["clique"] or i["atirar"]):
+	if _t_tiro < 0.0 and _pausa_tiro <= 0.0 and not carregando and (_tiro_pedido or i["clique"] or i["atirar"]):
 		_t_tiro = 0.0
 		_soltou = false
 		_tiro_pedido = false

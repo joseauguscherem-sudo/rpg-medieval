@@ -4,8 +4,8 @@ extends SceneTree
 ## Cada verificação imprime OK ou FALHOU. O código de saída é o número de falhas.
 
 ## Campo aberto fora do mapa jogável, pra testar sem nada no caminho.
-const CAMPO := Vector3(76, 0, 8)
-const ARENA := Vector3(76, 0, -100)
+const CAMPO := Vector3(300, 0, 8)
+const ARENA := Vector3(300, 0, -100)
 
 var falhas := 0
 var mundo: Node3D
@@ -536,7 +536,7 @@ func _testa_armas_e_pantano() -> void:
 	alvo = _lobo(Vector3(ponto.x, 0.05, ponto.z), 3, 0, 0.0)
 	await _espera(0.08)
 	await _toque("hab_q")
-	await _espera(0.24)
+	await _espera(Golpes.DADOS["gelo"]["impacto"] + 0.08)
 	_checa("cajado enraíza com magia de gelo", alvo.preso > 0)
 	alvo.queue_free()
 	await _espera(0.9)
@@ -819,17 +819,23 @@ func _testa_evolucao_e_itens() -> void:
 	j.equipar("espada")
 	j._recalcular()
 
-	# da nuvem não se ataca
+	# da nuvem dá pra atacar: ela carrega, bate mais forte e dura pouco
 	j.equipar("cajado")
 	j.recarga_dash = 0.0
 	await _por(ARENA + Vector3.UP * 0.05)
+	var dano_no_chao := j.multiplicador_dano()
 	await _toque("dash")
-	await _espera(0.5)
-	await _toque("hab_r")
-	j.foco = 1.0
-	await _toque("hab_r")
-	await _espera(0.3)
-	_checa("voando na nuvem não dá pra atacar", j.nuvem != null and j.foco == 1.0)
+	await _espera(1.0)
+	var de_baixo := _alvo_parado(7.0)
+	await _mirar_no(de_baixo.global_position + Vector3.UP * 0.5)
+	var vida_antes_do_alto := de_baixo.vida
+	await _toque("hab_e")
+	await _espera(1.5)
+	_checa("atacar da nuvem carrega ela e aumenta o dano",
+		j.nuvem != null and j.nuvem.carregada and j.nuvem.tempo <= 14.0 and j.multiplicador_dano() > dano_no_chao)
+	_checa("o orbe lançado do alto acerta o chão", de_baixo.vida < vida_antes_do_alto,
+		"%.0f -> %.0f" % [vida_antes_do_alto, de_baixo.vida])
+	de_baixo.queue_free()
 	await _toque("dash")
 	await _espera(1.0)
 

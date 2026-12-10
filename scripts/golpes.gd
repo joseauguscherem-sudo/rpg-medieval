@@ -39,17 +39,19 @@ const DADOS := {
 	"danca": {"clipe": "Sword_Attack", "pontos": [[0.0, 0.22], [0.10, 0.38], [0.30, 0.44], [0.40, 0.90], [0.56, 1.05]],
 		"impacto": 0.17, "trava": 0.54, "rastro": [0.06, 0.48]},
 
-	# cajado: estocada com o cajado, varrida e pancada no chão
-	"raio": {"clipe": "Punch_Cross", "pontos": [[0.0, 0.04], [0.10, 0.17], [0.17, 0.27], [0.40, 0.70]],
-		"impacto": 0.15, "trava": 0.46, "rastro": [0.0, 0.0]},
-	"gelo": {"clipe": "Sword_Attack", "pontos": [[0.0, 0.62], [0.13, 0.80], [0.21, 0.94], [0.46, 1.14]],
-		"impacto": 0.17, "trava": 0.44, "rastro": [0.10, 0.25]},
-	"fogo": {"clipe": "Punch_Cross", "pontos": [[0.0, 0.0], [0.19, 0.15], [0.26, 0.27], [0.52, 0.80]],
-		"impacto": 0.23, "trava": 0.46, "rastro": [0.0, 0.0]},
-	"repulsao": {"clipe": "Sword_Attack", "pontos": [[0.0, 0.08], [0.15, 0.31], [0.24, 0.47], [0.50, 0.62]],
-		"impacto": 0.22, "trava": 0.44, "rastro": [0.14, 0.28]},
-	"tempestade": {"clipe": "Sword_Attack", "pontos": [[0.0, 0.0], [0.30, 0.29], [0.46, 0.32], [0.55, 0.47], [0.84, 0.66]],
-		"impacto": 0.52, "trava": 0.72, "rastro": [0.44, 0.62]},
+	# adaga esquerda e os dois braços juntos
+	"fisgada": {"clipe": "Punch_Jab", "pontos": [[0.0, 0.10], [0.05, 0.14], [0.10, 0.20], [0.24, 0.55]],
+		"impacto": 0.09, "trava": 0.20, "rastro": [0.03, 0.14], "mao": "e"},
+	"tesoura": {"pose": true, "duracao": 0.36, "impacto": 0.14, "trava": 0.30, "rastro": [0.08, 0.22], "mao": "2"},
+
+	# cajado: o mago conjura (pose própria nos braços, as pernas continuam livres)
+	"raio": {"pose": true, "duracao": 0.40, "impacto": 0.14, "trava": 0.36, "rastro": [0.0, 0.0]},
+	"raio_ponta": {"pose": true, "duracao": 0.40, "impacto": 0.14, "trava": 0.36, "rastro": [0.0, 0.0]},
+	"raio_varre": {"pose": true, "duracao": 0.46, "impacto": 0.18, "trava": 0.42, "rastro": [0.0, 0.0]},
+	"gelo": {"pose": true, "duracao": 0.55, "impacto": 0.25, "trava": 0.48, "rastro": [0.0, 0.0]},
+	"fogo": {"pose": true, "duracao": 0.58, "impacto": 0.30, "trava": 0.50, "rastro": [0.0, 0.0]},
+	"repulsao": {"pose": true, "duracao": 0.62, "impacto": 0.34, "trava": 0.54, "rastro": [0.0, 0.0]},
+	"tempestade": {"pose": true, "duracao": 0.90, "impacto": 0.55, "trava": 0.78, "rastro": [0.0, 0.0]},
 }
 
 const PASSOS_POR_SEG := 60.0
@@ -57,7 +59,19 @@ const PASSOS_POR_SEG := 60.0
 static var _biblioteca: AnimationLibrary
 
 
+## Golpes "por pose" não têm clipe: quem move os braços é a PoseArmas.
+static func por_pose(nome: String) -> bool:
+	return DADOS[nome].has("pose")
+
+
+## Os golpes que vêm de animação, na ordem em que entram na árvore.
+static func com_clipe() -> Array:
+	return DADOS.keys().filter(func(n): return not por_pose(n))
+
+
 static func duracao(nome: String) -> float:
+	if por_pose(nome):
+		return DADOS[nome]["duracao"]
 	var pontos: Array = DADOS[nome]["pontos"]
 	return pontos[pontos.size() - 1][0]
 
@@ -77,7 +91,7 @@ static func biblioteca(tocador: AnimationPlayer) -> AnimationLibrary:
 	if _biblioteca:
 		return _biblioteca
 	_biblioteca = AnimationLibrary.new()
-	for nome in DADOS:
+	for nome in com_clipe():
 		var origem := tocador.get_animation(DADOS[nome]["clipe"])
 		var nova := Animation.new()
 		nova.length = duracao(nome)
@@ -102,13 +116,12 @@ static func biblioteca(tocador: AnimationPlayer) -> AnimationLibrary:
 	return _biblioteca
 
 
-## Corrida e trote com os braços mais contidos: o clipe original levanta o ombro esquerdo
-## acima da cabeça quando visto de costas. Cada osso é puxado um tanto para a postura parada.
-const CONTER := {"clavicle_l": 0.9, "clavicle_r": 0.8, "upperarm_l": 0.45, "upperarm_r": 0.35,
-	"lowerarm_l": 0.15, "lowerarm_r": 0.15}
+## Corrida e trote sem o ombro subindo. Só a clavícula e o balanço de lado do tronco são
+## contidos: segurar o braço deixava a corrida com cara de rosca de bíceps.
+const CONTER := {"clavicle_l": 0.9, "clavicle_r": 0.8}
 
 ## Estes são puxados para a própria média (mantém a inclinação da corrida, tira o balanço de lado).
-const CONTER_MEDIA := {"pelvis": 0.45, "spine_01": 0.6, "spine_02": 0.6, "spine_03": 0.65}
+const CONTER_MEDIA := {"pelvis": 0.35, "spine_01": 0.5, "spine_02": 0.5, "spine_03": 0.5}
 const CONTER_QUIQUE := 0.35
 
 static var _corridas: AnimationLibrary

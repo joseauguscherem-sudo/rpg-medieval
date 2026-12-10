@@ -126,8 +126,8 @@ static func marcar_no_mapa(no: Node3D, tam: Vector2, tinta: Color) -> void:
 
 ## Muitas cópias iguais num desenho só (leve). Cada grupo cobre um pedaço do mapa,
 ## pra Godot poder pular o que está fora da câmera ou longe.
-func copias(mesh: Mesh, mat: Material, posicoes: Array[Transform3D], longe: float, sombra := true) -> void:
-	const PEDACO := 24.0
+func copias(mesh: Mesh, mat: Material, posicoes: Array[Transform3D], longe: float, sombra := true, pedaco := 24.0) -> void:
+	var PEDACO := pedaco
 	var grupos := {}
 	for t in posicoes:
 		var chave := Vector2i(floori(t.origin.x / PEDACO), floori(t.origin.z / PEDACO))

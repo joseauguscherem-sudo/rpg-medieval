@@ -20,6 +20,7 @@ var _poca_tick := 0.0
 
 func _ready() -> void:
 	super()
+	toca = casa
 	remove_from_group("lobos")
 	_perfil_do_corpo()
 	_marca_ataque = Efeitos.anel(RAIOS[especie], 0.10, CORES[especie], 0.91)

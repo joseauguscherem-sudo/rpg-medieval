@@ -3,12 +3,17 @@ extends Node3D
 
 const MAXIMO := 90.0
 const TETO := 14.0
+const CARREGADA_TETO := 6.0
+const CARREGADA_TEMPO := 14.0
 var tempo := MAXIMO
+var carregada := false
+var _material: StandardMaterial3D
 var _fase := 0.0
 
 
 func _ready() -> void:
 	var material := Efeitos.material_luz(Color("#9cd8ed"), 0.63)
+	_material = material
 	for i in 10:
 		var ang := TAU * i / 10.0
 		var nevoa := MeshInstance3D.new()
@@ -29,3 +34,19 @@ func _process(delta: float) -> void:
 	_fase += delta
 	rotation.y += delta * 0.31
 	position.y = 0.12 + sin(_fase * 2.1) * 0.024
+
+
+## Vira nuvem de tempestade: mais forte, mais baixa e por pouco tempo.
+func carregar() -> void:
+	carregada = true
+	tempo = minf(tempo, CARREGADA_TEMPO)
+	_material.albedo_color = Color(0.24, 0.27, 0.55, 0.78)
+	var raios := Efeitos.particulas(Color("#bcd4ff"), 26, 0.75, 1.6, 0.05, false)
+	raios.position.y = -0.1
+	add_child(raios)
+	raios.emitting = true
+
+
+func teto() -> float:
+	return CARREGADA_TETO if carregada else TETO
+

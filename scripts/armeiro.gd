@@ -165,7 +165,7 @@ func _lista_de_armas() -> void:
 
 func _contar_caminho() -> void:
 	_limpar_respostas()
-	_fala.text = "Sai pelo portão norte. Os lobos rendem moedas. Antes da toca, pega a trilha à direita pra chegar ao pântano. Os monstros de lá são mais fortes."
+	_fala.text = "Sai pelo portão norte e segue a trilha. Os lobos rendem moedas. À direita tem um lago, à esquerda um acampamento de bandidos. A toca... dizem que fica lá no fundo, escondida."
 	_resposta("Quero ver as armas.", _lista_de_armas)
 	_resposta("Valeu. Vou seguir viagem.", _fechar)
 
@@ -187,6 +187,9 @@ func _vender() -> void:
 
 
 func _comprar() -> void:
+	if jogador.inventario.size() >= Jogador.MOCHILA:
+		_fala.text = "Tua mochila está cheia. Vende alguma coisa antes."
+		return
 	if jogador.moedas < PRECO_DO_FARDO:
 		_fala.text = "Faltam %d moedas. Volta quando os lobos te renderem mais." % (PRECO_DO_FARDO - jogador.moedas)
 		return

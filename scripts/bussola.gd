@@ -33,8 +33,13 @@ func _draw() -> void:
 		var principal := texto.length() == 1
 		var cor := Color(1.0, 0.45, 0.35) if texto == "N" else (Color.WHITE if principal else Color(0.75, 0.75, 0.75))
 		draw_string(fonte, Vector2(x - 20, 19), texto, HORIZONTAL_ALIGNMENT_CENTER, 40, 18 if principal else 13, cor)
-	# marcador da caverna
+	# marcador da caverna: só depois que ela foi achada
 	var para := Floresta.CAVERNA - jogador.global_position
+	if Vector2(para.x, para.z).length() < 34.0:
+		Floresta.toca_descoberta = true
+	if not Floresta.toca_descoberta:
+		draw_line(Vector2(size.x / 2.0, 0), Vector2(size.x / 2.0, 5), Color(1.0, 0.85, 0.4), 2.0)
+		return
 	var rumo_caverna := fposmod(rad_to_deg(atan2(para.x, -para.z)), 360.0)
 	var xc := clampf(_x_de(rumo_caverna), 8.0, size.x - 8.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(xc - 6, size.y), Vector2(xc + 6, size.y), Vector2(xc, size.y - 8)]),
