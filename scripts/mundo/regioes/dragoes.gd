@@ -62,7 +62,7 @@ func montar() -> void:
 			var a := PI * k / 12.0
 			var ponto := Vector3(CAVERNA_MEIO.x + cos(a) * 70.0, sin(a) * 34.0, z)
 			if k > 0:
-				var arco := peca(cilindro_mesh(3.4, 3.4, anterior.distance_to(ponto) + 2.0, 7), (anterior + ponto) * 0.5, cinza, 190.0)
+				var arco := peca(cilindro_mesh(3.4, 3.4, anterior.distance_to(ponto) + 2.0, 7), (anterior + ponto) * 0.5, Natureza.material_rocha(0.0), 190.0)
 				arco.quaternion = Quaternion(Vector3.UP, (ponto - anterior).normalized())
 			anterior = ponto
 

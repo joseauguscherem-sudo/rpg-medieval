@@ -57,7 +57,10 @@ func _vestir(arquivo: String, opcoes: Dictionary) -> void:
 		m.owner = null
 		_esqueleto.add_child(m)
 		m.skeleton = NodePath("..")
-		m.visibility_range_end = 90.0
+		m.visibility_range_end = 70.0
+		if ["Eyes", "Hair", "Belt", "Bracer", "Pauldron", "Face", "Horns"].any(func(t): return nome.contains(t)):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.visibility_range_end = 35.0
 		if opcoes.has("tinta"):
 			for s in m.mesh.get_surface_count():
 				var material := m.get_active_material(s)

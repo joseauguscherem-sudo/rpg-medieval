@@ -66,7 +66,7 @@ func _criar_modelo() -> Lobo3D:
 	var criatura := CorpoCriatura.new()
 	criatura.arquivo = ficha["arquivo"]
 	criatura.altura = ficha["altura"]
-	criatura.tinta = ficha.get("tinta", Color.WHITE)
+	criatura.cores = ficha.get("cores", {})
 	criatura.textura = ficha.get("textura", "")
 	criatura.normal = ficha.get("normal", "")
 	criatura.clipes = ficha["clipes"]

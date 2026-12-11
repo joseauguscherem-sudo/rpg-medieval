@@ -12,6 +12,7 @@ extends Node3D
 ##   --arma=id [--caminho=id] [--maestria=nivel,passos]   começa com essa arma
 ##   --ficha[=maestria]      abre o menu do Tab (na aba Maestria)
 ##   --usar=hab_q            aperta a ação uns quadros antes da foto (--antes=quadros)
+##   --monstro=id,nivel,metros   põe um inimigo parado na frente (vários separados por ";")
 ##   --dash                  dá um dash logo antes da foto
 ##   --multi                 solta o disparo múltiplo
 ##   --lobo=nivel,metros     põe um lobo na frente, já atacando (pra ver os golpes)
@@ -27,7 +28,8 @@ var _frames := 0
 func _ready() -> void:
 	Entradas.configurar()
 	_ler_argumentos()
-	add_child(Cidade.new())
+	var cidade := Cidade.new()
+	add_child(cidade)
 	var floresta := Floresta.new()
 	add_child(floresta)
 	add_child(Pantano.new())
@@ -50,6 +52,11 @@ func _ready() -> void:
 
 	Ninhos.povoar(self, jogador, floresta)
 	MundoAberto.montar(self, jogador)
+	var clima := Atmosfera.new()
+	clima.jogador = jogador
+	clima.ambiente = cidade.ambiente
+	clima.sol = cidade.sol
+	add_child(clima)
 	Progresso.ativo = get_tree().current_scene == self and OS.get_cmdline_user_args().is_empty()
 	Progresso.carregar(jogador)
 	if _args.has("lobo"):
@@ -66,6 +73,18 @@ func _ready() -> void:
 			lobo.tornar_raro(("do " if _args["raro"] == "Trovão" else "da ") + _args["raro"])
 			lobo._recarga_especial = 0.0
 			lobo._folga = 99.0
+
+	if _args.has("monstro"):
+		var lista: PackedStringArray = _args["monstro"].split(";")
+		var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
+		var lado := frente.cross(Vector3.UP)
+		for i in lista.size():
+			var p := lista[i].split(",")
+			var onde := jogador.position + frente * float(p[2]) + lado * (i - (lista.size() - 1) / 2.0) * 3.2
+			var m := Povoador.criar(self, jogador, p[0], int(p[1]), onde, false)
+			m.percepcao = 0.0
+			m._rumo = jogador._yaw + PI
+			m._carcaca.rotation.y = m._rumo
 
 	if _args.has("chefe"):
 		var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)

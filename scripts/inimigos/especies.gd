@@ -36,14 +36,15 @@ static func _ogro(tom: Color) -> Array:
 	return [[ORC, {"tinta": tom}], [RANGER_H, {"so": ["Belt", "Pauldron", "Bracer"], "tinta": Color(0.55, 0.4, 0.3)}]]
 
 
-static func _dragao(nome: String, nivel: int, tom: Color, cor: Color, golpes: Array) -> Dictionary:
-	var mordida := {"id": "mordida_dragao", "nome": "Mordida", "tipo": "golpe", "min": 0.0, "max": 4.2, "rec": 3.4, "carga": 0.6,
-		"dano": 1.0, "clipe": "Dragon_Attack2", "ritmo": 1.1, "toques": [0.45], "dur": 0.95, "alcance": 4.6, "angulo": 0.9,
+## "pele": cores de [corpo, asas, barriga].
+static func _dragao(nome: String, nivel: int, pele: Array, cor: Color, golpes: Array) -> Dictionary:
+	var mordida := {"id": "mordida_dragao", "nome": "Mordida", "tipo": "golpe", "min": 0.0, "max": 5.0, "rec": 3.4, "carga": 0.6,
+		"dano": 1.0, "clipe": "Dragon_Attack2", "ritmo": 1.1, "toques": [0.45], "dur": 0.95, "alcance": 5.6, "angulo": 0.9,
 		"mov": "bote"}
-	return {"nome": nome, "nivel": nivel, "corpo": "criatura", "arquivo": DRAGAO, "altura": 1.05, "tinta": tom, "voa": 0.7,
+	return {"nome": nome, "nivel": nivel, "corpo": "criatura", "arquivo": DRAGAO, "altura": 1.5, "cores": {"Main": pele[0], "Wings": pele[1], "Belly": pele[2]}, "voa": 0.8,
 		"clipes": {"Idle": "Dragon_Flying", "Walk": "Dragon_Flying", "Gallop": "Dragon_Flying", "Death": "Dragon_Death",
 			"Idle_HitReact_Left": "Dragon_Hit", "Idle_HitReact_Right": "Dragon_Hit"},
-		"repete": ["Dragon_Flying"], "raio": 1.5, "alto": 4.2, "vida": 7.0, "dano": 1.25, "vel": 6.0, "papel": "chefe",
+		"repete": ["Dragon_Flying"], "raio": 1.9, "alto": 5.6, "vida": 7.0, "dano": 1.25, "vel": 6.0, "papel": "chefe",
 		"dist": [3.0, 9.0], "magico": true, "xp": 5.0, "cor": cor, "percepcao": 20.0, "pesado": 0.75,
 		"golpes": golpes + [mordida]}
 
@@ -195,7 +196,7 @@ static func _montar() -> void:
 		]}
 
 	# ---------------------------------------------------------------- ruínas dos dragões
-	_cache["dragao_fogo"] = _dragao("Dragão do Fogo", 32, Color(1.7, 0.55, 0.35), fogo, [
+	_cache["dragao_fogo"] = _dragao("Dragão do Fogo", 32, [Color(0.55, 0.07, 0.03), Color(0.24, 0.03, 0.02), Color(1.0, 0.5, 0.08)], fogo, [
 		{"id": "sopro_chamas", "nome": "Sopro de chamas", "tipo": "cone", "min": 2.0, "max": 12.0, "rec": 6.0, "carga": 1.0,
 			"dano": 0.3, "clipe": "Dragon_Attack", "ritmo": 0.45, "dur": 1.7, "alcance": 13.0, "angulo": 0.55, "cor": fogo,
 			"varre": 0.9, "mov": "sopro", "chao": {"dura": 4.0, "dano": 0.18}},
@@ -206,7 +207,7 @@ static func _montar() -> void:
 			"dano": 0.7, "clipe": "Dragon_Attack", "ritmo": 0.3, "dur": 1.6, "raio": 2.2, "quantas": 7, "cor": fogo,
 			"mov": "empina", "zona": {"dura": 5.0, "dano": 0.2}},
 	])
-	_cache["dragao_gelo"] = _dragao("Dragão do Gelo", 34, Color(0.8, 1.25, 1.9), gelo, [
+	_cache["dragao_gelo"] = _dragao("Dragão do Gelo", 34, [Color(0.16, 0.45, 0.8), Color(0.08, 0.22, 0.5), Color(0.75, 0.92, 1.0)], gelo, [
 		{"id": "sopro_nevasca", "nome": "Sopro de nevasca", "tipo": "cone", "min": 2.0, "max": 12.0, "rec": 6.0, "carga": 1.0,
 			"dano": 0.26, "clipe": "Dragon_Attack", "ritmo": 0.4, "dur": 1.8, "alcance": 12.0, "angulo": 0.6, "cor": gelo,
 			"mov": "sopro_baixo", "efeito": {"lento": 3.0}},
@@ -214,7 +215,7 @@ static func _montar() -> void:
 			"dano": 0.9, "clipe": "Dragon_Attack2", "ritmo": 0.4, "dur": 1.4, "raio": 1.8, "quantas": 8, "cor": gelo,
 			"visual": "estalactite", "mov": "bate_asas"},
 	])
-	_cache["dragao_raio"] = _dragao("Dragão do Raio", 36, Color(1.7, 1.5, 0.5), raio, [
+	_cache["dragao_raio"] = _dragao("Dragão do Raio", 36, [Color(0.55, 0.4, 0.04), Color(0.16, 0.1, 0.22), Color(1.0, 0.95, 0.5)], raio, [
 		{"id": "relampago_linha", "nome": "Relâmpago", "tipo": "linha", "min": 2.0, "max": 18.0, "rec": 5.0, "carga": 0.85,
 			"dano": 1.2, "clipe": "Dragon_Attack", "ritmo": 1.4, "toques": [0.15], "dur": 0.6, "alcance": 22.0, "largura": 1.8,
 			"visual": "raio", "cor": raio, "mov": "recua"},
@@ -222,7 +223,7 @@ static func _montar() -> void:
 			"carga": 1.0, "dano": 1.2, "clipe": "Dragon_Flying", "ritmo": 2.6, "dur": 1.0, "vel": 19.0, "cor": raio,
 			"trilha": {"dura": 3.5, "dano": 0.2}, "mov": "rasante"},
 	])
-	_cache["dragao_veneno"] = _dragao("Dragão do Veneno", 38, Color(0.7, 1.45, 0.45), veneno, [
+	_cache["dragao_veneno"] = _dragao("Dragão do Veneno", 38, [Color(0.1, 0.34, 0.07), Color(0.05, 0.16, 0.05), Color(0.62, 0.9, 0.15)], veneno, [
 		{"id": "baforada_acida", "nome": "Baforada ácida", "tipo": "cone", "min": 2.0, "max": 11.0, "rec": 6.0, "carga": 1.0,
 			"dano": 0.24, "clipe": "Dragon_Attack2", "ritmo": 0.45, "dur": 1.7, "alcance": 11.0, "angulo": 0.7, "cor": veneno,
 			"mov": "sopro", "efeito": {"veneno": 0.35, "vulneravel": 4.0}},

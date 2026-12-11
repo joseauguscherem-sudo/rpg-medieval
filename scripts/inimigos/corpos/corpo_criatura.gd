@@ -5,7 +5,8 @@ extends Lobo3D
 var arquivo := ""
 var altura := 1.0
 var giro := PI                        # os modelos olham pra +Z; o jogo, pra -Z
-var tinta := Color.WHITE
+## Cor por nome de material (os dragões são o mesmo modelo pintado).
+var cores := {}
 var textura := ""                     # quando o modelo vem sem a textura ligada
 var normal := ""
 ## Nome genérico ("Idle", "Walk", "Death"...) → clipe deste modelo.
@@ -31,7 +32,8 @@ func _ready() -> void:
 				if not normal.is_empty():
 					copia.normal_enabled = true
 					copia.normal_texture = load(normal)
-			copia.albedo_color *= tinta
+			if material and cores.has(material.resource_name):
+				copia.albedo_color = cores[material.resource_name]
 			m.set_surface_override_material(s, copia)
 	_tocador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	for nome in repete:

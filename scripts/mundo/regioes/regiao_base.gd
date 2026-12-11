@@ -122,6 +122,7 @@ func placa(pos: Vector3, texto: String, giro := 0.0) -> void:
 		letreiro.text = texto
 		letreiro.font_size = 44
 		letreiro.pixel_size = 0.004
+		letreiro.double_sided = false
 		letreiro.outline_size = 8
 		letreiro.modulate = Color("#eee1b6")
 		letreiro.visibility_range_end = 40.0

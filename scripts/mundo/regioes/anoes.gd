@@ -21,18 +21,27 @@ func montar() -> void:
 
 	for p: Array in PATAMARES:
 		var base: float = p[2] - 5.0
-		caixa(Vector3(p[0] * 2.0, 5.0, p[1] * 2.0), MEIO + Vector3(0, base + 2.5, 0), rocha)
+		caixa(Vector3(p[0] * 2.0, 5.0, p[1] * 2.0), MEIO + Vector3(0, base + 2.5, 0), Natureza.material_rocha(0.45))
 		peca(caixa_mesh(Vector3(p[0] * 2.0, 0.06, p[1] * 2.0)), MEIO + Vector3(0, p[2] + 0.03, 0), topo, 160.0, false)
 		# pedregulhos nas quinas pra não parecer caixa
-		for i in 28:
-			var a := TAU * i / 28.0
+		var quantos := int((p[0] + p[1]) * 0.9)
+		for i in quantos:
+			var a := TAU * i / quantos
 			var borda := Vector3(clampf(cos(a) * 1.45, -1.0, 1.0) * p[0], base + _rng.randf_range(0.5, 3.0), clampf(sin(a) * 1.45, -1.0, 1.0) * p[1])
 			if absf(borda.x - p[0]) < 1.0 and absf(borda.z) < 16.0:
 				continue
 			if absf(borda.z - p[1]) < 1.0 and absf(borda.x) < 16.0:
 				continue
-			var e := _rng.randf_range(1.2, 2.6)
-			peca(Natureza.pedregulho(i % 3), MEIO + borda, Natureza.material_rocha(0.35), 150.0).scale = Vector3(e, e * 1.3, e)
+			var e := _rng.randf_range(1.4, 3.4)
+			var rochedo := peca(Natureza.pedregulho(i % 3), MEIO + borda, Natureza.material_rocha(0.4), 160.0)
+			rochedo.scale = Vector3(e, e * _rng.randf_range(0.9, 1.7), e)
+			rochedo.rotation = Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf() * TAU, _rng.randf_range(-0.3, 0.3))
+	var no_alto: Array[Transform3D] = []
+	for i in 22:
+		var e := _rng.randf_range(0.5, 0.85)
+		var onde := MEIO + Vector3(_rng.randf_range(36.0, 50.0), 5.0, (1.0 if i % 2 else -1.0) * _rng.randf_range(14.0, 56.0))
+		no_alto.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * e), onde))
+	copias(Natureza.pinheiro(1), null, no_alto, 160.0)
 	# rampas: leste (do chão), sul (1º → 2º) e leste (2º → topo); todas a uns 20 graus
 	_rampa(MEIO + Vector3(52.0, 0, 0), Vector3(1, 0, 0), 5.0, 0.0, rocha)
 	_rampa(MEIO + Vector3(0, 0, 42.0), Vector3(0, 0, 1), 5.0, 5.0, rocha)
@@ -86,6 +95,7 @@ func montar() -> void:
 	var livres := [Rect2(MEIO.x - 56, MEIO.z - 64, 112, 128), Rect2(-155, -312, 44, 24), Rect2(-212, -266, 24, 66)]
 	espalhar(Natureza.pinheiro(0), 120, ret().grow(-4), Vector2(0.9, 1.6), 130.0, livres, 0.4)
 	espalhar(Natureza.pedregulho(1), 130, ret().grow(-3), Vector2(0.4, 1.6), 90.0, livres, 0.7)
+	espalhar(Natureza.capim(), 1100, ret().grow(-2), Vector2(0.8, 1.6), 32.0, livres)
 	placa(Vector3(-122, 0, -293), "Montanhas dos Anões", PI / 2.0)
 
 

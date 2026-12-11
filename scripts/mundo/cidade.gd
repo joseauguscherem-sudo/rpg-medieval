@@ -28,6 +28,10 @@ const FUNDO_SUL := 22.0
 const MURALHA_NORTE := -52.0
 const PORTAO := 4.0             # meia largura do portão norte
 
+## Pro clima de cada região mexer (atmosfera.gd).
+var ambiente: Environment
+var sol: DirectionalLight3D
+
 var _parede: Material
 var _telhado: Material
 var _pedra: Material
@@ -83,11 +87,16 @@ func _montar_ceu() -> void:
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 0.95
+	# cor um pouco mais viva e com mais contraste: custa quase nada
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.07
+	ambiente = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	var sol := DirectionalLight3D.new()
+	sol = DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-42, -48, 0)
 	sol.light_energy = 1.25
 	sol.light_color = Color(1.0, 0.93, 0.8)
