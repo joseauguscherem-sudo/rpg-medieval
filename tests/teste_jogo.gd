@@ -869,7 +869,7 @@ func _testa_evolucao_e_itens() -> void:
 		for passo in 40:
 			await _espera(0.1)
 			avisou = avisou or (raro.estado == Lobo.Estado.CARREGANDO and raro._poder != null)
-			if raro.estado == Lobo.Estado.ESPECIAL and not golpes_vistos.has(raro._poder.nome):
+			if raro.estado == Lobo.Estado.ESPECIAL and raro._poder.nome in PoderRaro.NOMES.values() and not golpes_vistos.has(raro._poder.nome):
 				golpes_vistos.append(raro._poder.nome)
 		_checa("lobo %s avisa e solta o poder" % tipo, avisou and j.vida < j.vida_max, "vida %.0f" % j.vida)
 		raro.queue_free()
