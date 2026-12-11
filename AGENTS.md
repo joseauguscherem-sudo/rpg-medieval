@@ -20,13 +20,17 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - Captura: `--path . -- --captura=screenshots/x.png [--mirar --atirar --carregar --mapa --medir] [--pos=x,z] [--angulo=yaw,pitch] [--quadros=n]`
 
 ## Onde está cada coisa
-- `scripts/jogador.gd` movimento, câmera, arco, E, vida, XP. `scripts/lobo.gd` inimigos e habilidades.
-- `scripts/armas/arco/arco_na_mao.gd` mãos e arco da mira. `scripts/armas/arco/flecha.gd`. `scripts/efeitos.gd`, `scripts/som.gd`.
-- `scripts/cidade.gd`, `scripts/floresta.gd` (mundo). `scripts/hud.gd`, `mapa.gd`, `bussola.gd`.
-- `scripts/main.gd` monta o mundo; `scripts/ninhos.gd` onde os lobos nascem e renascem.
-- Pra ver golpes na captura: `--lobo=nivel,metros`; disparo múltiplo: `--multi`.
-- `data/classes/arqueiro.tres` atributos e dash. `assets/` desenhos, texturas, sons. `tools/` geradores.
-- `docs/lista-melhorias.md` o que falta. `docs/superpowers/` desenho, balanceamento e planos.
+Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto fica em subpastas:
+- `scripts/jogador/` jogador (movimento, câmera, vida, XP), boneco 3D, poses, golpes, rastro, roupa.
+- `scripts/armas/` combate comum e uma pasta por arma. `scripts/classes/` árvore de classes e maestria.
+- `scripts/inimigos/` `ninhos.gd` (onde nascem) e uma pasta por região (`lobos/`, `pantano/`); `lobos/lobo.gd` é a base.
+- `scripts/mundo/` vila, floresta, natureza, pântano, alvos de treino e `shaders/`.
+- `scripts/interface/` HUD, ficha do Tab, aba Maestria, roda, mapa. `scripts/itens/` itens, saque e Forja.
+- `scripts/npcs/` armeiro. `scripts/nucleo/` entradas, save, som, efeitos, estilo e acertos.
+- `data/` dados. `assets/` modelos, texturas, sons. `tools/` geradores. `tests/` testes.
+- `docs/plano-de-integracao.md` **o que está sendo construído agora** (marcar o que ficar pronto);
+  `docs/recebido/` material original do José (a Godot ignora).
+- Pra ver golpes na captura: `--lobo=nivel,metros`; arma e subclasse: `--arma=cajado --caminho=glacial`.
 
 ## Regras do código
 - O que o jogador quer (`_ler_intencao`) fica separado do que acontece (`_aplicar`), pro multiplayer.
@@ -55,7 +59,7 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
   ajustado em ±10% por nível de diferença (entre 25% e 150%).
 - Lobo: vida `15 + 6·nível` (alfa ×1,5), dano `3 + 1,4·nível`. Garra a partir do nível 4, sangramento do 6,
   uivo que apressa a matilha do 8 e no alfa.
-- 24 lobos sorteados pela floresta (`scripts/ninhos.gd`): nível 3–4 perto da cidade até 10 na toca.
+- 24 lobos sorteados pela floresta (`scripts/inimigos/ninhos.gd`): nível 3–4 perto da cidade até 10 na toca.
 - Nível e vida do lobo só aparecem depois de ele tomar dano. Cor pela diferença de nível pro jogador:
   verde (até 2), amarelo-alaranjado (3+), laranja (10+), vermelho (15+), preto (100+), cinza (bem abaixo).
 
@@ -63,9 +67,9 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - O José achou o 2D com cara de foto e travado, e **reprovou personagem cabeçudo/de brinquedo** (KayKit).
   Quer adulto, bonito, com animação solta.
 - Boneco: `assets/3d/heroi/` (Quaternius: corpo, roupa de camponês e animações, CC0). Montagem em
-  `scripts/boneco3d.gd`; a puxada do arco é feita nos ossos em `scripts/armas/arco/pose_arco.gd`. Texturas em 1K.
-- Lobo: `assets/3d/lobo/` (Quaternius, CC0), `scripts/lobo3d.gd`.
-- Roda de habilidades no canto: `scripts/roda.gd` (Q, E, F vazio, Shift em volta; R = ult no meio).
+  `scripts/jogador/boneco3d.gd`; a puxada do arco é feita nos ossos em `scripts/armas/arco/pose_arco.gd`. Texturas em 1K.
+- Lobo: `assets/3d/lobo/` (Quaternius, CC0), `scripts/inimigos/lobos/lobo3d.gd`.
+- Roda de habilidades no canto: `scripts/interface/roda.gd` (Q, E, F vazio, Shift em volta; R = ult no meio).
 - `assets/2d/` é o visual antigo, sem uso.
 
 ## O que o José pediu e ainda falta
@@ -74,13 +78,13 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - Refazer o disparo múltiplo (ele achou ruim). Chuva de flechas na ult.
 
 ## Sistemas novos (10/12/2026, à noite)
-- `scripts/golpes.gd`: cada golpe é um recorte de animação pronta com o ritmo refeito. É a única fonte
+- `scripts/jogador/golpes.gd`: cada golpe é um recorte de animação pronta com o ritmo refeito. É a única fonte
   dos tempos (animação, dano, trava e rastro). Golpe novo = uma linha na tabela + `preparar("nome", ...)`.
-- `scripts/rastro.gd` risco da lâmina; `scripts/pose_armas.gd` só cajado em pé e guarda.
+- `scripts/jogador/rastro.gd` risco da lâmina; `scripts/jogador/pose_armas.gd` só cajado em pé e guarda.
 - Nível por arma (até 100, +2% de dano cada, +1 ponto de maestria); golpes maiores no 10 e 20.
   Personagem até 50.
-- Itens: `scripts/itens.gd` (raridades e bônus), `scripts/saque.gd` (no chão). Armeiro vende e compra.
-- Chefe: `scripts/lobisomem.gd`, corpo em `scripts/modelo_lobisomem.gd`. Lobos raros têm poder próprio.
+- Itens: `scripts/itens/itens.gd` (raridades e bônus), `scripts/itens/saque.gd` (no chão). Armeiro vende e compra.
+- Chefe: `scripts/inimigos/lobos/lobisomem.gd`, corpo em `scripts/inimigos/lobos/modelo_lobisomem.gd`. Lobos raros têm poder próprio.
 - Falta: modelo melhor de lobisomem e dos bichos do pântano (o José está vendo no meshy.ai), mais golpes
   (pacote Universal Animation Library 2, ainda não baixado), multiplayer.
 - Antes de dizer que funciona: `tests/teste_jogo.gd` usa todas as habilidades das quatro armas.
@@ -88,17 +92,17 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 ## Estado em 10/12/2026 (noite)
 - **Salvar no GitHub a cada etapa** (pedido do José): commit + `git push origin master`.
 - Visão do jogo em `docs/visao-do-jogo.md`; time de agentes em `docs/agentes.md`; recomendações em `docs/estudos/`.
-- Mapa: `scripts/floresta.gd` (220x350 m, lago, toca no alto à direita), `scripts/natureza.gd` e `scripts/shaders/`
-  (árvores, capim, água e chão por código). Interface: `scripts/hud.gd`, `roda.gd`, `estilo.gd`.
-- Magias do cajado e a tesoura das adagas são poses em `scripts/pose_armas.gd` (`MAGIAS`); adaga é dupla.
+- Mapa: `scripts/mundo/floresta.gd` (220x350 m, lago, toca no alto à direita), `scripts/mundo/natureza.gd` e `scripts/mundo/shaders/`
+  (árvores, capim, água e chão por código). Interface: `scripts/interface/hud.gd`, `roda.gd`, `estilo.gd`.
+- Magias do cajado e a tesoura das adagas são poses em `scripts/jogador/pose_armas.gd` (`MAGIAS`); adaga é dupla.
 - A nuvem ataca: carregada dá +25% de dano por 14 s.
 - Próximo: evoluções por arma (4 estágios), cidade com lojas, monstros melhores, acampamento de bandidos.
 
 
 ## Árvore de classes (docs/arvore-de-classes.md)
-- `scripts/classes.gd`: famílias e caminhos; `feito` = jogável. Prontos: os quatro iniciais e o Mago Glacial
-  (`armas/cajado/geada.gd`; magias que ficam no mundo em `zona_magica.gd`). `scripts/vestimenta.gd`: peças no boneco.
-- **Maestria** (`scripts/maestria.gd`, `aba_maestria.gd`): cada nível da arma dá 1 ponto; trilha de 5 passos
+- `scripts/classes/classes.gd`: famílias e caminhos; `feito` = jogável. Prontos: os quatro iniciais e o Mago Glacial
+  (`armas/cajado/geada.gd`; magias que ficam no mundo em `zona_magica.gd`). `scripts/jogador/vestimenta.gd`: peças no boneco.
+- **Maestria** (`scripts/classes/maestria.gd`, `aba_maestria.gd`): cada nível da arma dá 1 ponto; trilha de 5 passos
   por arma libera Q, F e R e dá bônus; completa, abre 2 subclasses. Troca de arma e subclasse **só no Tab**
   (o armeiro só empresta a primeira arma, vende e compra). Não voltar a trocar classe com NPC.
 - **Mago é de média e longa distância** (pedido do José): nenhuma habilidade de perto.

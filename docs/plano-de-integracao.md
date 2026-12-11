@@ -4,7 +4,7 @@ Originais em `docs/recebido/2026-12-10/` (a Godot ignora a pasta). **Marque aqui
 pra qualquer assistente saber onde parou.
 
 ## Pedidos diretos do José (11/12)
-- [ ] Organizar a pasta do projeto
+- [x] Organizar a pasta do projeto
 - [ ] Ult do assassino: 3 a 4 clones que atacam por 16 s (no lugar da Dança de lâminas)
 - [ ] Lobos de gelo, veneno e trovão com golpes próprios (hoje não se nota diferença)
 - [ ] Balancear o nível dos inimigos

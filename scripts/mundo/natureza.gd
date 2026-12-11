@@ -232,7 +232,7 @@ static func ondas() -> Texture2D:
 
 static func material_folha(textura: Texture2D, tom := Color.WHITE, vento := 0.12, some_de_perto := 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://scripts/shaders/folha.gdshader")
+	m.shader = preload("res://scripts/mundo/shaders/folha.gdshader")
 	m.set_shader_parameter("desenho", textura)
 	m.set_shader_parameter("tom", tom)
 	m.set_shader_parameter("vento", vento)
@@ -242,7 +242,7 @@ static func material_folha(textura: Texture2D, tom := Color.WHITE, vento := 0.12
 
 static func material_rocha(quanto_musgo := 0.55) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://scripts/shaders/rocha.gdshader")
+	m.shader = preload("res://scripts/mundo/shaders/rocha.gdshader")
 	m.set_shader_parameter("pedra", chao("pedra"))
 	m.set_shader_parameter("musgo", chao("musgo"))
 	m.set_shader_parameter("ruido", ruido())
