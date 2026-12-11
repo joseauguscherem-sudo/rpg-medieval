@@ -109,7 +109,10 @@ func _listar_itens() -> void:
 			caixa.remove_child(filho)
 			filho.queue_free()
 	for espaco in Itens.ESPACOS:
-		var linha := Label.new()
+		var linha := Button.new()
+		linha.flat = true
+		linha.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		linha.focus_mode = Control.FOCUS_NONE
 		linha.add_theme_font_size_override("font_size", 14)
 		var peca: Dictionary = jogador.equipamento.get(espaco, {})
 		if peca.is_empty():
@@ -118,6 +121,10 @@ func _listar_itens() -> void:
 		else:
 			linha.text = "%s:  %s   %s" % [Itens.NOMES_ESPACO[espaco], peca["nome"], Itens.resumo(peca)]
 			linha.add_theme_color_override("font_color", Itens.CORES[peca["raridade"]])
+			linha.tooltip_text = Forja.descricao(peca) + "\nClique para tirar e guardar."
+			linha.icon = Forja.icone(peca)
+			linha.add_theme_constant_override("icon_max_width", 24)
+			linha.pressed.connect(jogador.tirar.bind(espaco))
 		_vestidos.add_child(linha)
 	if jogador.inventario.is_empty():
 		var nada := Label.new()
@@ -135,6 +142,11 @@ func _listar_itens() -> void:
 		botao.add_theme_color_override("font_color", Itens.CORES[peca["raridade"]])
 		botao.text = "%s%s · %s   %s" % ["▲ " if melhor else "", Itens.NOMES_ESPACO[peca["espaco"]], peca["nome"], Itens.resumo(peca)]
 		botao.clip_text = true
+		botao.icon = Forja.icone(peca)
+		botao.add_theme_constant_override("icon_max_width", 28)
+		var bloqueio := Forja.impedimento(jogador, peca)
+		botao.tooltip_text = Forja.descricao(peca) + ("\n" + bloqueio if not bloqueio.is_empty() else "")
+		botao.disabled = not bloqueio.is_empty()
 		botao.pressed.connect(jogador.vestir.bind(i))
 		_mochila.add_child(botao)
 

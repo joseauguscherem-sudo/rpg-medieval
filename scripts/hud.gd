@@ -22,6 +22,13 @@ var _aviso: Label
 var _tempo_aviso := 0.0
 var _ferida: ColorRect
 var _ajuda: PanelContainer
+const PODERES_EQUIPADOS := {
+	"botas": [Forja.BOTAS, "Passo Fantasma"],
+	"capacete": [Forja.ELMO, "Guarda Instintiva"],
+	"escudo": [Forja.ESCUDO, "Touros Rúnicos"],
+}
+
+var _forja: Label
 var _texto_ajuda: Label
 var _perf: Label
 var _arma_ajuda := ""
@@ -50,6 +57,8 @@ func _ready() -> void:
 	_barra_arma.position = Vector2(24, 62)
 	_barra_arma.custom_minimum_size = Vector2(180, 4)
 	add_child(_barra_arma)
+	_forja = _rotulo(13, Color("#9edfee"))
+	_forja.position = Vector2(24, 76)
 
 	# embaixo no meio: vida, vigor, habilidades e a linha de experiência
 	_barra_vida = Estilo.barra(Estilo.VIDA)
@@ -197,7 +206,7 @@ func _process(delta: float) -> void:
 	_txt_classe.text = "Nível %d    ·    %d moedas" % [jogador.nivel, jogador.moedas]
 	_barra_vida.max_value = jogador.vida_max
 	_barra_vida.value = jogador.vida
-	_txt_vida.text = "%d / %d" % [ceili(jogador.vida), roundi(jogador.vida_max)]
+	_txt_vida.text = "%d / %d" % [ceili(jogador.vida), ceili(jogador.vida_max)]
 	_barra_vigor.max_value = jogador.vigor_max
 	_barra_vigor.value = jogador.vigor
 	_barra_vigor.visible = jogador.vigor < jogador.vigor_max - 0.5      # cheio não precisa aparecer
@@ -211,6 +220,7 @@ func _process(delta: float) -> void:
 		_barra_arma.max_value = Jogador.xp_arma_para_subir(m[0])
 		_barra_arma.value = m[1]
 		_txt_arma.text = "%s · nível %d" % [jogador.nome_da_arma(), m[0]]
+	_atualizar_forja()
 	_atualizar_chefe()
 	_noticias.visible = not jogador.em_menu
 	_roda.escondida = _mapa_grande.visible
@@ -326,3 +336,22 @@ func _rotulo(tamanho: int, tinta := Estilo.TEXTO) -> Label:
 	var l := Estilo.rotulo(tamanho, tinta)
 	add_child(l)
 	return l
+
+
+func _atualizar_forja() -> void:
+	var linhas := PackedStringArray()
+	var poderes := jogador.poderes_da_forja
+	for espaco in PODERES_EQUIPADOS:
+		var entrada: Array = PODERES_EQUIPADOS[espaco]
+		var id: String = entrada[0]
+		if jogador.equipamento.get(espaco, {}).get("id") != id:
+			continue
+		var espera: float = poderes.recargas.get(id, 0.0)
+		var estado := "%d s" % ceili(espera) if espera > 0.0 else "pronto"
+		if id == Forja.ESCUDO and poderes.carga_dos_touros > 0.0:
+			estado = "ataque básico · %d s" % ceili(poderes.carga_dos_touros)
+		linhas.append("%s · %s" % [entrada[1], estado])
+	var texto := "\n".join(linhas)
+	if _forja.text != texto:
+		_forja.text = texto
+	_forja.visible = not linhas.is_empty() and not jogador.em_menu

@@ -2,8 +2,9 @@ class_name Itens
 ## Peças de equipamento que os monstros deixam cair. Cada peça é um dicionário simples,
 ## fácil de salvar: {espaco, raridade, nivel, nome, bonus: {vida, vigor, dano, defesa, critico}}.
 
-const ESPACOS := ["capacete", "colete", "luvas", "capa", "acessorio"]
-const NOMES_ESPACO := {"capacete": "Capacete", "colete": "Colete", "luvas": "Luvas", "capa": "Capa", "acessorio": "Acessório"}
+const ESPACOS := ["capacete", "colete", "luvas", "capa", "botas", "anel", "brinco", "escudo", "acessorio"]
+const NOMES_ESPACO := {"capacete": "Capacete", "colete": "Colete", "luvas": "Luvas", "capa": "Capa", "acessorio": "Acessório",
+	"botas": "Botas", "anel": "Anel", "brinco": "Brincos", "escudo": "Escudo"}
 const RARIDADES := ["Comum", "Incomum", "Raro", "Épico", "Lendário"]
 const CORES: Array[Color] = [Color("#d8d8d0"), Color("#7fd46a"), Color("#5aa6f5"), Color("#c084f5"), Color("#ffae3b")]
 const PESOS := [62.0, 25.0, 9.0, 3.2, 0.8]
@@ -15,6 +16,10 @@ const BASES := {
 	"colete": [["Gibão de couro", "Cota de malha", "Peitoral de aço"], {"vida": 14.0, "defesa": 0.020}],
 	"luvas": [["Luvas de couro", "Manoplas", "Braçadeiras de arqueiro"], {"dano": 0.025, "critico": 0.010}],
 	"capa": [["Capa de viajante", "Manto da mata", "Capa das sombras"], {"vigor": 10.0, "vida": 4.0}],
+	"botas": [["Botas de viagem"], {"vigor": 4.0}],
+	"anel": [["Anel de cobre"], {"critico": 0.005}],
+	"brinco": [["Brincos de cobre"], {"vigor": 3.0}],
+	"escudo": [["Escudo de treino"], {"defesa": 0.008}],
 	"acessorio": [["Anel de osso", "Colar de presa", "Amuleto da lua"], {"dano": 0.018, "critico": 0.018}],
 }
 
@@ -51,7 +56,7 @@ static func criar(espaco: String, raridade: int, nivel: int) -> Dictionary:
 
 ## Um número só pra comparar duas peças do mesmo espaço.
 static func poder(item: Dictionary) -> float:
-	var b: Dictionary = item["bonus"]
+	var b: Dictionary = item.get("bonus", {})
 	return b.get("vida", 0.0) / 10.0 + b.get("vigor", 0.0) / 14.0 + b.get("dano", 0.0) * 30.0 \
 		+ b.get("defesa", 0.0) * 35.0 + b.get("critico", 0.0) * 25.0
 
@@ -77,4 +82,7 @@ static func resumo(item: Dictionary) -> String:
 		partes.append("+%s%% defesa" % String.num(b["defesa"] * 100.0, 1))
 	if b.has("critico"):
 		partes.append("+%s%% crítico" % String.num(b["critico"] * 100.0, 1))
+	if b.has("passo"):
+		var passo := roundi(b["passo"] * 100.0)
+		partes.append("%+d%% movimento" % passo)
 	return " · ".join(partes)

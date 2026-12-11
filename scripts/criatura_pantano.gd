@@ -161,6 +161,6 @@ func _poca(delta: float) -> void:
 	if _poca_tick <= 0.0:
 		_poca_tick = 0.5
 		if _dentro():
-			jogador.receber_dano(dano * 0.28)
+			jogador.receber_dano(dano * 0.28, false)
 	if _poca_tempo <= 0.0:
 		_marca_ataque.hide()

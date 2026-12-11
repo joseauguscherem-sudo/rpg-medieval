@@ -15,7 +15,7 @@ func basico() -> void:
 	_combo = (_combo + 1) % 3 if Time.get_ticks_msec() < _fim_combo else 0
 	_fim_combo = Time.get_ticks_msec() + 1250
 	var estilo: String = ["corte", "reves", "final"][_combo]
-	preparar(estilo, _corte.bind(2.85, 12.0 + _combo * 3.0, 0.05, 0.09 if _combo == 2 else 0.05))
+	preparar(estilo, _corte.bind(2.85, 12.0 + _combo * 3.0, 0.05, 0.09 if _combo == 2 else 0.05, true))
 
 
 func especial(n: int) -> bool:
@@ -44,9 +44,12 @@ func concluir_investida() -> void:
 	_corte(2.65, 12.0, 0.54, 0.07)
 
 
-func _corte(alcance: float, dano: float, cone: float, pausa: float) -> void:
-	_ferir(alvos_perto(alcance, cone), dano, pausa)
-	ferir_treino(jogador.global_position, alcance, cone, dano)
+func _corte(alcance: float, dano: float, cone: float, pausa: float, basico_confirmavel := false) -> void:
+	var alvos := alvos_perto(alcance, cone)
+	_ferir(alvos, dano, pausa)
+	var treino := ferir_treino(jogador.global_position, alcance, cone, dano)
+	if basico_confirmavel and (not alvos.is_empty() or treino > 0):
+		jogador.poderes_da_forja.soltar_touros(jogador, dano)
 
 
 func _pesado() -> void:
