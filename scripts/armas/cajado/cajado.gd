@@ -16,24 +16,27 @@ func especial(n: int) -> bool:
 	match n:
 		0: preparar("gelo", _magia.bind("gelo", 8.0))
 		1: preparar("fogo", _magia.bind("fogo", 22.0))
-		2: preparar("repulsao", _repulsao)
+		2: preparar("repulsao", _no_ponto.bind("redemoinho", 4.5))
 		3: preparar("tempestade", _magia.bind("tempestade", 38.0))
 	return true
 
 
-func _repulsao() -> void:
-	var origem := jogador.global_position
-	var raio_repulsao := 4.2 * jogador.evolucao()
-	_onda(origem, raio_repulsao)
-	Efeitos.explosao(jogador.get_parent(), origem + Vector3.UP * 0.8, Color("#b9f4ee"), 18, 2.4, false)
-	jogador.tremer(0.05)
-	for alvo in alvos_perto(raio_repulsao, -1.0):
-		var plano := alvo.global_position - origem
-		plano.y = 0.0
-		acertar(alvo, 12.0, CORES["cajado"], 0.07)
-		if alvo._vivo():
-			alvo.repelir(plano.normalized() * 10.0)
-	ferir_treino(origem, raio_repulsao, -1.0, 12.0)
+## Ponto mirado no chão, até o alcance da magia.
+func _ponto_no_chao(alcance := 25.0) -> Vector3:
+	var plano := jogador.ponto_mirado() - jogador.global_position
+	plano.y = 0.0
+	var onde := jogador.global_position + plano.limit_length(alcance)
+	onde.y = 0.0
+	return onde
+
+
+func _no_ponto(tipo: String, raio: float) -> void:
+	var zona := ZonaMagica.new()
+	zona.combate = self
+	zona.tipo = tipo
+	zona.raio = raio * jogador.evolucao()
+	zona.position = _ponto_no_chao()
+	jogador.get_parent().add_child(zona)
 
 
 func _onda(onde: Vector3, raio: float) -> void:

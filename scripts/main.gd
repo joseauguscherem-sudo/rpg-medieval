@@ -9,6 +9,9 @@ extends Node3D
 ##   --medir                 imprime o desempenho antes de fechar
 ##   --quadros=n             quantos quadros esperar antes da foto
 ##   --mapa                  abre o mapa grande
+##   --arma=id [--caminho=id] [--maestria=nivel,passos]   começa com essa arma
+##   --ficha[=maestria]      abre o menu do Tab (na aba Maestria)
+##   --usar=hab_q            aperta a ação uns quadros antes da foto (--antes=quadros)
 ##   --dash                  dá um dash logo antes da foto
 ##   --multi                 solta o disparo múltiplo
 ##   --lobo=nivel,metros     põe um lobo na frente, já atacando (pra ver os golpes)
@@ -86,7 +89,14 @@ func _ready() -> void:
 		if _args.has("armeiro"):
 			armeiro.abrir.call_deferred()
 	elif ArmasIniciais.IDS.has(_args.get("arma", "")):
-		jogador.equipar(_args["arma"])
+		var id: String = _args["arma"]
+		if _args.has("maestria"):
+			var p: PackedStringArray = _args["maestria"].split(",")
+			jogador.maestria[id] = [int(p[0]), 0]
+			jogador.trilha[id] = int(p[1])
+		jogador.equipar(id)
+		if _args.has("caminho"):
+			jogador.escolher_caminho(id, _args["caminho"])
 
 	if not _args.has("captura") and not _args.has("armeiro"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -117,6 +127,11 @@ func _process(_delta: float) -> void:
 		for no in find_children("*", "", true, false):
 			if no is Ficha:
 				no.abrir(true)
+				if _args["ficha"] == "maestria":
+					no.mostrar_maestria()
+	if _args.has("usar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
+		jogador.foco = 1.0
+		Input.action_press(_args["usar"])
 	if _args.has("dash") and _frames == int(_args.get("quadros", "90")) - 11:
 		Input.action_press("dash")
 	if _frames == int(_args.get("quadros", "90")):

@@ -14,6 +14,8 @@ var _armas: VBoxContainer
 var _vestidos: VBoxContainer
 var _mochila: VBoxContainer
 var _visto := ""                 # pra só redesenhar a lista quando mudar
+var _abas: TabContainer
+var _maestria: AbaMaestria
 
 
 func _ready() -> void:
@@ -43,15 +45,20 @@ func _ready() -> void:
 	centro.add_child(_fundo)
 
 	var abas := TabContainer.new()
-	abas.custom_minimum_size = Vector2(840, 430)
+	abas.custom_minimum_size = Vector2(880, 480)
 	abas.tab_focus_mode = Control.FOCUS_NONE
 	_fundo.add_child(abas)
+	_abas = abas
 	_montar_personagem(abas)
 	_montar_evolucao(abas)
 	_armas = VBoxContainer.new()
 	_armas.name = "Habilidades"
 	_armas.add_theme_constant_override("separation", 8)
 	abas.add_child(_armas)
+	_maestria = AbaMaestria.new()
+	_maestria.jogador = jogador
+	_maestria.mudou.connect(_redesenhar)
+	abas.add_child(_maestria)
 
 
 func _montar_personagem(abas: TabContainer) -> void:
@@ -197,7 +204,7 @@ func _listar_habilidades() -> void:
 	var m: Array = jogador.maestria[id]
 	titulo.text = "%s  ·  nível %d   (+%d%% de dano)" % [jogador.nome_da_arma(), m[0], roundi((m[0] - 1) * Jogador.DANO_POR_NIVEL_DE_ARMA * 100.0)]
 	var dica := Label.new()
-	dica.text = "Sobe derrotando inimigos com ela. Nos níveis 10 e 20 os golpes ficam maiores."
+	dica.text = "A arma sobe derrotando inimigos: cada nível dá 1 ponto na aba Maestria. Nos níveis 10 e 20 os golpes ficam maiores."
 	dica.modulate = Color(0.75, 0.8, 0.72)
 	_armas.add_child(dica)
 	for n in 5:
@@ -206,7 +213,7 @@ func _listar_habilidades() -> void:
 		_armas.add_child(linha)
 		if id != "arco":
 			var arte := TextureRect.new()
-			arte.texture = ArmasIniciais.icone(id, n)
+			arte.texture = jogador.icone_habilidade(n)
 			arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			arte.custom_minimum_size = Vector2(49, 49)
@@ -216,36 +223,42 @@ func _listar_habilidades() -> void:
 		if n < 4:
 			var tecla: String = Jogador.LIBERA.keys()[n]
 			if not jogador.liberada(tecla):
-				trava = "   (libera no nível %d)" % Jogador.LIBERA[tecla]
+				trava = "   (travado: aba Maestria)"
 				linha.modulate = Color(0.55, 0.55, 0.55)
 		rotulo.text = "%s  ·  %s%s\n%s" % [["Q", "E", "F", "R", "Shift"][n], nomes[n], trava, jogador.descricoes_habilidades()[n]]
 		linha.add_child(rotulo)
-	var caminhos := Label.new()
-	var linhas := PackedStringArray()
-	for c: Array in Classes.CAMINHOS[id]:
-		var estado := "em uso" if c[0] == jogador.caminho[id] else ("em breve" if not c[4] else ("no armeiro" if m[0] >= c[3] else "maestria %d" % c[3]))
-		linhas.append("%s (%s)" % [c[1], estado])
-	caminhos.text = "Caminhos:  " + "  ·  ".join(linhas)
-	caminhos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caminhos.custom_minimum_size.x = 780
-	caminhos.add_theme_font_size_override("font_size", 13)
-	caminhos.modulate = Color(0.75, 0.8, 0.72)
-	_armas.add_child(caminhos)
+
+
+## Depois de gastar ponto ou trocar de arma na Maestria, o resto da ficha acompanha.
+func _redesenhar() -> void:
+	_listar_habilidades()
+	_listar_itens()
+	_boneco.equipar("" if jogador.sem_arma else jogador.arma, "geada" if jogador.caminho[jogador.arma] == "glacial" else "")
+
+
+func mostrar_maestria() -> void:
+	_abas.current_tab = _maestria.get_index()
 
 
 func abrir(sim: bool) -> void:
 	if sim:
-		_listar_habilidades()
-		_listar_itens()
-		_boneco.equipar("" if jogador.sem_arma else jogador.arma, "geada" if jogador.caminho[jogador.arma] == "glacial" else "")
+		_maestria.escolhida = jogador.arma
+		_maestria.redesenhar()
+		_redesenhar()
 	_fundo.visible = sim
 	jogador.em_menu = sim
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if sim else Input.MOUSE_MODE_CAPTURED
 
 
 func _process(delta: float) -> void:
-	_aviso.visible = jogador.pontos > 0 and not _fundo.visible
-	_aviso.text = "%d pontos pra gastar: aperte Tab" % jogador.pontos
+	var de_maestria := 0 if jogador.sem_arma else mini(jogador.pontos_de_maestria(), Maestria.PASSOS - jogador.trilha[jogador.arma])
+	var avisos := PackedStringArray()
+	if jogador.pontos > 0:
+		avisos.append("%d de atributo" % jogador.pontos)
+	if de_maestria > 0:
+		avisos.append("%d de maestria" % de_maestria)
+	_aviso.visible = not avisos.is_empty() and not _fundo.visible
+	_aviso.text = "Pontos pra gastar (%s): aperte Tab" % " e ".join(avisos)
 	if not _fundo.visible:
 		return
 	_boneco.rotation.y += delta * 0.5

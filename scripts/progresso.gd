@@ -9,7 +9,7 @@ static func salvar(j: Jogador) -> void:
 	if not ativo:
 		return
 	var c := ConfigFile.new()
-	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "equipamento", "inventario", "caminho"]:
+	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "equipamento", "inventario", "caminho", "trilha"]:
 		c.set_value("jogador", campo, j.get(campo))
 	if j.arma_escolhida:
 		c.set_value("jogador", "arma", j.arma)
@@ -48,6 +48,15 @@ static func carregar(j: Jogador) -> void:
 	var caminhos: Dictionary = c.get_value("jogador", "caminho", {})
 	for id in j.caminho:
 		j.caminho[id] = Classes.achar(id, caminhos.get(id, ""))[0]
+	var trilhas: Dictionary = c.get_value("jogador", "trilha", {})
+	for id in j.trilha:
+		var teto := mini(Maestria.PASSOS, j.maestria[id][0] - 1)
+		j.trilha[id] = clampi(trilhas.get(id, 0), 0, teto)
+		# progresso de antes da aba Maestria: quem já usava uma subclasse continua com ela
+		if not c.has_section_key("jogador", "trilha") and j.caminho[id] != Classes.CAMINHOS[id][0][0]:
+			j.trilha[id] = teto
+		if not j.pode_escolher(id, j.caminho[id]):
+			j.caminho[id] = Classes.CAMINHOS[id][0][0]
 	var arma: String = c.get_value("jogador", "arma", "")
 	if ArmasIniciais.IDS.has(arma):
 		j.equipar(arma)

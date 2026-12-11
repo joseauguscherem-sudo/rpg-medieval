@@ -94,6 +94,7 @@ func _rodar() -> void:
 	await _testa_chefe()
 	await _testa_agachado()
 	await _testa_glacial_e_roupa()
+	await _testa_maestria()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -622,7 +623,10 @@ func _testa_conversa() -> void:
 	# armas, comprar, perguntar e sair (vender só aparece com peça na mochila)
 	j.inventario.clear()
 	armeiro._entrada()
-	_checa("opções aparecem depois da fala", armeiro._respostas.get_child_count() == 4)
+	_checa("com arma na mão o armeiro só vende (nada de trocar)", armeiro._respostas.get_child_count() == 3)
+	j.sem_arma = true
+	armeiro._entrada()
+	_checa("sem arma ele oferece as armas", armeiro._respostas.get_child_count() == 4)
 	armeiro._lista_de_armas()
 	_checa("armeiro oferece as quatro armas e voltar", armeiro._respostas.get_child_count() == 5)
 	armeiro._escolher("espada")
@@ -782,11 +786,16 @@ func _testa_evolucao_e_itens() -> void:
 	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.15)
 	await _toque("hab_q")
 	await _espera(0.2)
-	_checa("Q travado no nível 1 da arma", j.combate_arma.recargas[0] == 0.0 and not j.liberada("prender"))
+	_checa("Q travado sem pontos na trilha", j.combate_arma.recargas[0] == 0.0 and not j.liberada("prender"))
 	var dano_antes := j.multiplicador_dano()
 	j.ganhar_xp_arma(Jogador.xp_arma_para_subir(1) + Jogador.xp_arma_para_subir(2))
-	_checa("a arma sobe de nível usando e libera o Q", j.nivel_arma() == 3 and j.liberada("prender"))
+	_checa("cada nível da arma dá um ponto de maestria", j.nivel_arma() == 3 and j.pontos_de_maestria() == 2)
 	_checa("arma mais alta causa mais dano", j.multiplicador_dano() > dano_antes)
+	var vida_sem_trilha := j.vida_max
+	_checa("o primeiro passo dá o bônus da arma", j.evoluir("espada") and j.vida_max > vida_sem_trilha)
+	_checa("o segundo passo libera o Q", j.evoluir("espada") and j.liberada("prender"))
+	_checa("sem ponto não evolui", not j.evoluir("espada") and j.trilha["espada"] == 2)
+	j.trilha["espada"] = 0
 	j.tudo_liberado = true
 
 	# peça caída no chão: passa em cima, veste e fica mais forte
@@ -956,33 +965,48 @@ func _testa_agachado() -> void:
 
 
 func _testa_glacial_e_roupa() -> void:
+	j.equipar("cajado")
 	j.escolher_caminho("cajado", "glacial")
 	_checa("o Mago Glacial usa o cetro e os golpes dele", j.combate_arma is CombateGeada and j.nome_da_arma() == "Cetro da Geada")
+	_checa("o glacial tem ícones próprios", j.icone_habilidade(0).region != ArmasIniciais.icone("cajado", 0).region)
 	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.15)
 	var l := _alvo_parado(6.0)
 	l.preso = 0.0
+	l.set_physics_process(false)          # parado no lugar: senão ele corre pra cima e passa do tiro
 	for tiro in 3:
 		await _mirar_no(l.global_position + Vector3.UP * 0.5)
 		await _toque("atacar")
 		await _espera(0.45)
 	_checa("três estilhaços congelam", l.preso > 0.0, "vida %.0f" % l.vida)
-	await _toque("hab_e")
-	await _espera(0.5)
-	_checa("a barreira de gelo fica de pé", get_nodes_in_group("barreiras_de_gelo").size() == 1)
-	var antes := l.vida
-	await _toque("hab_f")
-	await _espera(0.7)
-	_checa("estilhaçar quebra a barreira e o congelado", get_nodes_in_group("barreiras_de_gelo").is_empty() and l.vida < antes)
 	l.queue_free()
-	j.foco = 1.0
 	await _espera(0.4)
-	l = _alvo_parado(5.0)
-	await _mirar_no(l.global_position + Vector3.UP * 0.2)
-	antes = l.vida
-	await _toque("hab_r")
-	await _espera(1.0)
-	_checa("a prisão glacial acerta", l.vida < antes)
-	l.queue_free()
+	# cada magia precisa alcançar longe: o alvo fica a 14 m
+	for magia: Array in [["hab_q", "chuva de espinhos", 2.8], ["hab_e", "lança de gelo", 1.2],
+			["hab_f", "nevasca", 5.6], ["hab_r", "cometa", 2.4]]:
+		await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+		j.foco = 1.0
+		l = _alvo_parado(14.0, 40)
+		await _espera(0.15)
+		await _mirar_no(l.global_position + Vector3.UP * 0.5)
+		var antes := l.vida
+		await _toque(magia[0])
+		await _espera(magia[2])
+		_checa("%s acerta a 14 m" % magia[1], l.vida < antes, "%.0f -> %.0f" % [antes, l.vida])
+		l.queue_free()
+		await _espera(0.6)
+	# a lança atravessa a fila
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j.combate_arma.recargas = [0.0, 0.0, 0.0]
+	var perto := _alvo_parado(8.0, 40)
+	var atras := _alvo_parado(13.0, 40)
+	await _espera(0.15)
+	await _mirar_no(perto.global_position + Vector3.UP * 0.5)
+	await _toque("hab_e")
+	await _espera(1.4)
+	_checa("a lança atravessa o primeiro e pega o de trás", perto.vida < perto.vida_max and atras.vida < atras.vida_max,
+		"%.0f e %.0f" % [perto.vida, atras.vida])
+	perto.queue_free()
+	atras.queue_free()
 	await _por(ARENA + Vector3.UP * 0.05)
 	j.recarga_dash = 0.0
 	var de := j.global_position
@@ -1007,3 +1031,59 @@ func _testa_glacial_e_roupa() -> void:
 	j._recalcular()
 	j.escolher_caminho("cajado", "elemental")
 
+
+func _testa_maestria() -> void:
+	j.tudo_liberado = false
+	j.sem_arma = false
+	j.equipar("espada")
+	await _por(ARENA + Vector3.UP * 0.05)
+	j._combate = 0.0
+	j.maestria["cajado"] = [8, 0]
+	j.trilha["cajado"] = 0
+	j.caminho["cajado"] = "elemental"
+	_checa("subclasse travada antes de completar a trilha", not j.pode_escolher("cajado", "glacial"))
+	var ficha := Ficha.new()
+	ficha.jogador = j
+	mundo.add_child(ficha)
+	await _espera(0.1)
+	ficha.abrir(true)
+	ficha.mostrar_maestria()
+	var aba := ficha._maestria
+	aba.escolhida = "cajado"
+	aba.redesenhar()
+	await _espera(0.1)
+	for passo in Maestria.PASSOS:
+		aba._gastar()
+	_checa("cinco pontos completam a trilha", j.trilha["cajado"] == 5 and j.pontos_de_maestria("cajado") == 2)
+	_checa("trilha completa abre a subclasse", j.pode_escolher("cajado", "glacial"))
+	_checa("subclasse ainda não feita continua fechada", not j.pode_escolher("cajado", "piromante"))
+	aba._escolher("glacial")
+	_checa("escolher a subclasse na aba equipa ela", j.arma == "cajado" and j.combate_arma is CombateGeada)
+	aba.escolhida = "arco"
+	aba._usar()
+	_checa("a aba troca de arma", j.arma == "arco")
+	j.marcar_combate()
+	aba.escolhida = "adaga"
+	aba._usar()
+	_checa("no meio da luta não troca", j.arma == "arco")
+	j._combate = 0.0
+	ficha.abrir(false)
+	ficha.queue_free()
+
+	# progresso de antes da aba: quem já usava o glacial continua com ele
+	var antigo := ConfigFile.new()
+	antigo.set_value("jogador", "nivel", 11)
+	antigo.set_value("jogador", "maestria", {"cajado": [15, 0], "arco": [3, 0]})
+	antigo.set_value("jogador", "caminho", {"cajado": "glacial"})
+	antigo.set_value("jogador", "arma", "cajado")
+	Progresso.arquivo = "user://teste_antigo.cfg"
+	antigo.save(Progresso.arquivo)
+	Progresso.ativo = true
+	Progresso.carregar(j)
+	Progresso.ativo = false
+	_checa("save antigo mantém o glacial com a trilha feita", j.caminho["cajado"] == "glacial" and j.trilha["cajado"] == 5
+		and j.trilha["arco"] == 0 and j.pontos_de_maestria("cajado") == 9)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progresso.arquivo))
+	j.trilha = {"espada": 0, "adaga": 0, "arco": 0, "cajado": 0}
+	j.escolher_caminho("cajado", "elemental")
+	j.tudo_liberado = true

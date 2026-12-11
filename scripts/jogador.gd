@@ -17,8 +17,8 @@ const ARMA_MAXIMA := 100
 const DANO_POR_NIVEL_DE_ARMA := 0.02
 const MOCHILA := 24
 const BONUS_DA_NUVEM := 0.25
-## Nível da arma que libera cada habilidade (Q, E, F, R). O clique e o Shift vêm de graça.
-const LIBERA := {"prender": 3, "especial": 1, "veneno": 5, "chuva": 8}
+## Passos da trilha de maestria que liberam cada habilidade. E, clique e Shift vêm de graça.
+const LIBERA := {"prender": 2, "especial": 0, "veneno": 4, "chuva": 5}
 const LETRA := {"prender": "Q", "especial": "E", "veneno": "F", "chuva": "R"}
 ## chave → [nome na ficha, o que cada ponto faz]
 const ATRIBUTOS := {
@@ -45,6 +45,8 @@ var vulneravel := 0.0              # leva mais dano (golpe de pedra do chefe)
 ## Cada arma sobe usando: id → [nível, xp]
 var maestria := {"espada": [1, 0], "adaga": [1, 0], "arco": [1, 0], "cajado": [1, 0]}
 var equipamento := {}              # espaço → peça
+## Passos feitos na trilha de maestria de cada arma (ver maestria.gd).
+var trilha := {"espada": 0, "adaga": 0, "arco": 0, "cajado": 0}
 ## Caminho escolhido em cada família (ver classes.gd).
 var caminho := {"espada": "guerreiro", "adaga": "assassino", "arco": "arqueiro", "cajado": "elemental"}
 var _t_patins := 0.0
@@ -72,10 +74,7 @@ func ganhar_xp_arma(ganho: int) -> void:
 	while m[0] < ARMA_MAXIMA and m[1] >= xp_arma_para_subir(m[0]):
 		m[1] -= xp_arma_para_subir(m[0])
 		m[0] += 1
-		var novidade := ""
-		for tecla in LIBERA:
-			if LIBERA[tecla] == m[0]:
-				novidade = "  ·  liberou %s: %s" % [LETRA[tecla], nome_habilidade(tecla)]
+		var novidade := "  ·  +1 ponto de maestria (Tab)" if trilha[arma] < Maestria.PASSOS else ""
 		if m[0] == 10 or m[0] == 20:
 			novidade = "  ·  golpes maiores"
 		avisar.emit("%s nível %d%s" % [ArmasIniciais.DADOS[arma][0], m[0], novidade], Color(1.0, 0.85, 0.5))
@@ -86,10 +85,11 @@ func nome_habilidade(tecla: String) -> String:
 
 
 ## Q, E, F, R e Shift do caminho atual.
-func nomes_habilidades() -> Array:
-	if Classes.HABILIDADES.has(caminho[arma]):
-		return Classes.HABILIDADES[caminho[arma]].map(func(h): return h[0])
-	return ArmasIniciais.DADOS[arma].slice(2, 7)
+func nomes_habilidades(id := "") -> Array:
+	var qual := arma if id.is_empty() else id
+	if Classes.HABILIDADES.has(caminho[qual]):
+		return Classes.HABILIDADES[caminho[qual]].map(func(h): return h[0])
+	return ArmasIniciais.DADOS[qual].slice(2, 7)
 
 
 func descricoes_habilidades() -> Array:
@@ -104,14 +104,44 @@ func nome_da_arma() -> String:
 	return ArmasIniciais.DADOS[arma][0] if c[3] <= 1 else c[2]
 
 
-func escolher_caminho(id: String, qual: String) -> void:
+## Cada nível da arma dá 1 ponto; os já gastos na trilha saem da conta.
+func pontos_de_maestria(id := "") -> int:
+	var qual := arma if id.is_empty() else id
+	return maxi(0, maestria[qual][0] - 1 - trilha[qual])
+
+
+## Gasta um ponto no próximo passo da trilha.
+func evoluir(id: String) -> bool:
+	if trilha[id] >= Maestria.PASSOS or pontos_de_maestria(id) <= 0:
+		return false
+	trilha[id] += 1
+	_recalcular()
+	Progresso.salvar(self)
+	return true
+
+
+func pode_escolher(id: String, qual: String) -> bool:
 	var c := Classes.achar(id, qual)
-	caminho[id] = c[0] if c[4] and (maestria[id][0] >= c[3] or tudo_liberado) else Classes.CAMINHOS[id][0][0]
+	return c[0] == Classes.CAMINHOS[id][0][0] or (c[4] and (trilha[id] >= Maestria.PASSOS or tudo_liberado))
+
+
+func escolher_caminho(id: String, qual: String) -> void:
+	caminho[id] = Classes.achar(id, qual)[0] if pode_escolher(id, qual) else Classes.CAMINHOS[id][0][0]
 	equipar(id)
 
 
+## Trocar de arma ou de caminho no meio da luta zeraria as recargas.
+func pode_trocar() -> bool:
+	return not sem_arma and not morto and _combate <= 0.0
+
+
+## Ícones próprios do caminho, quando tem; senão os da arma.
+func icone_habilidade(n: int) -> AtlasTexture:
+	return ArmasIniciais.icone(caminho[arma] if caminho[arma] == "glacial" else arma, n)
+
+
 func liberada(tecla: String) -> bool:
-	return tudo_liberado or nivel_arma() >= LIBERA[tecla]
+	return tudo_liberado or trilha[arma] >= LIBERA[tecla]
 
 
 ## Golpes e áreas crescem nos níveis 10 e 20 da arma.
@@ -122,7 +152,7 @@ func evolucao() -> float:
 
 ## Soma de um bônus em todas as peças equipadas.
 func bonus(chave: String) -> float:
-	var total := 0.0
+	var total := 0.0 if sem_arma else Maestria.bonus(arma, trilha[arma], chave)
 	for peca: Dictionary in equipamento.values():
 		total += peca["bonus"].get(chave, 0.0)
 	return total
@@ -191,7 +221,6 @@ func equipar(id: String) -> void:
 	_aplicar_nivel()
 	vida = vida_max * proporcao_vida
 	vigor = vigor_max * proporcao_vigor
-	vel_corrida = 1.9 + 0.6 * classe.velocidade
 	foco = 0.0
 	_t_patins = 0.0
 	boneco.equipar(id, "geada" if caminho[id] == "glacial" else "")
@@ -474,6 +503,7 @@ static func xp_para_subir(l: int) -> int:
 func _aplicar_nivel() -> void:
 	vida_max = classe.vida * 10.0 + 10.0 * atributos["vida"] + bonus("vida")
 	vigor_max = classe.vigor * 10.0 + 8.0 * atributos["resistencia"] + bonus("vigor")
+	vel_corrida = (1.9 + 0.6 * classe.velocidade) * (1.0 + bonus("velocidade"))
 	vida = vida_max
 
 
@@ -759,7 +789,7 @@ func _filtrar_ataques(i: Dictionary) -> void:
 	for tecla in LIBERA:
 		var pedida: bool = i["especial"] or i["carregar"] if tecla == "especial" else i[tecla]
 		if pedida and not liberada(tecla):
-			_avisar_uma_vez("%s libera no nível %d da arma" % [LETRA[tecla], LIBERA[tecla]])
+			_avisar_uma_vez("%s ainda está travado: gaste pontos na aba Maestria (Tab)" % LETRA[tecla])
 			i[tecla] = false
 	# atacar do alto carrega a nuvem: golpes mais fortes, mas ela dura pouco
 	if nuvem != null and not nuvem.carregada and (i["atirar"] or i["especial"] or i["prender"] or i["veneno"] or i["chuva"]):
@@ -1233,6 +1263,8 @@ func _disparar(c: float, prende := false) -> void:
 		flecha.dano *= 1.6
 	flecha.dono = get_rid()
 	flecha.arqueiro = self
+	flecha.bonus_longe = bonus("longe")
+	flecha.origem = saida
 	flecha.carga = 0.3 if prende else c            # a que prende solta folhas
 	flecha.enredar = nivel if prende else 0
 	flecha.super_flecha = c >= 1.0

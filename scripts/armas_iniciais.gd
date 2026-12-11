@@ -5,7 +5,7 @@ const DADOS := {
 	"espada": ["Espada", "Corte amplo · guarda e contra-ataque", "Giro", "Golpe pesado", "Guarda", "Ruptura", "Investida"],
 	"adaga": ["Adaga", "Golpes rápidos · veneno e evasão", "Emboscada sombria", "Corte envenenado", "Leque de lâminas", "Dança de lâminas", "Salto sombrio"],
 	"arco": ["Arco", "Ataque à distância · mira e controle", "Flecha que prende", "Flecha carregada", "Veneno", "Chuva de flechas", "Rolamento / pulo duplo"],
-	"cajado": ["Cajado", "Magia à distância · gelo e área", "Prisão de gelo", "Orbe de fogo", "Repulsão", "Tempestade arcana", "Nuvem de vento"],
+	"cajado": ["Cajado", "Magia à distância · gelo e área", "Prisão de gelo", "Orbe de fogo", "Redemoinho", "Tempestade arcana", "Nuvem de vento"],
 }
 
 ## Q, E, F, R, Shift. Nome, descrição e arte usam a mesma ordem.
@@ -15,7 +15,7 @@ const DESCRICOES := {
 	"adaga": ["Teleporta para o flanco do alvo e corta com alta chance de crítico.", "Aplica veneno que causa dano ao longo do tempo.",
 		"Lança lâminas em leque à frente.", "Gira com vários cortes e deixa veneno nos inimigos próximos.", "Mira em uma superfície a até 30 m e clica para teleportar."],
 	"cajado": ["Prende no gelo os inimigos na área marcada pelo impacto.", "Dispara uma esfera de fogo que explode no primeiro impacto.",
-		"Repele os inimigos próximos e interrompe o avanço.", "Invoca uma descarga arcana em área no ponto mirado.", "Sobe numa nuvem por até 90 s. Atacar do alto a carrega: mais dano, por 14 s."],
+		"Um redemoinho no ponto mirado puxa os inimigos pro meio e machuca.", "Invoca uma descarga arcana em área no ponto mirado.", "Sobe numa nuvem por até 90 s. Atacar do alto a carrega: mais dano, por 14 s."],
 	"arco": ["Prende os inimigos perto do impacto.", "Segura para carregar. Solta para disparar.", "Marca uma área de veneno com o mouse.",
 		"Marca uma área para a chuva de flechas.", "Rola no chão. No ar, dá um segundo pulo antes de aterrissar."],
 }
@@ -24,7 +24,7 @@ const ATLAS := preload("res://assets/interface/habilidades.svg")
 static var _icones := {}
 
 static func icone(id: String, indice: int) -> AtlasTexture:
-	var chave := Vector2i(indice, ["espada", "adaga", "cajado"].find(id))
+	var chave := Vector2i(indice, ["espada", "adaga", "cajado", "glacial"].find(id))
 	if not _icones.has(chave):
 		var recorte := AtlasTexture.new()
 		recorte.atlas = ATLAS

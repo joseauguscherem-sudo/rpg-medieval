@@ -53,11 +53,15 @@ func atualizar(i: Dictionary, delta: float) -> void:
 			if n == 3:
 				jogador.foco = 0.0
 			else:
-				recargas[n] = RECARGAS[jogador.arma][n]
+				recargas[n] = recarga_total(n)
 			ultima_habilidade = n
 			return
 	if i["atirar"]:
 		basico()
+
+
+func recarga_total(n: int) -> float:
+	return RECARGAS[jogador.arma][n] * (1.0 - jogador.bonus("recarga"))
 
 
 func cancelar_recuperacao(_habilidade: int) -> bool:

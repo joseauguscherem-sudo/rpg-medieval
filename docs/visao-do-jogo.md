@@ -29,3 +29,14 @@ Depois cresce até a visão acima.
 - **Salvar no GitHub o estado atual a cada etapa** (reserva segura).
 - Usar o time de agentes (`docs/agentes.md`) e entregar o que eles recomendaram, mesmo o que ele não
   perguntou. Objetivos.
+
+## Classes e maestria (retorno do José, 10/12/2026, depois de jogar o Mago Glacial)
+- **Mago é de média e longa distância.** Nada de poder de perto: a ideia é derreter os caras de longe.
+  Poder de perto só faria sentido numa classe tipo espadachim mágico, que não é o gelo nem o vento.
+- **Classe não se troca com NPC.** Não faz sentido e não volta. Tudo no Tab, na aba **Maestria**:
+  as 4 armas num círculo, pontos de evolução por arma (o arco puxa agilidade e dano de longe) e,
+  depois de alguns pontos, 2 subclasses pra escolher.
+- Do Glacial ele gostou da classe e principalmente do Shift (patins). As outras habilidades e a ult
+  ele achou ruins; sugeriu espinhos caindo do céu.
+- Cada habilidade precisa do seu ícone (subclasse não pode reaproveitar os da classe base).
+

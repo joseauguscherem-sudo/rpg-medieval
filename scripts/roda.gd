@@ -41,7 +41,7 @@ func _casa(casa: Rect2, i: int, tinta: Color, arco: bool) -> void:
 		total = [Jogador.PRENDER_RECARGA, Jogador.CARGA_RECARGA, Jogador.VENENO_RECARGA, 1.0, jogador.classe.dash_recarga][i]
 	elif i < 3:
 		recarga = jogador.combate_arma.recargas[i]
-		total = CombateArmas.RECARGAS[jogador.arma][i]
+		total = jogador.combate_arma.recarga_total(i)
 	elif i == 4:
 		recarga = jogador.recarga_dash
 		total = 27.0 if jogador.arma == "cajado" else (7.0 if jogador.arma == "adaga" else jogador.classe.dash_recarga)
@@ -56,11 +56,11 @@ func _casa(casa: Rect2, i: int, tinta: Color, arco: bool) -> void:
 		var desenho: String = ["prender", "carregada", "veneno", "chuva", "rolar"][i]
 		_icone(meio, casa.size.x * 0.3, desenho, CLARO if pronta else APAGADO)
 	else:
-		draw_texture_rect(ArmasIniciais.icone(jogador.arma, i), casa.grow(-2.0), false,
+		draw_texture_rect(jogador.icone_habilidade(i), casa.grow(-2.0), false,
 			Color.WHITE if pronta else Color(0.5, 0.5, 0.5))
 	if trancada:
 		draw_rect(casa.grow(-2.0), Color(0, 0, 0, 0.72))
-		_texto(meio + Vector2(0, 5), "nv %d" % Jogador.LIBERA[id], 13, Estilo.FRACO)
+		_texto(meio + Vector2(0, 5), "Tab", 13, Estilo.FRACO)
 	elif recarga > 0.0:
 		var parte := clampf(recarga / total, 0.0, 1.0)
 		draw_rect(Rect2(casa.position.x + 2.0, casa.position.y + 2.0, casa.size.x - 4.0, (casa.size.y - 4.0) * parte), Color(0, 0, 0, 0.62))

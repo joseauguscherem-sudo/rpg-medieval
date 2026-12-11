@@ -144,8 +144,11 @@ func abrir() -> void:
 func _entrada() -> void:
 	_escolhendo = false
 	_limpar_respostas()
-	_fala.text = "Tu eras um aventureiro, certo? Se queres construir teu império, começa juntando dinheiro. Fora dos muros, quem não sabe se defender pode morrer. Qual arma tu preferes?"
-	_resposta("Quero ver as armas.", _lista_de_armas)
+	if jogador.sem_arma:
+		_fala.text = "Tu eras um aventureiro, certo? Se queres construir teu império, começa juntando dinheiro. Fora dos muros, quem não sabe se defender pode morrer. Qual arma tu preferes?"
+		_resposta("Quero ver as armas.", _lista_de_armas)
+	else:
+		_fala.text = "De volta? Vendo equipamento e compro o que tu não usa."
 	_resposta("Comprar um fardo com uma peça  (%d moedas)" % PRECO_DO_FARDO, _comprar)
 	if not jogador.inventario.is_empty():
 		_resposta("Vender tudo que está na mochila  (+%d moedas)" % _valor_da_mochila(), _vender)
@@ -166,7 +169,8 @@ func _lista_de_armas() -> void:
 func _contar_caminho() -> void:
 	_limpar_respostas()
 	_fala.text = "Sai pelo portão norte e segue a trilha. Os lobos rendem moedas. À direita tem um lago, à esquerda um acampamento de bandidos. A toca... dizem que fica lá no fundo, escondida."
-	_resposta("Quero ver as armas.", _lista_de_armas)
+	if jogador.sem_arma:
+		_resposta("Quero ver as armas.", _lista_de_armas)
 	_resposta("Valeu. Vou seguir viagem.", _fechar)
 
 
@@ -200,22 +204,9 @@ func _comprar() -> void:
 	_fala.text = "Abre aí... %s. %s" % [Itens.titulo(peca), Itens.resumo(peca)]
 
 
+## Só a primeira arma: depois, arma e subclasse se trocam na aba Maestria.
 func _escolher(id: String) -> void:
-	var abertos := Classes.disponiveis(id, jogador.nivel_arma(id))
-	if abertos.size() > 1:
-		_limpar_respostas()
-		_fala.text = "Tua maestria já rende outro caminho. Qual queres?"
-		for c: Array in abertos:
-			_resposta("%s  ·  %s" % [c[1], c[2]], _escolher_caminho.bind(id, c[0]))
-		_resposta("Voltar.", _lista_de_armas)
-		return
 	jogador.equipar(id)
-	Progresso.salvar(jogador)
-	_fechar()
-
-
-func _escolher_caminho(id: String, qual: String) -> void:
-	jogador.escolher_caminho(id, qual)
 	Progresso.salvar(jogador)
 	_fechar()
 

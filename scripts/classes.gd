@@ -1,6 +1,6 @@
 class_name Classes
 ## A arma é a família; cada família tem caminhos (ver docs/arvore-de-classes.md).
-## [id, nome, arma, maestria da família que libera, já dá pra jogar]
+## [id, nome, arma, tier (maestria sugerida no desenho), já dá pra jogar]
 const CAMINHOS := {
 	"cajado": [["elemental", "Elemental", "Quatro Ventos", 1, true], ["glacial", "Glacial", "Cetro da Geada", 8, true],
 		["piromante", "Piromante", "Cajado do Vulcão", 8, false], ["umbramante", "Umbramante", "Cajado do Eclipse", 16, false],
@@ -21,10 +21,10 @@ const CAMINHOS := {
 
 ## Q, E, F, R, Shift dos caminhos que não são o inicial.
 const HABILIDADES := {
-	"glacial": [["Linha de espinhos", "Espinhos de gelo correm à frente e deixam lento."],
-		["Barreira de gelo", "Ergue uma parede que bloqueia por 6 s."],
-		["Estilhaçar", "Explode as tuas barreiras e os inimigos congelados."],
-		["Prisão glacial", "Congela tudo num círculo grande no ponto mirado."],
+	"glacial": [["Chuva de espinhos", "Espinhos de gelo caem do céu no ponto mirado e deixam lento."],
+		["Lança de gelo", "Voa longe e atravessa todos os inimigos em linha."],
+		["Nevasca", "Tempestade de neve no ponto mirado: dói, atrasa e congela quem fica dentro."],
+		["Cometa de gelo", "Um bloco gigante despenca do céu e congela a área."],
 		["Patins de gelo", "Desliza rápido numa trilha de gelo, com curva limitada."]],
 }
 
@@ -36,5 +36,3 @@ static func achar(familia: String, id: String) -> Array:
 	return CAMINHOS[familia][0]
 
 
-static func disponiveis(familia: String, maestria: int) -> Array:
-	return CAMINHOS[familia].filter(func(c): return c[4] and maestria >= c[3])

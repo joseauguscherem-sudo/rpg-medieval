@@ -77,7 +77,7 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 - `scripts/golpes.gd`: cada golpe é um recorte de animação pronta com o ritmo refeito. É a única fonte
   dos tempos (animação, dano, trava e rastro). Golpe novo = uma linha na tabela + `preparar("nome", ...)`.
 - `scripts/rastro.gd` risco da lâmina; `scripts/pose_armas.gd` só cajado em pé e guarda.
-- Nível por arma (até 100, +2% de dano cada): Q libera no 3, F no 5, R no 8; golpes maiores no 10 e 20.
+- Nível por arma (até 100, +2% de dano cada, +1 ponto de maestria); golpes maiores no 10 e 20.
   Personagem até 50.
 - Itens: `scripts/itens.gd` (raridades e bônus), `scripts/saque.gd` (no chão). Armeiro vende e compra.
 - Chefe: `scripts/lobisomem.gd`, corpo em `scripts/modelo_lobisomem.gd`. Lobos raros têm poder próprio.
@@ -97,7 +97,11 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 
 ## Árvore de classes (docs/arvore-de-classes.md)
 - `scripts/classes.gd`: famílias e caminhos; `feito` = jogável. Prontos: os quatro iniciais e o Mago Glacial
-  (maestria 8, `armas/cajado/geada.gd`). `scripts/vestimenta.gd`: peças visíveis no boneco.
+  (`armas/cajado/geada.gd`; magias que ficam no mundo em `zona_magica.gd`). `scripts/vestimenta.gd`: peças no boneco.
+- **Maestria** (`scripts/maestria.gd`, `aba_maestria.gd`): cada nível da arma dá 1 ponto; trilha de 5 passos
+  por arma libera Q, F e R e dá bônus; completa, abre 2 subclasses. Troca de arma e subclasse **só no Tab**
+  (o armeiro só empresta a primeira arma, vende e compra). Não voltar a trocar classe com NPC.
+- **Mago é de média e longa distância** (pedido do José): nenhuma habilidade de perto.
 - Cajados em GLB vão em `assets/3d/cajados/<id>.glb` (ex.: `geada.glb`); sem o arquivo, vale o modelo por código.
   Até 10/12 os GLB do outro chat **não** estavam no repositório.
 - Próximos: Bandido, Porta-Escudo, Franco-atirador; depois evoluções por arma. Não usar subagentes sem o José pedir.

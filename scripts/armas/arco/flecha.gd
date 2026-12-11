@@ -14,6 +14,9 @@ var dano := 12.0
 ## Quem atirou (a flecha não acerta o próprio dono).
 var dono := RID()
 var arqueiro: Node
+## Dano a mais quando acerta a mais de 12 m de onde saiu (trilha do arco).
+var bonus_longe := 0.0
+var origem := Vector3.ZERO
 ## 0..1 — quanto a flecha foi carregada (0 = flecha comum).
 var carga := 0.0
 var super_flecha := false
@@ -156,6 +159,9 @@ func _acertar(batida: Dictionary, para: Vector3) -> void:
 		_ignorar.append(batida["rid"])
 		return
 
+	if bonus_longe > 0.0 and ponto.distance_to(origem) > 12.0:
+		dano *= 1.0 + bonus_longe
+		bonus_longe = 0.0                # a que atravessa não soma duas vezes
 	if carga >= 0.5:
 		_impacto(ponto, inimigo)
 	if enredar > 0:
