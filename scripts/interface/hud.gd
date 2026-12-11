@@ -310,7 +310,7 @@ func _process(delta: float) -> void:
 		_ultima_habilidade = -1
 	_nome_habilidade.visible = _tempo_habilidade > 0.0 and arma_exibe_habilidades()
 	if jogador.nuvem != null:
-		_nome_habilidade.text = "Espaço sobe · C desce · Shift pousa"
+		_nome_habilidade.text = "Espaço sobe · Shift desce (segura até pousar)"
 		_nome_habilidade.modulate = Color("#a4daf5")
 		_nome_habilidade.visible = true
 	elif is_instance_valid(jogador.mira_sombra):

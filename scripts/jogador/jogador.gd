@@ -371,6 +371,8 @@ var _alvo_fixo: Lobo
 var _esquiva_comum := false
 var _recarga_esquiva := 0.0
 var _voo_iniciou := false
+var _descida := 0.0                  # quanto o último toque no Shift ainda vai baixar a nuvem
+const DEGRAU_DO_VOO := 2.5
 const ALTURA_EM_PE := 1.8
 const ALTURA_AGACHADO := 1.17
 var recarga_dash := 0.0
@@ -720,7 +722,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _ler_intencao() -> Dictionary:
 	if em_menu:                       # com a ficha aberta o boneco fica parado
-		return {"mov": Vector2.ZERO, "pular": false, "dash": false, "correr": false, "agachar": false, "esquivar": false, "subir": false, "descer": false, "mirar": false,
+		return {"mov": Vector2.ZERO, "pular": false, "dash": false, "segurar_dash": false, "correr": false, "agachar": false, "esquivar": false, "subir": false, "descer": false, "mirar": false,
 			"atirar": false, "clique": false, "carregar": false, "prender": false, "veneno": false,
 			"chuva": false, "cancelar": false, "especial": false}
 	var habilidade_e := armeiro == null or not armeiro.bloqueia_habilidade_e()
@@ -730,6 +732,7 @@ func _ler_intencao() -> Dictionary:
 		"mov": Input.get_vector("esquerda", "direita", "frente", "tras"),
 		"pular": Input.is_action_just_pressed("pular"),
 		"dash": Input.is_action_just_pressed("dash"),
+		"segurar_dash": Input.is_action_pressed("dash"),
 		"correr": Input.is_action_pressed("correr"),
 		"agachar": Input.is_action_just_pressed("agachar"),
 		"esquivar": Input.is_action_just_pressed("esquivar"),
@@ -1002,8 +1005,7 @@ func _espaco_para_capsula(onde: Vector3) -> bool:
 
 func _mobilidade(dir: Vector3) -> void:
 	if nuvem != null:
-		_encerrar_voo()
-		return
+		return                          # voando, o Shift desce (ver _voar)
 	if recarga_dash > 0.0 or vigor < classe.dash_custo:
 		return
 	if sem_arma:
@@ -1041,6 +1043,7 @@ func _mobilidade(dir: Vector3) -> void:
 			nuvem = NuvemVoo.new()
 			add_child(nuvem)
 			_voo_iniciou = true
+			_descida = 0.0
 
 
 func _confirmar_sombra() -> void:
@@ -1079,7 +1082,17 @@ func _voar(dir: Vector3, i: Dictionary, delta: float) -> void:
 	if nuvem.tempo <= 0.0:
 		_encerrar_voo()
 		return
-	var subida := 3.9 if i["subir"] or _voo_iniciou else (-3.5 if i["descer"] else 0.0)
+	# Shift baixa o voo: um toque desce um pouco, segurando desce até pousar (o C também)
+	if i["dash"] and not _voo_iniciou:
+		_descida = DEGRAU_DO_VOO
+	if i["subir"]:
+		_descida = 0.0
+	var baixando: bool = i["descer"] or i["segurar_dash"] or _descida > 0.0
+	if _voo_iniciou and not i["descer"]:
+		baixando = false                    # o toque que sobe na nuvem não conta como descer
+	var subida := 3.9 if i["subir"] or (_voo_iniciou and not baixando) else (-4.0 if baixando else 0.0)
+	if baixando:
+		_descida = maxf(0.0, _descida - 4.0 * delta)
 	var teto := nuvem.teto()
 	if global_position.y >= teto and subida >= 0:
 		subida = clampf((teto - global_position.y) * 4.0, -3.5, subida)

@@ -677,7 +677,7 @@ func _testa_mobilidade_nova() -> void:
 	await _toque("dash")
 	_checa("Shift do cajado inicia voo com até 90 segundos", j.nuvem != null and j.nuvem.tempo > 89.0)
 	Input.action_press("pular")
-	await _espera(1.0)
+	await _espera(2.0)
 	Input.action_release("pular")
 	var altura := j.global_position.y
 	_checa("Espaço sobe durante o voo", altura > 2.5)
@@ -685,8 +685,15 @@ func _testa_mobilidade_nova() -> void:
 	await _espera(0.45)
 	Input.action_release("agachar")
 	_checa("C desce durante o voo sem agachar", j.global_position.y < altura - 0.6 and not j.agachado)
+	var antes_do_toque := j.global_position.y
 	await _toque("dash")
-	_checa("Shift encerra a nuvem", j.nuvem == null and j.recarga_dash > 0)
+	await _espera(1.0)
+	_checa("um toque no Shift baixa o voo sem derrubar", j.nuvem != null and j.global_position.y < antes_do_toque - 1.5
+		and j.global_position.y > antes_do_toque - 3.8, "%.1f -> %.1f" % [antes_do_toque, j.global_position.y])
+	Input.action_press("dash")
+	await _espera(4.0)
+	Input.action_release("dash")
+	_checa("segurar o Shift desce até pousar", j.nuvem == null and j.is_on_floor() and j.recarga_dash > 0)
 	await _por(Vector3(0, 0.05, 12))
 	await _toque("esquivar")
 	_checa("Alt é a esquiva comum", j.dando_dash and j._esquiva_comum)

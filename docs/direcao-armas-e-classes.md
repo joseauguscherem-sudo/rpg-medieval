@@ -26,7 +26,7 @@ O equipamento funciona por peça e é independente da família de arma. Um assas
 | Shift · Arco | Rolamento no chão e segundo pulo no ar |
 | Shift · Adaga | Salto sombrio. Mira num destino de até 30 m com apoio e espaço. Clica para confirmar ou usa botão direito para cancelar |
 | Shift · Espada | Investida curta para a frente com a espada |
-| Shift · Cajado | Nuvem de vento por até 90 s. Espaço sobe, C desce e outro Shift pousa |
+| Shift · Cajado | Nuvem de vento por até 90 s. Espaço sobe; Shift desce (toque baixa um pouco, segurando desce até pousar) |
 | Alt | Esquiva comum para todas as armas |
 | Botão direito · Espada e adaga | Fixa ou solta um alvo. A câmera acompanha enquanto o alvo estiver perto |
 
