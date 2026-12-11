@@ -43,9 +43,9 @@ func montar() -> void:
 			var caida := peca(cilindro_mesh(0.65, 0.7, 4.0, 9), coluna + Vector3(2.5, 0.65, 1.5), cinza, 110.0)
 			caida.rotation = Vector3(PI / 2.0, _rng.randf() * TAU, 0)
 	var marca := Node3D.new()
-	marca.position = Vector3(-55, 0, -462)
+	marca.position = Vector3(-100, 0, -462)
 	add_child(marca)
-	marcar_no_mapa(marca, Vector2(180, 74), Color(0.5, 0.4, 0.36))
+	marcar_no_mapa(marca, Vector2(24, 18), Color(0.5, 0.4, 0.36))
 
 	# a mega caverna: anel de rochas gigantes e arcos por cima, com a entrada pro sul
 	for i in 54:

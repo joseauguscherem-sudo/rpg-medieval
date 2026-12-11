@@ -390,6 +390,10 @@ func _testa_lobos() -> void:
 		j.vida = j.vida_max
 		var lutador := _lobo(ARENA + Vector3(0, 0.05, -6), golpe[1])
 		lutador._recarga_garra = 0.0 if golpe[2] == Lobo.Estado.GARRA else 99.0
+		lutador._recargas_do_lobo = {"bote": 99.0, "duplo": 99.0, "presada": 99.0, "carga": 99.0}
+		for sobra in mundo.get_children():
+			if sobra is Lobo and sobra != lutador:
+				sobra.queue_free()
 		lutador.alertar()
 		lutador._folga = 0.0
 		var usou := false

@@ -51,9 +51,9 @@ func _ready() -> void:
 	jogador.ponto_inicial = Vector3(0, 0.05, 5)
 
 	Ninhos.povoar(self, jogador, floresta)
-	MundoAberto.montar(self, jogador)
+	MundoAberto.montar(self, jogador, not _args.has("sem-bandos"))
 	# ferreiro e alquimista: na vila e nas cidades
-	for n: Array in [["ferreiro", Vector3(-5.5, 0, -17), -PI / 2.0, true], ["alquimista", Vector3(6.5, 0, -20), PI / 2.0, true],
+	for n: Array in [["ferreiro", Vector3(-5.6, 0, -25.5), -PI / 2.0, true], ["alquimista", Vector3(6.6, 0, -22.5), PI / 2.0, true],
 			["ferreiro", Vector3(-199, 0, -105.6), 0.0, false], ["alquimista", Vector3(194, 0, -128.4), PI, false]]:
 		var comerciante := Comerciante.new()
 		comerciante.tipo = n[0]

@@ -10,12 +10,12 @@ acima dele pra ir. **Inimigo não sobe junto com o jogador.**
 | Mata fechada | 4 a 7 | sim |
 | Mata funda | 7 a 10 | sim |
 | Arredores da toca | 9 a 12 | sim |
-| Lago e pântano | 7 a 13 | sim (bichos 7, 9, 11, 13) |
-| Acampamento dos bandidos | 12 a 16 (capitão 16) | não |
+| Lago e pântano | 7 a 13 | sim (sapo 7–9, espírito 8–11, árvore 12–13) |
+| Acampamento dos bandidos | 12 a 16 (capitão 16) | sim |
 | Lobisomem (chefe) | 15 | sim |
-| Floresta dos elfos negros | 18 a 23 | não |
-| Terras dos ogros | 24 a 30 | não |
-| Caverna dos dragões | 32, 34, 36 e 38 | não |
+| Floresta dos elfos negros | 18 a 23 | sim |
+| Terras dos ogros | 24 a 30 | sim |
+| Caverna dos dragões | 32, 34, 36 e 38 | sim |
 | Cidades, anões, terrenos | sem inimigo | |
 
 Mudou em relação ao material recebido: bandidos eram 8 e 12 (ficariam abaixo de quem já chegou lá);

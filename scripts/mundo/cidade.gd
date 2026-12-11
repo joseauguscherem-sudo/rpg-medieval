@@ -56,6 +56,7 @@ func _ready() -> void:
 	_montar_enfeites()
 	_montar_verde()
 	_montar_alvos()
+	_montar_oakhaven()
 
 
 # ---------------------------------------------------------------- céu e chão
@@ -410,3 +411,80 @@ func _montar_alvos() -> void:
 		var alvo := Alvo.new()
 		alvo.position = p
 		add_child(alvo)
+
+
+# ---------------------------------------------------------------- Oakhaven (lado viking)
+
+## O salão comprido, a casa de hidromel, a doca com barcos e a paliçada com portão.
+func _montar_oakhaven() -> void:
+	_salao_viking(Vector3(-25, 0, 17), 13.0, 6.0, "Salão de Oakhaven")
+	_salao_viking(Vector3(-27, 0, -35), 8.0, 7.0, "Hidromel")
+	for i in 4:
+		_barril(Vector3(-22.4, 0, -37.5 + i * 1.3))
+	_mesa(Vector3(-21.5, 0, -32.5))
+
+	# lago pequeno com doca e dois barcos
+	var lago := Vector3(28, 0, -34)
+	var agua_mat := StandardMaterial3D.new()
+	agua_mat.albedo_color = Color(0.1, 0.34, 0.42, 0.9)
+	agua_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	agua_mat.roughness = 0.08
+	agua_mat.metallic = 0.2
+	malha(self, cilindro_mesh(4.6, 4.6, 0.05, 28), lago + Vector3(0, 0.045, 0), agua_mat, 90.0, false)
+	for i in 16:
+		var a := TAU * i / 16.0
+		malha(self, Natureza.pedregulho(i % 3), lago + Vector3(cos(a) * 4.7, 0.08, sin(a) * 4.7), Natureza.material_rocha(0.4), 60.0).scale = Vector3.ONE * 0.35
+	solido(forma_cilindro(4.4, 1.2), lago + Vector3(0, 0.6, 0))
+	for i in 7:
+		malha(self, caixa_mesh(Vector3(0.55, 0.08, 1.9)), lago + Vector3(-4.6 + i * 0.6, 0.2, 0), _madeira, 60.0)
+	for x in [-4.4, -2.4, -0.8]:
+		for z in [-0.95, 0.95]:
+			malha(self, cilindro_mesh(0.09, 0.11, 0.8, 6), lago + Vector3(x, 0.3, z), _madeira, 50.0)
+	for b: Array in [[Vector3(0.6, 0.22, 1.9), 0.3], [Vector3(1.2, 0.22, -1.8), -0.5]]:
+		var casco := malha(self, caixa_mesh(Vector3(2.6, 0.3, 0.9)), lago + b[0], _madeira, 60.0)
+		casco.rotation.y = b[1]
+		for ponta in [-1.0, 1.0]:
+			var proa := malha(casco, cilindro_mesh(0.05, 0.42, 0.9, 4), Vector3(ponta * 1.6, 0.18, 0), _madeira, 60.0)
+			proa.rotation.z = -ponta * 1.1
+
+	# paliçada junto ao muro sul, com o portão no meio
+	for lado in [-1.0, 1.0]:
+		var x := 4.0
+		while x < 15.0:
+			var alto := 2.4 + 0.25 * sin(x * 7.0)
+			malha(self, cilindro_mesh(0.03, 0.22, alto, 6), Vector3(lado * x, alto / 2.0, 20.4), _madeira, 60.0)
+			x += 0.45
+		solido(forma_caixa(Vector3(11.0, 2.4, 0.4)), Vector3(lado * 9.5, 1.2, 20.4))
+		bloco(Vector3(0.6, 4.2, 0.6), Vector3(lado * 3.6, 2.1, 20.4), _madeira)
+	malha(self, caixa_mesh(Vector3(8.2, 0.5, 0.5)), Vector3(0, 4.0, 20.4), _madeira, 80.0)
+
+
+## Casa comprida de telhado alto, com as traves cruzadas nas pontas.
+func _salao_viking(p: Vector3, comp: float, larg: float, nome: String) -> void:
+	var corpo := bloco(Vector3(comp, 2.6, larg), p + Vector3(0, 1.3, 0), _madeira)
+	marcar_no_mapa(corpo, Vector2(comp, larg), Color(0.55, 0.36, 0.22))
+	var cume := PrismMesh.new()
+	cume.size = Vector3(larg + 1.4, larg * 0.62, comp + 0.8)
+	var telhado := malha(corpo, cume, Vector3(0, 1.3 + larg * 0.31, 0), textura("telhado", 1.6, Color(0.5, 0.42, 0.34)), 130.0)
+	telhado.rotation.y = PI / 2.0
+	for ponta in [-1.0, 1.0]:
+		for lado in [-1.0, 1.0]:
+			var trave := malha(corpo, caixa_mesh(Vector3(0.18, larg * 0.8, 0.18)),
+				Vector3(ponta * (comp / 2.0 + 0.45), 1.3 + larg * 0.5, lado * larg * 0.12), _madeira, 90.0)
+			trave.rotation.x = -lado * 0.62
+	var frente := -larg / 2.0 - 0.06 if p.z > 0.0 else larg / 2.0 + 0.06
+	malha(corpo, caixa_mesh(Vector3(1.6, 2.1, 0.12)), Vector3(0, -0.25, frente), cor(Color("#24160d")), 60.0, false)
+	for x in [-comp * 0.32, comp * 0.32]:
+		malha(corpo, caixa_mesh(Vector3(0.7, 0.5, 0.1)), Vector3(x, 0.15, frente), cor(Color("#f2c87a"), true), 60.0, false)
+	var letreiro := Label3D.new()
+	letreiro.text = nome
+	letreiro.position = Vector3(0, 1.15, frente * 1.04)
+	letreiro.rotation.y = PI if frente < 0.0 else 0.0
+	letreiro.font_size = 44
+	letreiro.pixel_size = 0.006
+	letreiro.outline_size = 8
+	letreiro.double_sided = false
+	letreiro.modulate = Color("#eee1b6")
+	letreiro.visibility_range_end = 40.0
+	corpo.add_child(letreiro)
+

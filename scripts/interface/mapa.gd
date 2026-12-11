@@ -38,7 +38,7 @@ func _p(x: float, z: float) -> Vector2:
 func _draw() -> void:
 	if jogador == null:
 		return
-	_escala = size.y / 740.0 if grande else size.x / 76.0
+	_escala = minf(size.x / 610.0, size.y / 750.0) if grande else size.x / 76.0
 	_foco = Vector2(0, -301) if grande else Vector2(jogador.global_position.x, jogador.global_position.z)
 	var tudo := Rect2(Vector2.ZERO, size)
 

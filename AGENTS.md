@@ -23,10 +23,16 @@ caminho antigo `C:\Users\José\rpg` é um atalho que aponta pra ela).
 Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto fica em subpastas:
 - `scripts/jogador/` jogador (movimento, câmera, vida, XP), boneco 3D, poses, golpes, rastro, roupa.
 - `scripts/armas/` combate comum e uma pasta por arma. `scripts/classes/` árvore de classes e maestria.
-- `scripts/inimigos/` `ninhos.gd` (onde nascem) e uma pasta por região (`lobos/`, `pantano/`); `lobos/lobo.gd` é a base.
-- `scripts/mundo/` vila, floresta, natureza, pântano, alvos de treino e `shaders/`.
+- `scripts/inimigos/`: `lobos/lobo.gd` é a base de todos; `lobos/poder_raro.gd` os golpes dos lobos;
+  `especies.gd` ficha e golpes dos outros; `monstro.gd` a cabeça deles; `corpos/` humanoide e criatura;
+  `povoador.gd` onde cada região nasce; `divindades.gd`; `ninhos.gd` os lobos da floresta.
+- `scripts/mundo/` vila, floresta, natureza, pântano, alvos e `shaders/`. `regioes.gd` é a planta do mundo
+  (retângulos, paredes e passagens); `regioes/` constrói cada uma; `fronteiras.gd`; `atmosfera.gd` o clima.
 - `scripts/interface/` HUD, ficha do Tab, aba Maestria, roda, mapa. `scripts/itens/` itens, saque e Forja.
-- `scripts/npcs/` armeiro. `scripts/nucleo/` entradas, save, som, efeitos, estilo e acertos.
+- `scripts/npcs/` armeiro e comerciantes (ferreiro, alquimista). `scripts/nucleo/` entradas, save, som, efeitos.
+- Golpe de inimigo novo: uma entrada em `especies.gd` (o teste força todos, um por um).
+- Foto de inimigos: `--monstro=id,nivel,metros;id,nivel,metros`. Sem os bandos: `--sem-bandos`.
+- **O repositório fica privado** (há modelos com licença que proíbe repassar: ver `assets/3d/LICENCAS.txt`).
 - `data/` dados. `assets/` modelos, texturas, sons. `tools/` geradores. `tests/` testes.
 - `docs/plano-de-integracao.md` **o que está sendo construído agora** (marcar o que ficar pronto);
   `docs/recebido/` material original do José (a Godot ignora).

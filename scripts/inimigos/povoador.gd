@@ -34,6 +34,22 @@ const BANDOS := {
 
 var jogador: Jogador
 var _nascidos := {}
+var _guardados: Array[Resource] = []
+var _fila: Array = []             # [bando, inimigo] esperando a vez de nascer
+var _quadro := 0
+
+
+## Carrega os modelos já na abertura, pra não engasgar quando o primeiro bando nasce.
+func _ready() -> void:
+	var arquivos := {CorpoHumano.EXTRA: true}
+	for ficha: Dictionary in Especies.todas().values():
+		if ficha["corpo"] == "criatura":
+			arquivos[ficha["arquivo"]] = true
+		else:
+			for peca: Array in ficha["pecas"]:
+				arquivos[peca[0]] = true
+	for arquivo: String in arquivos:
+		_guardados.append(load(arquivo))
 
 
 func _process(_delta: float) -> void:
@@ -45,14 +61,26 @@ func _process(_delta: float) -> void:
 		var bando: Dictionary = BANDOS[id]
 		var plano: Vector3 = jogador.global_position - bando["centro"]
 		if Vector2(plano.x, plano.z).length() < PERTO + bando["raio"]:
-			nascer(id)
+			_nascidos[id] = true
+			for i: Array in bando["inimigos"]:
+				_fila.append([bando, i])
+	# um de cada vez: criar o bando inteiro no mesmo quadro engasga o jogo
+	_quadro += 1
+	if not _fila.is_empty() and _quadro % 6 == 0:
+		var vez: Array = _fila.pop_front()
+		_do_bando(vez[0], vez[1])
 
 
+## O bando inteiro de uma vez (testes).
 func nascer(id: String) -> void:
 	_nascidos[id] = true
 	var bando: Dictionary = BANDOS[id]
 	for i: Array in bando["inimigos"]:
-		criar(get_parent(), jogador, i[0], randi_range(i[1], i[2]), bando["centro"] + i[3] + Vector3(0, 0.05, 0))
+		_do_bando(bando, i)
+
+
+func _do_bando(bando: Dictionary, i: Array) -> void:
+	criar(get_parent(), jogador, i[0], randi_range(i[1], i[2]), bando["centro"] + i[3] + Vector3(0, 0.05, 0))
 
 
 ## Um inimigo no mundo, com a chance de vir abençoado ou amaldiçoado.

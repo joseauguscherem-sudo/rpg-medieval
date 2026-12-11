@@ -49,7 +49,7 @@ func montar() -> void:
 	var marca := Node3D.new()
 	marca.position = MEIO
 	add_child(marca)
-	marcar_no_mapa(marca, Vector2(104, 120), Color(0.58, 0.47, 0.36))
+	marcar_no_mapa(marca, Vector2(22, 18), Color(0.55, 0.52, 0.5))
 
 	# vila anã no primeiro patamar (lado norte e oeste)
 	var piso := 5.0
