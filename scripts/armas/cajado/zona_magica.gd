@@ -210,7 +210,7 @@ func _girar(delta: float) -> void:
 		for alvo: Lobo in _lobos():
 			var rumo := global_position - alvo.global_position
 			rumo.y = 0.0
-			if rumo.length() > 0.7 and not alvo is Lobisomem:   # o chefe é pesado demais
+			if rumo.length() > 0.7 and alvo.pesado < 0.35 and not alvo is Lobisomem:   # os grandes não são arrastados
 				alvo.repelir(rumo.normalized() * minf(7.5, rumo.length() * 5.0))
 			if _ondas % 2 == 1:
 				_ferir(alvo, 4.0, VENTO)

@@ -1,0 +1,232 @@
+class_name Especies
+## Quem são os inimigos: corpo, números e golpes. Os golpes vêm do material do José
+## (docs/recebido/); cada um tem o próprio clipe, movimento de corpo e efeito.
+##
+## Golpe: tipo (ver monstro.gd), min/max (distância), rec (recarga), carga (aviso), dano (× o do nível),
+## clipe, ritmo, mov (movimento de corpo) e os campos de cada tipo.
+
+const RANGER_H := "res://assets/3d/inimigos/roupas/Male_Ranger.gltf"
+const RANGER_M := "res://assets/3d/inimigos/roupas/Female_Ranger.gltf"
+const CABECA := "res://assets/3d/heroi/cabeca.gltf"
+const ELFO_H := "res://assets/3d/inimigos/elfos/Elf_Male.glb"
+const ELFO_M := "res://assets/3d/inimigos/elfos/Elf_Female.glb"
+const ORC := "res://assets/3d/inimigos/orcs/Orc_Male.glb"
+const SAPO := "res://assets/3d/inimigos/sapo/sapo.glb"
+const DRAGAO := "res://assets/3d/inimigos/dragao/Dragon.fbx"
+const ARVORE := "res://assets/3d/inimigos/arvore/arvore.fbx"
+
+const PELE_ELFO := Color(0.46, 0.37, 0.62)
+const CABELO_BRANCO := Color(1.9, 1.9, 2.1)
+
+
+static func _bandido(tom: Color, mulher := false) -> Array:
+	return [[RANGER_M if mulher else RANGER_H, {"tinta": tom}], [CABECA, {}]]
+
+
+static func _elfo(arquivo: String, roupa: String) -> Array:
+	return [
+		[arquivo, {"so": ["Body"], "tinta": PELE_ELFO}],
+		[arquivo, {"so": ["Hair"], "tinta": CABELO_BRANCO}],
+		[arquivo, {"so": ["Eyes"], "tinta": Color(2.2, 0.5, 0.5)}],
+		[roupa, {"sem": ["Elf_", "Hood", "Pauldron"], "tinta": Color(0.32, 0.26, 0.4)}],
+	]
+
+
+static func _ogro(tom: Color) -> Array:
+	return [[ORC, {"tinta": tom}], [RANGER_H, {"so": ["Belt", "Pauldron", "Bracer"], "tinta": Color(0.55, 0.4, 0.3)}]]
+
+
+static func _dragao(nome: String, nivel: int, tom: Color, cor: Color, golpes: Array) -> Dictionary:
+	var mordida := {"id": "mordida_dragao", "nome": "Mordida", "tipo": "golpe", "min": 0.0, "max": 4.2, "rec": 3.4, "carga": 0.6,
+		"dano": 1.0, "clipe": "Dragon_Attack2", "ritmo": 1.1, "toques": [0.45], "dur": 0.95, "alcance": 4.6, "angulo": 0.9,
+		"mov": "bote"}
+	return {"nome": nome, "nivel": nivel, "corpo": "criatura", "arquivo": DRAGAO, "altura": 1.05, "tinta": tom, "voa": 0.7,
+		"clipes": {"Idle": "Dragon_Flying", "Walk": "Dragon_Flying", "Gallop": "Dragon_Flying", "Death": "Dragon_Death",
+			"Idle_HitReact_Left": "Dragon_Hit", "Idle_HitReact_Right": "Dragon_Hit"},
+		"repete": ["Dragon_Flying"], "raio": 1.5, "alto": 4.2, "vida": 7.0, "dano": 1.25, "vel": 6.0, "papel": "chefe",
+		"dist": [3.0, 9.0], "magico": true, "xp": 5.0, "cor": cor, "percepcao": 20.0, "pesado": 0.75,
+		"golpes": golpes + [mordida]}
+
+
+static func todas() -> Dictionary:
+	if _cache.is_empty():
+		_montar()
+	return _cache
+
+
+static func achar(id: String) -> Dictionary:
+	return todas()[id]
+
+
+static var _cache := {}
+
+
+static func _montar() -> void:
+	var fogo := Color("#ff7a2e")
+	var gelo := Color("#9fe0ff")
+	var raio := Color("#ffe36b")
+	var veneno := Color("#8fe05a")
+	var sombra := Color("#a65cff")
+	var agua := Color("#4fc3ff")
+
+	# ---------------------------------------------------------------- acampamento dos bandidos
+	_cache["bandido_espada"] = {"nome": "Bandido Espadachim", "corpo": "humano", "pecas": _bandido(Color(0.55, 0.45, 0.36)),
+		"arma": "espada", "altura": 1.0, "raio": 0.42, "alto": 1.8, "vida": 1.35, "dano": 1.0, "vel": 5.6, "papel": "agil",
+		"dist": [1.6, 2.4], "magico": false, "xp": 1.2, "cor": Color("#c9a064"), "golpes": [
+			{"id": "corte_sujo", "nome": "Corte sujo", "tipo": "golpe", "min": 0.0, "max": 2.6, "rec": 3.2, "carga": 0.45, "dano": 1.0,
+				"clipe": "u2/Sword_Regular_B", "ritmo": 1.15, "toques": [0.26], "dur": 0.75, "alcance": 2.8, "angulo": 1.1,
+				"mov": "agacha", "efeito": {"vulneravel": 3.0}},
+			{"id": "estocada_rapida", "nome": "Estocada rápida", "tipo": "golpe", "min": 2.4, "max": 5.5, "rec": 5.0, "carga": 0.5,
+				"dano": 1.25, "clipe": "u2/Sword_Dash", "ritmo": 1.4, "toques": [0.34], "dur": 0.8, "alcance": 2.2, "angulo": 0.6,
+				"avanco": 3.8, "mov": "inclina"},
+		]}
+	_cache["bandido_arco"] = {"nome": "Bandido Atirador", "corpo": "humano", "pecas": _bandido(Color(0.42, 0.5, 0.38), true),
+		"arma": "arco", "altura": 0.98, "raio": 0.4, "alto": 1.75, "vida": 1.0, "dano": 1.0, "vel": 5.4, "papel": "longe",
+		"dist": [7.0, 14.0], "magico": false, "xp": 1.2, "cor": Color("#c9a064"), "golpes": [
+			{"id": "tiro_marcado", "nome": "Tiro marcado", "tipo": "tiro", "min": 4.0, "max": 18.0, "rec": 3.0, "carga": 0.75,
+				"dano": 1.15, "clipe": "Pistol_Shoot", "clipe_carga": "Pistol_Aim_Neutral", "ritmo": 1.0, "dur": 0.45, "vel": 28.0,
+				"projetil": "flecha", "mira": true, "mov": "firme"},
+			{"id": "flecha_incendiaria", "nome": "Flecha incendiária", "tipo": "arremesso", "min": 5.0, "max": 16.0, "rec": 7.5,
+				"carga": 0.85, "dano": 0.7, "clipe": "Pistol_Shoot", "clipe_carga": "Pistol_Aim_Up", "ritmo": 0.8, "dur": 0.6,
+				"voo": 0.75, "raio": 2.0, "projetil": "flecha_fogo", "cor": fogo, "mov": "empina",
+				"zona": {"dura": 4.0, "dano": 0.22}},
+		]}
+	_cache["capitao"] = {"nome": "Capitão dos Bandidos", "corpo": "humano", "pecas": _bandido(Color(0.62, 0.2, 0.16)),
+		"arma": "espada_adaga", "altura": 1.15, "raio": 0.5, "alto": 2.1, "vida": 3.2, "dano": 1.2, "vel": 6.0, "papel": "chefe",
+		"dist": [1.8, 3.0], "magico": false, "xp": 4.0, "cor": Color("#e0663c"), "pesado": 0.4, "golpes": [
+			{"id": "bomba_fumaca", "nome": "Bomba de fumaça", "tipo": "fumaca", "min": 0.0, "max": 5.0, "rec": 9.0, "carga": 0.45,
+				"dano": 0.3, "clipe": "u2/OverhandThrow", "ritmo": 1.5, "dur": 0.7, "raio": 3.2, "mov": "recua",
+				"seguir": "combo_capitania"},
+			{"id": "armadilha_chao", "nome": "Armadilha", "tipo": "armadilha", "min": 1.5, "max": 8.0, "rec": 10.0, "carga": 0.6,
+				"dano": 0.9, "clipe": "Fixing_Kneeling", "ritmo": 2.2, "dur": 0.8, "mov": "agacha"},
+			{"id": "combo_capitania", "nome": "Chute e corte cruzado", "tipo": "golpe", "min": 0.0, "max": 3.2, "rec": 5.0,
+				"carga": 0.45, "dano": 0.75, "clipe": "u2/Sword_Regular_Combo", "ritmo": 1.15, "toques": [0.25, 0.65, 1.1],
+				"dur": 1.5, "alcance": 3.0, "angulo": 1.0, "avanco": 1.6, "mov": "combo", "efeito": {"empurra": 5.0}},
+		]}
+
+	# ---------------------------------------------------------------- pântano e lago
+	_cache["sapo"] = {"nome": "Sapo Gigante", "corpo": "criatura", "arquivo": SAPO, "altura": 1.25,
+		"clipes": {"Idle": "Frog_Idle", "Walk": "Frog_Jump", "Gallop": "Frog_Jump", "Death": "Frog_Death",
+			"Idle_HitReact_Left": "Frog_Idle", "Idle_HitReact_Right": "Frog_Idle"},
+		"repete": ["Frog_Idle", "Frog_Jump"], "raio": 1.0, "alto": 1.9, "vida": 1.9, "dano": 1.0, "vel": 4.6, "papel": "tanque",
+		"dist": [2.5, 6.0], "magico": false, "xp": 1.4, "cor": veneno, "golpes": [
+			{"id": "lingua_arpao", "nome": "Língua arpão", "tipo": "lingua", "min": 3.5, "max": 11.0, "rec": 5.5, "carga": 0.65,
+				"dano": 0.7, "clipe": "Frog_Attack", "ritmo": 1.2, "dur": 0.7, "mov": "recua"},
+			{"id": "salto_lama", "nome": "Salto esmagador", "tipo": "salto", "min": 2.0, "max": 8.0, "rec": 6.0, "carga": 0.75,
+				"dano": 1.3, "clipe": "Frog_Jump", "ritmo": 1.0, "dur": 0.75, "raio": 2.8, "arco": 2.6, "cor": Color("#8a6b3a"),
+				"mov": "agacha", "efeito": {"lento": 3.0}},
+			{"id": "cuspe_acido", "nome": "Cuspe ácido", "tipo": "arremesso", "min": 3.0, "max": 10.0, "rec": 7.0, "carga": 0.6,
+				"dano": 0.5, "clipe": "Frog_Attack", "ritmo": 0.7, "dur": 0.8, "voo": 0.6, "raio": 1.9, "projetil": "bola",
+				"cor": veneno, "mov": "empina", "zona": {"dura": 5.0, "dano": 0.25}},
+		]}
+	_cache["espirito_agua"] = {"nome": "Espírito das Águas", "corpo": "humano",
+		"pecas": [[ELFO_M, {"so": ["Body", "Hair"], "tinta": Color(0.5, 1.2, 1.7)}]], "arma": "", "altura": 1.05,
+		"agua": true, "voa": 0.35, "raio": 0.45, "alto": 2.0, "vida": 1.3, "dano": 1.05, "vel": 5.6, "papel": "longe",
+		"dist": [5.5, 11.0], "magico": true, "xp": 1.5, "cor": agua, "golpes": [
+			{"id": "jato_pressao", "nome": "Jato de pressão", "tipo": "tiro", "min": 3.0, "max": 15.0, "rec": 2.8, "carga": 0.5,
+				"dano": 0.9, "clipe": "Spell_Simple_Shoot", "ritmo": 1.1, "dur": 0.5, "vel": 22.0, "projetil": "jato", "mira": true,
+				"cor": agua, "mov": "recua"},
+			{"id": "prisao_agua", "nome": "Prisão de redemoinho", "tipo": "zona", "min": 3.0, "max": 13.0, "rec": 8.0, "carga": 0.9,
+				"dano": 0.5, "clipe": "u2/Idle_Rail_Call", "ritmo": 1.0, "dur": 0.8, "raio": 2.4, "cor": agua, "mov": "gira",
+				"efeito": {"enraiza": 1.6, "puxa": 7.0}},
+			{"id": "forma_liquida", "nome": "Forma líquida", "tipo": "liquido", "min": 0.0, "max": 4.0, "rec": 9.0, "carga": 0.3,
+				"dano": 0.0, "clipe": "u2/Slide", "ritmo": 1.0, "dur": 1.6, "cor": agua, "mov": "derrete"},
+		]}
+	_cache["arvore_ancia"] = {"nome": "Árvore Anciã", "corpo": "criatura", "arquivo": ARVORE, "altura": 1.1,
+		"textura": "res://assets/3d/inimigos/arvore/arvore_cor.png", "normal": "res://assets/3d/inimigos/arvore/arvore_normal.png",
+		"clipes": {"Idle": "Idle", "Walk": "Run", "Gallop": "Run", "Death": "Death1", "Idle_HitReact_Left": "Idle",
+			"Idle_HitReact_Right": "Idle"},
+		"repete": ["Idle", "Run"], "raio": 1.0, "alto": 3.8, "vida": 4.2, "dano": 1.4, "vel": 3.2, "papel": "tanque",
+		"dist": [2.0, 4.0], "magico": true, "xp": 3.0, "cor": Color("#9fbf5a"), "pesado": 0.6, "golpes": [
+			{"id": "esmagamento_galho", "nome": "Esmagamento de galho", "tipo": "golpe", "min": 0.0, "max": 4.2, "rec": 3.4,
+				"carga": 0.8, "dano": 1.3, "clipe": "Attack_1", "ritmo": 1.0, "toques": [0.55], "dur": 1.3, "alcance": 4.6,
+				"angulo": 0.8, "mov": "tomba", "cor": Color("#c7a25a")},
+			{"id": "raizes_aprisionadoras", "nome": "Raízes aprisionadoras", "tipo": "zona", "min": 3.5, "max": 14.0, "rec": 7.0,
+				"carga": 0.85, "dano": 0.6, "clipe": "Attack2", "ritmo": 1.0, "dur": 1.1, "raio": 2.2, "visual": "raizes",
+				"cor": Color("#8a6b3a"), "efeito": {"enraiza": 1.8}, "mov": "firme"},
+			{"id": "nuvem_esporos", "nome": "Nuvem de esporos", "tipo": "zona", "min": 0.0, "max": 5.0, "rec": 8.0, "carga": 0.75,
+				"dano": 0.2, "clipe": "Attack3", "ritmo": 0.9, "dur": 1.2, "raio": 4.4, "em_si": true, "visual": "nuvem",
+				"cor": veneno, "persiste": 4.0, "mov": "treme"},
+		]}
+
+	# ---------------------------------------------------------------- floresta dos elfos negros
+	_cache["elfo_assassino"] = {"nome": "Elfo Negro Assassino", "corpo": "humano", "pecas": _elfo(ELFO_H, RANGER_H),
+		"arma": "adagas", "altura": 1.02, "raio": 0.42, "alto": 1.85, "vida": 1.6, "dano": 1.1, "vel": 7.2, "papel": "agil",
+		"dist": [1.6, 2.8], "magico": true, "xp": 1.6, "cor": sombra, "golpes": [
+			{"id": "passo_sombras", "nome": "Passo das sombras", "tipo": "teleporte", "min": 4.0, "max": 14.0, "rec": 6.0,
+				"carga": 0.5, "dano": 0.0, "clipe": "Roll", "ritmo": 1.5, "dur": 0.4, "cor": sombra, "mov": "some",
+				"seguir": "laminas_envenenadas"},
+			{"id": "laminas_envenenadas", "nome": "Lâminas envenenadas", "tipo": "golpe", "min": 0.0, "max": 2.6, "rec": 3.2,
+				"carga": 0.4, "dano": 0.8, "clipe": "u2/Sword_Regular_A", "ritmo": 1.3, "toques": [0.18, 0.48], "dur": 0.85,
+				"alcance": 2.6, "angulo": 1.1, "cor": veneno, "mov": "gira_meio", "efeito": {"veneno": 0.5}},
+		]}
+	_cache["elfo_arcanista"] = {"nome": "Elfo Negro Arcanista", "corpo": "humano", "pecas": _elfo(ELFO_M, RANGER_M),
+		"arma": "cajado", "altura": 1.0, "raio": 0.42, "alto": 1.8, "vida": 1.4, "dano": 1.15, "vel": 5.8, "papel": "longe",
+		"dist": [6.0, 13.0], "magico": true, "xp": 1.6, "cor": sombra, "golpes": [
+			{"id": "cristal_sombrio", "nome": "Cristal sombrio", "tipo": "tiro", "min": 3.0, "max": 16.0, "rec": 2.8, "carga": 0.55,
+				"dano": 1.0, "clipe": "Spell_Simple_Shoot", "ritmo": 1.0, "dur": 0.55, "vel": 19.0, "projetil": "cristal",
+				"cor": sombra, "mira": true, "mov": "inclina"},
+			{"id": "domo_escuridao", "nome": "Domo de escuridão", "tipo": "zona", "min": 2.0, "max": 12.0, "rec": 10.0,
+				"carga": 0.85, "dano": 0.18, "clipe": "Spell_Simple_Enter", "clipe_carga": "u2/Idle_Rail_Call", "ritmo": 1.0,
+				"dur": 0.8, "raio": 4.0, "visual": "domo", "cor": sombra, "persiste": 5.0, "mov": "levita",
+				"efeito": {"lento": 1.0, "cegueira": 1.0}},
+		]}
+
+	# ---------------------------------------------------------------- terras dos ogros
+	_cache["ogro_esmagador"] = {"nome": "Ogro Esmagador", "corpo": "humano", "pecas": _ogro(Color(0.85, 0.95, 0.8)),
+		"arma": "clava", "altura": 1.75, "raio": 0.85, "alto": 3.2, "vida": 4.2, "dano": 1.4, "vel": 4.2, "papel": "tanque",
+		"dist": [2.0, 4.0], "magico": false, "xp": 2.5, "cor": Color("#d98e4a"), "pesado": 0.55, "percepcao": 16.0, "golpes": [
+			{"id": "clava_sismica", "nome": "Clava sísmica", "tipo": "linha", "min": 0.0, "max": 8.0, "rec": 5.0, "carga": 0.95,
+				"dano": 1.25, "clipe": "u2/Sword_Heavy_Combo", "ritmo": 0.9, "toques": [0.45], "dur": 1.2, "alcance": 10.0,
+				"largura": 2.2, "visual": "pedras", "mov": "tomba"},
+			{"id": "investida_cega", "nome": "Investida cega", "tipo": "investida", "min": 5.0, "max": 15.0, "rec": 8.0,
+				"carga": 0.95, "dano": 1.5, "clipe": "u2/Shield_Dash", "ritmo": 0.8, "dur": 1.1, "vel": 12.5, "tonto": 2.2,
+				"mov": "cabecada"},
+		]}
+	_cache["ogro_arremessador"] = {"nome": "Ogro Arremessador", "corpo": "humano", "pecas": _ogro(Color(1.05, 0.9, 0.7)),
+		"arma": "", "altura": 1.6, "raio": 0.8, "alto": 3.0, "vida": 3.4, "dano": 1.35, "vel": 4.0, "papel": "longe",
+		"dist": [6.0, 15.0], "magico": false, "xp": 2.5, "cor": Color("#d98e4a"), "pesado": 0.55, "percepcao": 18.0, "golpes": [
+			{"id": "arremesso_pedregulho", "nome": "Arremesso de pedregulho", "tipo": "arremesso", "min": 4.5, "max": 18.0,
+				"rec": 4.2, "carga": 0.95, "dano": 1.3, "clipe": "u2/OverhandThrow", "ritmo": 1.0, "dur": 0.9, "voo": 0.85,
+				"raio": 2.8, "projetil": "pedra", "cor": Color("#c9a064"), "mov": "gira_meio"},
+			{"id": "pisao_repulsao", "nome": "Pisão", "tipo": "area", "min": 0.0, "max": 3.4, "rec": 5.5, "carga": 0.65,
+				"dano": 0.9, "clipe": "u2/NinjaJump_Land", "ritmo": 0.9, "dur": 0.8, "raio": 4.0, "mov": "pisa",
+				"cor": Color("#c9a064"), "efeito": {"empurra": 13.0}},
+		]}
+
+	# ---------------------------------------------------------------- ruínas dos dragões
+	_cache["dragao_fogo"] = _dragao("Dragão do Fogo", 32, Color(1.7, 0.55, 0.35), fogo, [
+		{"id": "sopro_chamas", "nome": "Sopro de chamas", "tipo": "cone", "min": 2.0, "max": 12.0, "rec": 6.0, "carga": 1.0,
+			"dano": 0.3, "clipe": "Dragon_Attack", "ritmo": 0.45, "dur": 1.7, "alcance": 13.0, "angulo": 0.55, "cor": fogo,
+			"varre": 0.9, "mov": "sopro", "chao": {"dura": 4.0, "dano": 0.18}},
+		{"id": "golpe_cauda", "nome": "Golpe de cauda", "tipo": "area", "min": 0.0, "max": 5.5, "rec": 4.5, "carga": 0.65,
+			"dano": 1.1, "clipe": "Dragon_Attack2", "ritmo": 0.8, "dur": 0.9, "raio": 6.0, "cor": fogo, "mov": "volta",
+			"efeito": {"empurra": 11.0}},
+		{"id": "chuva_brasas", "nome": "Chuva de brasas", "tipo": "chuva", "min": 0.0, "max": 20.0, "rec": 12.0, "carga": 0.9,
+			"dano": 0.7, "clipe": "Dragon_Attack", "ritmo": 0.3, "dur": 1.6, "raio": 2.2, "quantas": 7, "cor": fogo,
+			"mov": "empina", "zona": {"dura": 5.0, "dano": 0.2}},
+	])
+	_cache["dragao_gelo"] = _dragao("Dragão do Gelo", 34, Color(0.8, 1.25, 1.9), gelo, [
+		{"id": "sopro_nevasca", "nome": "Sopro de nevasca", "tipo": "cone", "min": 2.0, "max": 12.0, "rec": 6.0, "carga": 1.0,
+			"dano": 0.26, "clipe": "Dragon_Attack", "ritmo": 0.4, "dur": 1.8, "alcance": 12.0, "angulo": 0.6, "cor": gelo,
+			"mov": "sopro_baixo", "efeito": {"lento": 3.0}},
+		{"id": "estalactites_gelo", "nome": "Estalactites", "tipo": "chuva", "min": 0.0, "max": 22.0, "rec": 9.0, "carga": 0.9,
+			"dano": 0.9, "clipe": "Dragon_Attack2", "ritmo": 0.4, "dur": 1.4, "raio": 1.8, "quantas": 8, "cor": gelo,
+			"visual": "estalactite", "mov": "bate_asas"},
+	])
+	_cache["dragao_raio"] = _dragao("Dragão do Raio", 36, Color(1.7, 1.5, 0.5), raio, [
+		{"id": "relampago_linha", "nome": "Relâmpago", "tipo": "linha", "min": 2.0, "max": 18.0, "rec": 5.0, "carga": 0.85,
+			"dano": 1.2, "clipe": "Dragon_Attack", "ritmo": 1.4, "toques": [0.15], "dur": 0.6, "alcance": 22.0, "largura": 1.8,
+			"visual": "raio", "cor": raio, "mov": "recua"},
+		{"id": "rasante_eletrico", "nome": "Rasante elétrico", "tipo": "investida", "min": 5.0, "max": 18.0, "rec": 9.0,
+			"carga": 1.0, "dano": 1.2, "clipe": "Dragon_Flying", "ritmo": 2.6, "dur": 1.0, "vel": 19.0, "cor": raio,
+			"trilha": {"dura": 3.5, "dano": 0.2}, "mov": "rasante"},
+	])
+	_cache["dragao_veneno"] = _dragao("Dragão do Veneno", 38, Color(0.7, 1.45, 0.45), veneno, [
+		{"id": "baforada_acida", "nome": "Baforada ácida", "tipo": "cone", "min": 2.0, "max": 11.0, "rec": 6.0, "carga": 1.0,
+			"dano": 0.24, "clipe": "Dragon_Attack2", "ritmo": 0.45, "dur": 1.7, "alcance": 11.0, "angulo": 0.7, "cor": veneno,
+			"mov": "sopro", "efeito": {"veneno": 0.35, "vulneravel": 4.0}},
+		{"id": "pocas_toxicas", "nome": "Poças tóxicas", "tipo": "chuva", "min": 0.0, "max": 22.0, "rec": 10.0, "carga": 0.9,
+			"dano": 0.4, "clipe": "Dragon_Attack", "ritmo": 0.35, "dur": 1.4, "raio": 2.4, "quantas": 6, "cor": veneno,
+			"mov": "treme", "zona": {"dura": 7.0, "dano": 0.2}},
+	])

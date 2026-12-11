@@ -57,7 +57,7 @@ func tocar(nome: String, ritmo := 1.0) -> void:
 
 
 ## Começa o clipe do zero (para os golpes, que se repetem).
-func golpe(clipe: String, ritmo := 1.0) -> void:
+func golpe(clipe: String, ritmo := 1.0, _de := 0.0) -> void:
 	_atual = clipe
 	_tocador.stop()
 	_tocador.play(clipe, 0.08)

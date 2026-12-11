@@ -22,6 +22,7 @@ var _cheio_carga: StyleBoxFlat
 var _aviso: Label
 var _tempo_aviso := 0.0
 var _ferida: ColorRect
+var _escuro: ColorRect            # cegueira (escuridão e fumaça)
 var _ajuda: PanelContainer
 const PODERES_EQUIPADOS := {
 	"botas": [Forja.BOTAS, "Passo Fantasma"],
@@ -48,6 +49,11 @@ func _ready() -> void:
 	_ferida.color = Color(0.8, 0.05, 0.05, 0.0)
 	_ferida.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ferida)
+	_escuro = ColorRect.new()
+	_escuro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_escuro.color = Color(0.06, 0.03, 0.1, 0.0)
+	_escuro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_escuro)
 
 	# alto à esquerda: nível, moedas e a arma
 	_txt_classe = _rotulo(18)
@@ -272,6 +278,7 @@ func _process(delta: float) -> void:
 	_tempo_aviso -= delta
 	_aviso.visible = _tempo_aviso > 0.0
 	_ferida.color.a = move_toward(_ferida.color.a, 0.18 if jogador.morto else 0.0, delta)
+	_escuro.color.a = move_toward(_escuro.color.a, 0.78 if jogador.cego > 0.0 else 0.0, delta * 3.0)
 
 	if _arma_ajuda != jogador.arma + jogador.caminho[jogador.arma] or _tinha_arma == jogador.sem_arma:
 		_atualizar_ajuda()

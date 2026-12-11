@@ -49,7 +49,7 @@ func _ready() -> void:
 	jogador.ponto_inicial = Vector3(0, 0.05, 5)
 
 	Ninhos.povoar(self, jogador, floresta)
-	Pantano.povoar(self, jogador)
+	MundoAberto.montar(self, jogador)
 	Progresso.ativo = get_tree().current_scene == self and OS.get_cmdline_user_args().is_empty()
 	Progresso.carregar(jogador)
 	if _args.has("lobo"):

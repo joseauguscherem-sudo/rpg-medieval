@@ -50,6 +50,8 @@ static func povoar(pai: Node, jogador: Jogador, floresta: Floresta) -> void:
 				lobo.area = zona["area"]
 				lobo.floresta = floresta
 				pai.add_child(lobo)
+				if lobo.nivel >= 4:
+					Divindades.sortear(lobo, false, 0.12)
 	bando += 1
 	for t in TOCA:
 		if t[1] == 12:                      # o lugar do dono da toca é do chefe

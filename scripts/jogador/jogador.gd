@@ -43,6 +43,8 @@ var combate_arma := CombateArmas.new()
 var enraizado := 0.0
 var lento := 0.0
 var vulneravel := 0.0              # leva mais dano (golpe de pedra do chefe)
+var cego := 0.0                    # escuridão dos elfos e fumaça: a tela escurece
+var _empurrado := Vector3.ZERO
 ## Cada arma sobe usando: id → [nível, xp]
 var maestria := {"espada": [1, 0], "adaga": [1, 0], "arco": [1, 0], "cajado": [1, 0]}
 var poderes_da_forja := PoderesDaForja.new()
@@ -606,6 +608,16 @@ func receber_dano(quanto: float, fisico_direto := true) -> void:
 		_cair()
 
 
+## Estanca sangue e veneno (poções e testes).
+func sangramento_zerar() -> void:
+	_sangue_resta = 0.0
+
+
+## Empurrão ou puxão de um golpe inimigo.
+func empurrar(impulso: Vector3) -> void:
+	_empurrado = impulso
+
+
 ## Sangramento: perde "total" de vida aos poucos, por "segundos".
 func sangrar(total: float, segundos: float) -> void:
 	if morto:
@@ -623,7 +635,7 @@ func _processar_sangue(delta: float) -> void:
 		return
 	_sangue_t = 0.0
 	var perde := _sangue_por_seg * 0.5
-	vida = maxf(0.0, vida - perde)
+	vida = maxf(1.0 if durabilidade_de_teste else 0.0, vida - perde)
 	_sem_dano = 0.0
 	Efeitos.numero(get_parent(), global_position + Vector3(randf_range(-0.4, 0.4), 1.7, 0), "-%d" % maxi(1, roundi(perde)), Color(0.9, 0.42, 0.38))
 	Efeitos.explosao(get_parent(), global_position + Vector3(0, 1.0, 0), Color(0.7, 0.05, 0.08), 8, 1.8, false)
@@ -646,6 +658,8 @@ func marcar_agressor(quem: Node3D, nome: String, golpe: String) -> void:
 
 func _cair() -> void:
 	poderes_da_forja.carga_dos_touros = 0.0
+	cego = 0.0
+	_empurrado = Vector3.ZERO
 	_dispensar_clones()
 	_limpar_sombra()
 	_encerrar_voo(false)
@@ -734,6 +748,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_aplicar(_ler_intencao(), delta)
 	move_and_slide()
+	cego = maxf(0.0, cego - delta)
+	if _empurrado.length() > 0.2:
+		move_and_collide(_empurrado * delta)
+		_empurrado = _empurrado.move_toward(Vector3.ZERO, 42.0 * delta)
 
 
 func _aplicar(i: Dictionary, delta: float) -> void:
@@ -967,7 +985,7 @@ func superficie_segura(de: Vector3, ate: Vector3) -> Variant:
 	if batida.is_empty() or batida.normal.y < 0.62:
 		return null
 	var destino: Vector3 = batida.position + Vector3.UP * 0.045
-	if destino.z < Floresta.FUNDO or destino.z > Cidade.FUNDO_SUL or (absf(destino.x) > Floresta.LADO and absf(global_position.x) <= Floresta.LADO):
+	if absf(global_position.x) < Regioes.LIMITES.end.x and not Regioes.dentro_do_mundo(destino):
 		return null
 	return destino if _espaco_para_capsula(destino) else null
 
@@ -996,10 +1014,15 @@ func _voar(dir: Vector3, i: Dictionary, delta: float) -> void:
 		dir = Vector3.ZERO
 		subida = 0.0
 	var vel := dir * 7.2
-	if absf(absf(global_position.x) - Floresta.LADO) < 1.0 and signf(vel.x) == signf(global_position.x):
-		vel.x = 0.0
-	if (global_position.z <= Floresta.FUNDO + 2.0 and vel.z < 0.0) or (global_position.z >= Cidade.FUNDO_SUL - 2.0 and vel.z > 0.0):
-		vel.z = 0.0
+	# a nuvem não passa por cima das paredes entre as regiões
+	if Regioes.dentro_do_mundo(global_position) and not Regioes.dentro_do_mundo(global_position + vel * 0.25, 0.2):
+		vel = Vector3.ZERO
+	for parede: Array in Regioes.PAREDES:
+		var agora := Vector2(global_position.x, global_position.z)
+		var depois := agora + Vector2(vel.x, vel.z) * 0.25
+		var cruza: Variant = Geometry2D.segment_intersects_segment(agora, depois, parede[0], parede[1])
+		if cruza != null and not parede[2].any(func(p): return p.distance_to(cruza) < Regioes.LARGURA / 2.0):
+			vel = Vector3.ZERO
 	velocity = velocity.move_toward(Vector3(vel.x, subida, vel.z), 29.0 * delta)
 	if dir.length_squared() > 0.04:
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 14.0 * delta))

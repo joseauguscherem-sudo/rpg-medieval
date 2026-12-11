@@ -38,8 +38,8 @@ func _p(x: float, z: float) -> Vector2:
 func _draw() -> void:
 	if jogador == null:
 		return
-	_escala = size.y / 466.0 if grande else size.x / 76.0
-	_foco = Vector2(0, -190) if grande else Vector2(jogador.global_position.x, jogador.global_position.z)
+	_escala = size.y / 740.0 if grande else size.x / 76.0
+	_foco = Vector2(0, -301) if grande else Vector2(jogador.global_position.x, jogador.global_position.z)
 	var tudo := Rect2(Vector2.ZERO, size)
 
 	draw_rect(tudo, PAPEL)
@@ -47,9 +47,10 @@ func _draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	for i in 60:
-		var q := _p(rng.randf_range(-150, 150), rng.randf_range(-420, 55))
+		var q := _p(rng.randf_range(-290, 290), rng.randf_range(-660, 55))
 		draw_circle(q, rng.randf_range(2.0, 9.0) * _escala, Color(0.62, 0.5, 0.3, 0.06), true, -1.0, true)
 
+	_regioes()
 	_mata(tudo)
 	_cidade()
 	_pantano()
@@ -70,8 +71,8 @@ func _draw() -> void:
 
 	var fonte := get_theme_default_font()
 	if grande:
-		_texto(fonte, _p(0, 36), "VILA", 18)
-		_texto(fonte, _p(-48, -105), "Floresta dos Lobos", 16)
+		_texto(fonte, _p(0, 36), "OAKHAVEN", 15)
+		_texto(fonte, _p(-48, -135), "Floresta dos Lobos", 14)
 		_texto(fonte, _p(-40, -305), "Mata Funda", 16)
 		if Floresta.toca_descoberta:
 			_texto(fonte, _p(Floresta.CAVERNA.x - 10, Floresta.CAVERNA.z - 22), "Toca", 15)
@@ -113,7 +114,10 @@ func _mata(tudo: Rect2) -> void:
 	draw_colored_polygon(borda, MATA)
 
 	var principal: Array = Floresta.TRILHA if Floresta.toca_descoberta else Floresta.TRILHA.slice(0, Floresta.FIM_DA_TERRA + 1)
-	for caminho in [[principal, 3.6], [Floresta.RAMAL_LAGO, 2.6], [Floresta.RAMAL_ACAMPAMENTO, 2.6]]:
+	var caminhos := [[principal, 3.6], [Floresta.RAMAL_LAGO, 2.6], [Floresta.RAMAL_ACAMPAMENTO, 2.6]]
+	for saida: Array in Floresta.SAIDAS:
+		caminhos.append([saida, 2.2])
+	for caminho in caminhos:
 		var trilha := PackedVector2Array()
 		for ponto: Vector2 in caminho[0]:
 			trilha.append(_p(ponto.x, ponto.y))
@@ -134,6 +138,27 @@ func _mata(tudo: Rect2) -> void:
 		draw_colored_polygon(arvore, ARVORE)
 		arvore.append(arvore[0])
 		draw_polyline(arvore, TINTA, 1.0, true)
+
+
+## As outras regiões, cada uma com a sua cor, as passagens e o nível dos inimigos.
+func _regioes() -> void:
+	var fonte := get_theme_default_font()
+	for id in Regioes.TODAS:
+		var r: Rect2 = Regioes.TODAS[id]["ret"]
+		var area := Rect2(_p(r.position.x, r.position.y), r.size * _escala)
+		draw_rect(area, Color(Regioes.TODAS[id]["tinta"], 0.62))
+		draw_rect(area, Color(TINTA, 0.7), false, 1.5)
+	for parede: Array in Regioes.PAREDES:
+		for passagem: Vector2 in parede[2]:
+			draw_circle(_p(passagem.x, passagem.y), maxf(3.0, 7.0 * _escala), ESTRADA, true, -1.0, true)
+	if not grande:
+		return
+	for id in Regioes.TODAS:
+		var dados: Dictionary = Regioes.TODAS[id]
+		var c: Vector2 = (dados["ret"] as Rect2).get_center()
+		_texto(fonte, _p(c.x, c.y), dados["nome"], 12 if id.begins_with("lote") else 13)
+		if dados["nivel"] != Vector2i.ZERO:
+			_texto(fonte, _p(c.x, c.y) + Vector2(0, 14), "nv %d–%d" % [dados["nivel"].x, dados["nivel"].y], 11)
 
 
 func _pantano() -> void:

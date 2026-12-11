@@ -17,6 +17,14 @@ const TRILHA := [Vector2(0, -50), Vector2(-8, -85), Vector2(6, -125), Vector2(-4
 const FIM_DA_TERRA := 7            # ponto da trilha onde o caminho se apaga
 const RAMAL_LAGO := [Vector2(6, -125), Vector2(24, -142), Vector2(38, -162), Vector2(44, -172)]
 const RAMAL_ACAMPAMENTO := [Vector2(-18, -205), Vector2(-40, -204), Vector2(-56, -192), Vector2(-68, -190)]
+## Trilhas que levam às passagens pras outras regiões.
+const SAIDAS := [
+	[Vector2(-8, -85), Vector2(-52, -118), Vector2(-84, -112), Vector2(-111, -115)],     # Ironford
+	[Vector2(6, -125), Vector2(32, -104), Vector2(60, -108), Vector2(111, -110)],        # Mistwatch
+	[Vector2(-8, -250), Vector2(-58, -298), Vector2(-111, -300)],                        # anões
+	[Vector2(14, -282), Vector2(36, -238), Vector2(78, -236), Vector2(111, -240)],       # elfos
+	[Vector2(-58, -298), Vector2(-50, -352), Vector2(-45, -401)],                        # dragões
+]
 const CLAREIRAS := [[Vector2(-52, -118), 13.0], [Vector2(36, -238), 15.0], [Vector2(-60, -300), 14.0], [Vector2(60, -108), 11.0]]
 
 ## Pro minimapa.
@@ -46,11 +54,15 @@ func _ready() -> void:
 	_montar_mato()
 	_montar_bordas()
 	_montar_placas()
+	add_child(Fronteiras.new())
 
 
 func _distancia_da_trilha(p: Vector2) -> float:
-	return minf(_distancia_de_caminho(p, TRILHA),
+	var menor := minf(_distancia_de_caminho(p, TRILHA),
 		minf(_distancia_de_caminho(p, RAMAL_LAGO), _distancia_de_caminho(p, RAMAL_ACAMPAMENTO)))
+	for saida: Array in SAIDAS:
+		menor = minf(menor, _distancia_de_caminho(p, saida))
+	return menor
 
 
 static func _distancia_de_caminho(p: Vector2, caminho: Array) -> float:
@@ -113,6 +125,8 @@ func _pintar_mascara(origem: Vector2, tamanho: Vector2) -> Image:
 	var img := Image.create(w, h, false, Image.FORMAT_RG8)
 	# a terra batida some antes da toca: quem quiser achar tem de se embrenhar
 	var caminhos := [[TRILHA.slice(0, FIM_DA_TERRA + 1), 2.3], [RAMAL_LAGO, 1.7], [RAMAL_ACAMPAMENTO, 1.7]]
+	for saida: Array in SAIDAS:
+		caminhos.append([saida, 1.8])
 	for c in caminhos:
 		var pontos: Array = c[0]
 		for i in pontos.size() - 1:
@@ -287,15 +301,6 @@ func _montar_arvores() -> void:
 			p = Vector3(_rng.randf_range(-75, 75), 0, _rng.randf_range(27.0, 60.0))
 		var e := _rng.randf_range(0.9, 1.5)
 		lugares[_rng.randi_range(0, 4)].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * e), p))
-	for i in 520:
-		var p := Vector3.ZERO
-		if i % 3 == 0:
-			p = Vector3(_rng.randf_range(-LADO - 20, LADO + 20), 0, _rng.randf_range(FUNDO - 22.0, FUNDO - 3.0))
-		else:
-			var lado := 1.0 if i % 2 == 0 else -1.0
-			p = Vector3(lado * _rng.randf_range(LADO + 3.0, LADO + 24.0), 0, _rng.randf_range(FUNDO, BORDA_CIDADE))
-		var e := _rng.randf_range(1.1, 1.8)
-		lugares[_rng.randi_range(0, 2)].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * e), p))
 	for t in tipos.size():
 		copias(tipos[t], null, lugares[t], 105.0, true, 32.0)
 
@@ -419,23 +424,10 @@ func _montar_bordas() -> void:
 			var e := _rng.randf_range(1.8, 2.5)
 			pedras.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * e), Vector3(s * x, 0.8, BORDA_CIDADE + 1.0)))
 		x += 2.4
-	var z := BORDA_CIDADE
-	while z > FUNDO:
-		for s in [-1.0, 1.0]:
-			var e := _rng.randf_range(2.4, 4.6)
-			pedras.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(e, e * 1.3, e)), Vector3(s * (LADO + 3.5), 0.8, z)))
-		z -= 4.0
-	x = -LADO
-	while x <= LADO:
-		var e := _rng.randf_range(2.4, 4.6)
-		pedras.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(e, e * 1.3, e)), Vector3(x, 0.8, FUNDO - 3.5)))
-		x += 4.0
 	copias(Natureza.pedregulho(1), null, pedras, 130.0, true, 40.0)
 	for s in [-1.0, 1.0]:
 		var comp := LADO - Cidade.LADO + 4.0
 		solido(forma_caixa(Vector3(comp, 8, 2.0)), Vector3(s * (Cidade.LADO + comp / 2.0), 4, BORDA_CIDADE + 1.0))
-		solido(forma_caixa(Vector3(1, 8, BORDA_CIDADE - FUNDO + 4)), Vector3(s * (LADO + 1.5), 4, (BORDA_CIDADE + FUNDO) / 2.0))
-	solido(forma_caixa(Vector3(LADO * 2 + 6, 8, 1)), Vector3(0, 4, FUNDO - 1.0))
 
 
 func _montar_placas() -> void:
@@ -443,6 +435,11 @@ func _montar_placas() -> void:
 	_placa(Vector3(10.5, 0, -127), "Lago  →")
 	_placa(Vector3(-22.5, 0, -202), "←  Acampamento (perigo)")
 	_placa(Vector3(48, 0, -318), "Volte.")
+	_placa(Vector3(-100, 0, -108), "←  Ironford")
+	_placa(Vector3(100, 0, -103), "Mistwatch  →")
+	_placa(Vector3(-100, 0, -293), "←  Montanhas dos Anões")
+	_placa(Vector3(100, 0, -233), "Elfos Negros (perigo)  →")
+	_placa(Vector3(-52, 0, -388), "Ruínas dos Dragões")
 
 
 func _placa(onde: Vector3, texto: String) -> void:

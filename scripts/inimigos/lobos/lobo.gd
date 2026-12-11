@@ -60,6 +60,8 @@ func _nome_exibido() -> String:
 	var titulo := "Guardião da Toca" if guardiao else ("Alfa" if alfa else ("Lobo" if raridade.is_empty() else "Lobo " + raridade))
 	if not nome_lobo.is_empty():
 		titulo = nome_lobo + " · " + titulo
+	if not divindade.is_empty():
+		titulo += " · " + Divindades.rotulo(divindade, amaldicoado)
 	return "%s · Nv %d" % [titulo, nivel]
 
 func _marcar_golpe(golpe: String) -> void:
@@ -70,6 +72,9 @@ func _atingir(quanto: float, sangramento: float) -> void:
 	if jogador.morto:
 		return
 	_marcar_golpe("garra" if estado == Estado.GARRA else "mordida")
+	if randf() < chance_critico:
+		quanto *= mult_critico
+		Efeitos.numero(get_parent(), jogador.global_position + Vector3.UP * 2.3, "CRÍTICO!", Color("#ff6a4a"))
 	jogador.receber_dano(quanto)
 	if jogador.morto:
 		if vinganca < 3 and not guardiao:
@@ -91,6 +96,16 @@ func _atingir(quanto: float, sangramento: float) -> void:
 	elif raridade == "do Trovão":
 		jogador.vigor = maxf(0.0, jogador.vigor - 16.0)
 
+## Bênção ou maldição (ver divindades.gd).
+var divindade := ""
+var amaldicoado := false
+var chance_critico := 0.0
+var mult_critico := 1.5
+var mult_recarga := 1.0
+var inteligencia := 1
+var xp_mult := 1.0
+## 0..1: quanto resiste a raízes, gelo e puxões (chefes e bichos grandes).
+var pesado := 0.0
 ## O líder: maior, mais forte e sabe uivar.
 var alfa := false
 ## Mesmo número = mesma matilha. 0 = sozinho.
@@ -346,6 +361,28 @@ func _esconder_aviso() -> void:
 		r.visible = false
 
 
+## Aura no chão de quem foi abençoado ou amaldiçoado.
+func coroar(cor: Color) -> void:
+	var raio := 0.9 * maxf(1.0, _escala)
+	if _col.shape is SphereShape3D:
+		raio = maxf(0.9, (_col.shape as SphereShape3D).radius * 1.9)
+	var disco := MeshInstance3D.new()
+	disco.mesh = MundoBase.cilindro_mesh(raio, raio * 1.15, 0.05, 24)
+	disco.material_override = Efeitos.material_luz(cor, 0.34)
+	disco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	disco.position.y = 0.05
+	disco.name = "AuraDivina"
+	_carcaca.add_child(disco)
+	var borda := Efeitos.anel(raio, 0.06, cor, 0.9)
+	borda.position.y = 0.09
+	_carcaca.add_child(borda)
+	var faiscas := Efeitos.particulas(cor, 14, raio * 0.7, 0.4, 0.06)
+	faiscas.gravity = Vector3(0, 1.2, 0)
+	faiscas.lifetime = 1.0
+	_carcaca.add_child(faiscas)
+	_etiqueta.text = _nome_exibido()
+
+
 func _mudar(novo: Estado) -> void:
 	estado = novo
 	_t = 0.0
@@ -412,7 +449,7 @@ func envenenar(segundos: float, dano_por_vez: float) -> void:
 func imobilizar(segundos: float, lentidao: bool, raizes: bool) -> void:
 	if not _vivo():
 		return
-	preso = maxf(preso, segundos)
+	preso = maxf(preso, segundos * (1.0 - pesado))
 	_t_raiz = 0.0
 	_mostrar_raizes = raizes
 	_lento_depois = 4.0 if lentidao else 0.0
@@ -511,7 +548,7 @@ func _morrer() -> void:
 	var moedas := maxi(1, nivel / 2) + (2 if alfa or not raridade.is_empty() else 0)
 	jogador.moedas += moedas
 	jogador.abateu.emit(_nome_exibido())
-	var ganho := jogador.ganhar_xp(xp_do_nivel(nivel, alfa), nivel)
+	var ganho := jogador.ganhar_xp(roundi(xp_do_nivel(nivel, alfa) * xp_mult), nivel)
 	Efeitos.numero(get_parent(), global_position + Vector3(0, 1.6, 0), "+%d XP · +%d moedas" % [ganho, moedas], Color(0.5, 0.85, 1.0))
 	Som.no_mundo(get_parent(), "lobo_morre", global_position + Vector3.UP, 2.0)
 	_modelo.brilhar(Color(0, 0, 0, 0))
@@ -837,15 +874,15 @@ func _soltar_habilidade() -> void:
 	_mordeu = false
 	match _habilidade:
 		"garra":
-			_recarga_garra = randf_range(7.0, 9.0)
+			_recarga_garra = randf_range(7.0, 9.0) * mult_recarga
 			_mudar(Estado.GARRA)
 			Som.no_mundo(get_parent(), "garra", global_position + Vector3.UP, 4.0)
 		"sopro", "salto", "investida":
-			_recarga_especial = randf_range(7.0, 10.0)
+			_recarga_especial = randf_range(7.0, 10.0) * mult_recarga
 			_poder.soltar()
 			_mudar(Estado.ESPECIAL)
 		"uivo":
-			_recarga_uivo = randf_range(18.0, 24.0)
+			_recarga_uivo = randf_range(18.0, 24.0) * mult_recarga
 			for outro in get_parent().get_children():
 				if outro is Lobo and outro.is_in_group("lobos") and outro._vivo() and outro.global_position.distance_to(global_position) < 20.0:
 					outro.furia = 8.0

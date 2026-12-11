@@ -42,6 +42,11 @@ func tocar(nome: String, ritmo := 1.0) -> void:
 	_tocador.speed_scale = ritmo
 
 
+## Toca um golpe do começo (os corpos de monstro refazem isto).
+func golpe(nome: String, ritmo := 1.0, _de := 0.0) -> void:
+	tocar(nome, ritmo)
+
+
 ## Troca o tom do pelo depois de já montado.
 func pintar(tom: Color) -> void:
 	for m in _malhas:

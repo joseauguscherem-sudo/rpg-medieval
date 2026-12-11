@@ -5,7 +5,7 @@ extends SceneTree
 
 ## Campo aberto fora do mapa jogável, pra testar sem nada no caminho.
 const CAMPO := Vector3(300, 0, 8)
-const ARENA := Vector3(300, 0, -100)
+const ARENA := Vector3(420, 0, -100)
 
 var falhas := 0
 var mundo: Node3D
@@ -98,6 +98,8 @@ func _rodar() -> void:
 	await _testa_maestria()
 	await _testa_clones()
 	await _testa_historico()
+	await _testa_monstros()
+	await _testa_mundo()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -564,37 +566,15 @@ func _testa_armas_e_pantano() -> void:
 	_checa("progressão visual do pequeno ao guardião", Lobo.escala_do_lobo(3, false) < Lobo.escala_do_lobo(4, false)
 		and Lobo.escala_do_lobo(8, false) < Lobo.escala_do_lobo(10, true)
 		and Lobo.escala_do_lobo(10, true) < Lobo.escala_do_lobo(12, true, true))
-	var brejo := Pantano.new()
-	mundo.add_child(brejo)
-	Pantano.povoar(mundo, j)
-	await _espera(0.05)
-	var criaturas := mundo.get_children().filter(func(n): return n is CriaturaPantano)
-	_checa("pântano nasce com quatro criaturas distintas", criaturas.size() == 4
-		and criaturas.map(func(n): return n.especie) == [0, 1, 2, 3])
-	_checa("pântano usa a mesma colisão e acerto dos inimigos",
-		criaturas.all(func(n): return n._acerto.dono == n and not n.is_in_group("lobos")))
-	for criatura: CriaturaPantano in criaturas:
-		var alvo_do_golpe := criatura.global_position + Vector3(0.8, 0, 0)
-		await _por(alvo_do_golpe)
-		j.vida = j.vida_max
-		j.vigor = j.vigor_max
-		j.enraizado = 0.0
-		criatura._anunciar()
-		_checa("criatura avisa antes de atacar: %s" % criatura._nome_exibido(), criatura._marca_ataque.visible)
-		criatura._soltar_golpe()
-		if criatura.especie == 1:
-			criatura._poca(0.1)
-		_checa("golpe do pântano causa dano: %s" % criatura._nome_exibido(), j.vida < j.vida_max)
-		if criatura.especie == 2:
-			_checa("raiz impede o movimento do jogador", j.enraizado > 0.0)
-		if criatura.especie == 3:
-			_checa("explosão espectral drena vigor", j.vigor < j.vigor_max)
-		j.global_position = ARENA
-		j.vida = j.vida_max
-	var sapo: CriaturaPantano = criaturas[0]
+	await _por(ARENA + Vector3.UP * 0.05)
+	var sapo := Povoador.criar(mundo, j, "sapo", 5, ARENA + Vector3(0, 0.05, -6), false)
+	await _espera(0.2)
+	_checa("o monstro usa a mesma colisão e acerto dos inimigos", sapo._acerto.dono == sapo and not sapo.is_in_group("lobos"))
 	var moedas_antes := j.moedas
 	sapo.dano_area(sapo.vida + 1.0, Color.WHITE)
-	_checa("vencer criatura dá moedas", j.moedas > moedas_antes and sapo.estado == Lobo.Estado.MORTO)
+	_checa("vencer monstro dá moedas", j.moedas > moedas_antes and sapo.estado == Lobo.Estado.MORTO)
+	sapo.queue_free()
+	await _espera(0.2)
 
 	Progresso.ativo = true
 	var arquivo_anterior := Progresso.arquivo
@@ -1213,4 +1193,122 @@ func _testa_historico() -> void:
 	await _espera(4.0)
 	hud.queue_free()
 	j.durabilidade_de_teste = true
+
+
+## Força cada golpe de cada inimigo, um por um, e confere se ele faz o que promete.
+func _testa_monstros() -> void:
+	j.durabilidade_de_teste = true
+	for sobra in mundo.get_children():          # bichos de testes anteriores não podem atrapalhar
+		if sobra is Lobo:
+			sobra.queue_free()
+	await _espera(0.2)
+	for id: String in Especies.todas():
+		var ficha := Especies.achar(id)
+		for g: Dictionary in ficha["golpes"]:
+			await _por(ARENA + Vector3.UP * 0.05)
+			j.vida = j.vida_max
+			j.enraizado = 0.0
+			j.lento = 0.0
+			j.cego = 0.0
+			var d := clampf(maxf(g["min"] + 0.4, g.get("alcance", g.get("raio", 6.0)) * 0.55), g["min"] + 0.2, g["max"])
+			match g["tipo"]:
+				"tiro", "lingua", "arremesso", "zona", "salto", "teleporte", "investida", "armadilha":
+					d = clampf((g["min"] + g["max"]) * 0.5, g["min"] + 0.4, 9.0)
+				"area", "fumaca":
+					d = g["raio"] * 0.6
+				"liquido":
+					d = 3.0
+				"chuva":
+					d = 8.0
+			if g.get("em_si", false):
+				d = g["raio"] * 0.6
+			var m := Povoador.criar(mundo, j, id, 20, ARENA + Vector3(0, 0.05, -d), false)
+			m.percepcao = 0.0
+			await _espera(0.25)
+			var antes := j.vida
+			var de := m.global_position
+			var vida_dele := m.vida
+			m._espera_golpe = 999.0
+			m.alertar()
+			m._preparar_golpe(g, j.global_position - m.global_position)
+			var avisou := m.estado == Lobo.Estado.CARREGANDO
+			await _espera(g["carga"] + 0.06)
+			var ok := false
+			var detalhe := ""
+			match g["tipo"]:
+				"teleporte":
+					await _espera(g["dur"] * 0.7)
+					ok = m.global_position.distance_to(de) > 1.5 and m.global_position.distance_to(j.global_position) < 3.5
+					detalhe = "%.1f m do jogador" % m.global_position.distance_to(j.global_position)
+				"liquido":
+					m.dano_area(10.0, Color.WHITE)
+					ok = vida_dele - m.vida < 5.0
+					await _espera(g["dur"])
+				"armadilha":
+					await _espera(g["dur"] + 0.2)
+					var armadilhas := mundo.get_children().filter(func(n): return n is EfeitosMonstro.Armadilha)
+					if not armadilhas.is_empty():
+						j.global_position = armadilhas[0].global_position + Vector3.UP * 0.05
+						await _espera(1.0)
+						ok = j.enraizado > 0.0 and j.vida < antes
+				_:
+					await _espera(g["dur"] + g.get("voo", 0.0) + 0.35)
+					ok = j.vida < antes
+					detalhe = "%.0f -> %.0f" % [antes, j.vida]
+			_checa("%s: %s funciona" % [ficha["nome"], g["nome"]], avisou and ok, detalhe)
+			m.queue_free()
+			for n in mundo.get_children():
+				if n is EfeitosMonstro.Zona or n is EfeitosMonstro.Armadilha or n is EfeitosMonstro.Arremesso or n is EfeitosMonstro.Projetil:
+					n.queue_free()
+			j.sangramento_zerar()
+			await _espera(0.15)
+	# as divindades mudam os números e acendem a aura
+	await _por(ARENA + Vector3.UP * 0.05)
+	var base := Povoador.criar(mundo, j, "bandido_espada", 12, ARENA + Vector3(0, 0.05, -20), false)
+	var dano_antes := base.dano
+	Divindades.aplicar(base, "korgar", true)
+	_checa("a maldição de Korgar aumenta o dano e acende a aura", base.dano > dano_antes * 1.4
+		and base._carcaca.has_node("AuraDivina") and base._nome_exibido().contains("Maldição de Korgar"))
+	base.queue_free()
+	await _espera(0.3)
+	j.durabilidade_de_teste = false
+
+
+## As regiões montam, as paredes têm passagem e cada região só nasce os seus.
+func _testa_mundo() -> void:
+	j.durabilidade_de_teste = true
+	var casa := Node3D.new()
+	root.add_child(casa)
+	var povoador := MundoAberto.montar(casa, j)
+	povoador.set_process(false)
+	await _espera(0.5)
+	var bloqueadas := []
+	var espaco := j.get_world_3d().direct_space_state
+	for parede: Array in Regioes.PAREDES:
+		var rumo: Vector2 = (parede[1] - parede[0]).normalized()
+		var lado := rumo.orthogonal()
+		for passagem: Vector2 in parede[2]:
+			var a := Vector3(passagem.x - lado.x * 4.0, 1.0, passagem.y - lado.y * 4.0)
+			var b := Vector3(passagem.x + lado.x * 4.0, 1.0, passagem.y + lado.y * 4.0)
+			if not espaco.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO)).is_empty():
+				bloqueadas.append(passagem)
+	_checa("todas as passagens entre regiões estão livres", bloqueadas.is_empty(), str(bloqueadas))
+	var meio := Vector2(-111, -200)
+	_checa("fora das passagens a parede segura", not espaco.intersect_ray(PhysicsRayQueryParameters3D.create(
+		Vector3(meio.x - 3, 1, meio.y - 40), Vector3(meio.x + 3, 1, meio.y - 40), Jogador.CAMADA_MUNDO)).is_empty())
+	for id: String in Povoador.BANDOS:
+		povoador.nascer(id)
+	await _espera(0.3)
+	var errados := []
+	for n in casa.get_children():
+		if n is Monstro:
+			var regiao := Regioes.achar(n.global_position)
+			if regiao in ["ironford", "mistwatch", "anoes", "lote_vale", "lote_leste", "lote_norte"]:
+				errados.append("%s em %s" % [n.id_especie, regiao])
+	_checa("cidades, anões e terrenos não têm inimigo", errados.is_empty(), str(errados))
+	var quantos := casa.get_children().filter(func(n): return n is Monstro).size()
+	_checa("os bandos nascem completos", quantos >= 34, "%d inimigos" % quantos)
+	casa.queue_free()
+	await _espera(0.5)
+	j.durabilidade_de_teste = false
 

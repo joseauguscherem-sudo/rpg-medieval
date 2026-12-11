@@ -100,8 +100,8 @@ func _montar_ceu() -> void:
 func _montar_chao() -> void:
 	# um chão sólido só, da cidade até o fundo da floresta (topo em y = 0); sobra pro lado
 	# direito, onde os testes montam a arena deles
-	var tam := Vector3(580, 1, 540)
-	var base := solido(forma_caixa(tam), Vector3(130, -0.5, -190))
+	var tam := Vector3(780, 1, 780)
+	var base := solido(forma_caixa(tam), Vector3(80, -0.5, -300))
 	malha(base, caixa_mesh(tam), Vector3.ZERO, textura("grama", 4.0))
 	# ruas e praça (só visual, um pouco acima da grama)
 	var pedras := textura("pedras", 3.0)
