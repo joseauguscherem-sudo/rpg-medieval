@@ -62,6 +62,10 @@ func _ready() -> void:
 		lobo.percepcao = 30.0
 		lobo._recarga_garra = 0.0
 		add_child(lobo)
+		if _args.has("raro"):              # --raro=Geada|Peçonha|Trovão
+			lobo.tornar_raro(("do " if _args["raro"] == "Trovão" else "da ") + _args["raro"])
+			lobo._recarga_especial = 0.0
+			lobo._folga = 99.0
 
 	if _args.has("chefe"):
 		var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)

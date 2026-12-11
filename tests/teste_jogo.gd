@@ -873,6 +873,7 @@ func _testa_evolucao_e_itens() -> void:
 		await _espera(0.4)
 
 	# lobos raros têm ataque próprio, com aviso no chão
+	var golpes_vistos: Array[String] = []
 	for tipo in ["da Geada", "da Peçonha", "do Trovão"]:
 		await _por(base, Vector3.FORWARD, -0.15)
 		j.vida = j.vida_max
@@ -884,10 +885,16 @@ func _testa_evolucao_e_itens() -> void:
 		var avisou := false
 		for passo in 40:
 			await _espera(0.1)
-			avisou = avisou or raro._marca_alvo.visible
+			avisou = avisou or (raro.estado == Lobo.Estado.CARREGANDO and raro._poder != null)
+			if raro.estado == Lobo.Estado.ESPECIAL and not golpes_vistos.has(raro._poder.nome):
+				golpes_vistos.append(raro._poder.nome)
 		_checa("lobo %s avisa e solta o poder" % tipo, avisou and j.vida < j.vida_max, "vida %.0f" % j.vida)
 		raro.queue_free()
 		await _espera(0.5)
+		j.enraizado = 0.0
+		for poca in mundo.find_children("*", "PocaPeconha", false, false):
+			poca.queue_free()
+	_checa("cada lobo raro tem um golpe diferente", golpes_vistos == ["sopro", "salto", "investida"], str(golpes_vistos))
 	j.lento = 0.0
 
 

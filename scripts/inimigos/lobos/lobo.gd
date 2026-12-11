@@ -7,7 +7,7 @@ extends CharacterBody3D
 ##   nível 8+  UIVO: chama quem está perto; todos correm e atacam mais rápido
 ##   alfa      UIVO que fortalece a matilha
 
-enum Estado { DORMINDO, VAGANDO, UIVANDO, CACANDO, ARMANDO, BOTE, RECUANDO, VOLTANDO, CARREGANDO, GARRA, MORTO }
+enum Estado { DORMINDO, VAGANDO, UIVANDO, CACANDO, ARMANDO, BOTE, RECUANDO, VOLTANDO, CARREGANDO, GARRA, MORTO, ESPECIAL }
 
 const NIVEL_DA_GARRA := 4
 const NIVEL_DO_SANGRAMENTO := 6
@@ -172,17 +172,13 @@ var _recarga_uivo := 6.0
 ## Peso do golpe: o bicho congela um instante quando é acertado.
 var _congelado := 0.0
 var _lado_tranco := "Left"
-## Ataque especial dos lobos raros (gelo, veneno, raio).
+## Golpe próprio dos lobos raros (ver poder_raro.gd).
+var _poder: PoderRaro
 var _recarga_especial := 4.0
 var _alvo_hab := Vector3.ZERO
 var _marca_alvo: MeshInstance3D
-var _veneno_chao := 0.0
-var _veneno_chao_t := 0.0
 
 const CORES_RARAS := {"da Geada": Color("#82b7ed"), "da Peçonha": Color("#91c879"), "do Trovão": Color("#e8c379")}
-const ESPECIAIS := {"da Geada": "nova", "da Peçonha": "peconha", "do Trovão": "raio"}
-const RAIO_ESPECIAL := {"nova": 4.2, "peconha": 2.6, "raio": 2.2}
-const COR_ESPECIAL := {"nova": Color("#8fd0ff"), "peconha": Color("#8be25f"), "raio": Color("#ffe36b")}
 
 
 ## Números do lobo conforme o nível.
@@ -363,7 +359,7 @@ func _em_caca() -> bool:
 func _atacando() -> bool:
 	if estado == Estado.CARREGANDO:
 		return _habilidade != "uivo"
-	return estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA]
+	return estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA, Estado.ESPECIAL]
 
 
 func _companheiros() -> Array:
@@ -416,7 +412,7 @@ func imobilizar(segundos: float, lentidao: bool, raizes: bool) -> void:
 	_mostrar_raizes = raizes
 	_lento_depois = 4.0 if lentidao else 0.0
 	alertar(false)
-	if estado in [Estado.CARREGANDO, Estado.GARRA, Estado.BOTE, Estado.ARMANDO]:
+	if estado in [Estado.CARREGANDO, Estado.GARRA, Estado.BOTE, Estado.ARMANDO, Estado.ESPECIAL]:
 		_esconder_aviso()
 		_mudar(Estado.CACANDO)
 
@@ -448,7 +444,6 @@ func dano_area(quanto: float, cor: Color, tranco := false) -> void:
 func _processar_estados(delta: float) -> void:
 	_congelado = maxf(0.0, _congelado - delta)
 	_recarga_especial = maxf(0.0, _recarga_especial - delta)
-	_processar_veneno_chao(delta)
 	if preso > 0.0:
 		preso -= delta
 		_t_raiz -= delta
@@ -505,7 +500,7 @@ func _morrer() -> void:
 	_etiqueta.visible = false
 	_esconder_aviso()
 	_marca_alvo.visible = false
-	_veneno_chao = 0.0
+	_encerrar_poder()
 	velocity = Vector3.ZERO
 	_soltar_saque()
 	var moedas := maxi(1, nivel / 2) + (2 if alfa or not raridade.is_empty() else 0)
@@ -613,7 +608,7 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	if _em_caca():
 		jogador.marcar_combate()
-		if (not presa or distancia > 45.0) and not estado in [Estado.BOTE, Estado.GARRA]:
+		if (not presa or distancia > 45.0) and not estado in [Estado.BOTE, Estado.GARRA, Estado.ESPECIAL]:
 			_cancelar_habilidade()
 			_mudar(Estado.VOLTANDO)
 
@@ -658,6 +653,11 @@ func _physics_process(delta: float) -> void:
 				_mudar(Estado.RECUANDO)
 		Estado.CARREGANDO:
 			_carregar_habilidade(plano)
+		Estado.ESPECIAL:
+			if _poder == null or _poder.processar(delta):
+				_encerrar_poder()
+				_folga = randf_range(1.0, 2.0)
+				_mudar(Estado.RECUANDO)
 		Estado.GARRA:
 			desejada = _dir_bote * 12.0
 			_t_poeira -= delta
@@ -702,7 +702,8 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_folga = maxf(_folga, 0.3)
-		if estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA]:
+		if estado in [Estado.ARMANDO, Estado.BOTE, Estado.GARRA, Estado.ESPECIAL]:
+			_encerrar_poder()
 			_mudar(Estado.CACANDO)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - Jogador.GRAVIDADE * delta
 	_aplicar_empurrao(delta)
@@ -742,11 +743,13 @@ func _cacar(delta: float, plano: Vector3, distancia: float) -> Vector3:
 	var rapidez := vel_caca * (1.35 if furia > 0.0 else 1.0)
 	var vez := _folga <= 0.0 and atacando < ATACANTES_POR_VEZ
 
-	if ESPECIAIS.has(raridade) and _recarga_especial <= 0.0 and distancia < 11.0:
-		var nome: String = ESPECIAIS[raridade]
-		_alvo_hab = global_position if nome == "nova" else jogador.global_position
-		_preparar(nome, 1.15, plano)
-		return Vector3.ZERO
+	if PoderRaro.NOMES.has(raridade) and _recarga_especial <= 0.0:
+		var nome: String = PoderRaro.NOMES[raridade]
+		if distancia < PoderRaro.ALCANCE[nome]:
+			_encerrar_poder()
+			_poder = PoderRaro.new(self, nome)
+			_preparar(nome, PoderRaro.CARGA[nome], plano)
+			return Vector3.ZERO
 	if (alfa or nivel >= NIVEL_DO_UIVO) and _recarga_uivo <= 0.0 and furia <= 0.0 and distancia < 20.0:
 		_preparar("uivo", 1.2, plano)
 		return Vector3.ZERO
@@ -801,10 +804,9 @@ func _carregar_habilidade(plano: Vector3) -> void:
 		_soltar_habilidade()
 		return
 
-	if COR_ESPECIAL.has(_habilidade):
-		# o círculo no chão mostra onde vai cair; saia antes de ele fechar
-		var raio: float = RAIO_ESPECIAL[_habilidade]
-		_pintar_marca(_alvo_hab, raio * (1.0 + 0.5 * (1.0 - clampf(fracao * 1.5, 0.0, 1.0))), COR_ESPECIAL[_habilidade])
+	if _poder:
+		# cada lobo raro mostra o próprio aviso no chão
+		_poder.carregar(fracao, travado)
 
 	# o anel nas patas fecha enquanto ele carrega: é o tempo que você tem
 	_anel.visible = true
@@ -832,8 +834,10 @@ func _soltar_habilidade() -> void:
 			_recarga_garra = randf_range(7.0, 9.0)
 			_mudar(Estado.GARRA)
 			Som.no_mundo(get_parent(), "garra", global_position + Vector3.UP, 4.0)
-		"nova", "peconha", "raio":
-			_soltar_especial(_habilidade)
+		"sopro", "salto", "investida":
+			_recarga_especial = randf_range(7.0, 10.0)
+			_poder.soltar()
+			_mudar(Estado.ESPECIAL)
 		"uivo":
 			_recarga_uivo = randf_range(18.0, 24.0)
 			for outro in get_parent().get_children():
@@ -850,8 +854,8 @@ func _soltar_habilidade() -> void:
 func _cancelar_habilidade() -> void:
 	_habilidade = ""
 	_esconder_aviso()
-	if _veneno_chao <= 0.0:
-		_marca_alvo.visible = false
+	_marca_alvo.visible = false
+	_encerrar_poder()
 
 
 func _pintar_marca(onde: Vector3, raio: float, cor: Color) -> void:
@@ -863,55 +867,10 @@ func _pintar_marca(onde: Vector3, raio: float, cor: Color) -> void:
 		mat.albedo_color = Color(cor, 0.9)
 
 
-func _no_alvo(raio: float) -> bool:
-	var p := jogador.global_position
-	return not jogador.morto and p.y < 1.2 and Vector2(p.x - _alvo_hab.x, p.z - _alvo_hab.z).length() < raio
-
-
-func _soltar_especial(nome: String) -> void:
-	_recarga_especial = randf_range(7.0, 10.0)
-	var raio: float = RAIO_ESPECIAL[nome]
-	var cor: Color = COR_ESPECIAL[nome]
-	var chao := Vector3(_alvo_hab.x, 0.12, _alvo_hab.z)
-	Efeitos.onda(get_parent(), chao, Vector3.UP, cor, raio, 0.45)
-	match nome:
-		"nova":        # explosão de gelo em volta dele: machuca e deixa lento
-			Efeitos.explosao(get_parent(), chao + Vector3.UP * 0.6, cor, 36, 5.0, false)
-			if _no_alvo(raio) and not jogador.invulneravel:
-				jogador.receber_dano(dano * 1.1, false)
-				jogador.lento = maxf(jogador.lento, 3.0)
-		"peconha":     # poça que fica no chão machucando quem pisa
-			_veneno_chao = 4.0
-			_veneno_chao_t = 0.0
-		"raio":        # raio que cai do céu no ponto marcado
-			var feixe := MeshInstance3D.new()
-			feixe.mesh = MundoBase.cilindro_mesh(0.07, 0.22, 11.0, 6)
-			feixe.material_override = MundoBase.cor(cor, true)
-			feixe.position = chao + Vector3.UP * 5.5
-			get_parent().add_child(feixe)
-			var t := feixe.create_tween()
-			t.tween_property(feixe, "transparency", 1.0, 0.28)
-			t.tween_callback(feixe.queue_free)
-			Efeitos.explosao(get_parent(), chao + Vector3.UP * 0.4, cor, 30, 4.5, false)
-			if _no_alvo(raio) and not jogador.invulneravel:
-				jogador.receber_dano(dano * 1.6, false)
-				jogador.vigor = maxf(0.0, jogador.vigor - 20.0)
-	if nome != "peconha":
-		_marca_alvo.visible = false
-
-
-func _processar_veneno_chao(delta: float) -> void:
-	if _veneno_chao <= 0.0:
-		return
-	_veneno_chao -= delta
-	_veneno_chao_t -= delta
-	if _veneno_chao_t <= 0.0:
-		_veneno_chao_t = 0.5
-		Efeitos.explosao(get_parent(), Vector3(_alvo_hab.x, 0.25, _alvo_hab.z), COR_ESPECIAL["peconha"], 14, 1.4, false)
-		if _no_alvo(RAIO_ESPECIAL["peconha"]):
-			jogador.receber_dano(dano * 0.3, false)
-	if _veneno_chao <= 0.0:
-		_marca_alvo.visible = false
+func _encerrar_poder() -> void:
+	if _poder:
+		_poder.cancelar()
+		_poder = null
 
 
 ## O que ele deixa no chão quando morre.
@@ -995,9 +954,22 @@ func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void
 	if _congelado > 0.0:
 		ritmo = 0.05
 		brilho = Color(1.0, 0.95, 0.9, 0.4)
+	var inclinacao := 0.0
+	var forma := Vector3.ONE
+	if _poder and estado in [Estado.CARREGANDO, Estado.ESPECIAL]:
+		var corpo := _poder.animacao(estado == Estado.CARREGANDO, clampf(_t / _duracao_carga, 0.0, 1.0))
+		nome = corpo[0]
+		ritmo = corpo[1]
+		altura = corpo[2]
+		inclinacao = corpo[3]
+		forma = corpo[4]
+		if _congelado > 0.0:
+			ritmo = 0.05
 	_modelo.tocar(nome, ritmo)
 	_modelo.brilhar(brilho)
 	_modelo.position = Vector3(0, altura, 0) + tremor
+	_modelo.rotation.x = inclinacao
+	_modelo.scale = forma
 
 	var machucado := vida < vida_max and distancia <= jogador.classe.visao * 4.0
 	_mostrar_barra(machucado)
