@@ -52,6 +52,16 @@ func _ready() -> void:
 
 	Ninhos.povoar(self, jogador, floresta)
 	MundoAberto.montar(self, jogador)
+	# ferreiro e alquimista: na vila e nas cidades
+	for n: Array in [["ferreiro", Vector3(-5.5, 0, -17), -PI / 2.0, true], ["alquimista", Vector3(6.5, 0, -20), PI / 2.0, true],
+			["ferreiro", Vector3(-199, 0, -105.6), 0.0, false], ["alquimista", Vector3(194, 0, -128.4), PI, false]]:
+		var comerciante := Comerciante.new()
+		comerciante.tipo = n[0]
+		comerciante.local = n[1]
+		comerciante.giro = n[2]
+		comerciante.com_banca = n[3]
+		comerciante.jogador = jogador
+		add_child(comerciante)
 	var clima := Atmosfera.new()
 	clima.jogador = jogador
 	clima.ambiente = cidade.ambiente

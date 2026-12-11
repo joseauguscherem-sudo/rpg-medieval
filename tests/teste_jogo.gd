@@ -100,6 +100,7 @@ func _rodar() -> void:
 	await _testa_historico()
 	await _testa_monstros()
 	await _testa_mundo()
+	await _testa_comerciantes()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -1311,4 +1312,42 @@ func _testa_mundo() -> void:
 	casa.queue_free()
 	await _espera(0.5)
 	j.durabilidade_de_teste = false
+
+
+func _testa_comerciantes() -> void:
+	j.durabilidade_de_teste = true
+	var ferreiro := Comerciante.new()
+	ferreiro.jogador = j
+	ferreiro.local = ARENA + Vector3(0, 0, 3)
+	ferreiro.com_banca = false
+	mundo.add_child(ferreiro)
+	await _por(ARENA + Vector3.UP * 0.05)
+	await _espera(0.2)
+	j.equipamento.clear()
+	j.equipamento["colete"] = Itens.criar("colete", 2, 10)
+	var antes: float = j.equipamento["colete"]["bonus"]["vida"]
+	j.moedas = 1000
+	j.minerio = 0
+	_checa("sem minério o ferreiro não melhora", j.melhorar_peca("colete").begins_with("Precisa"))
+	j.minerio = 10
+	j.melhorar_peca("colete")
+	_checa("o ferreiro melhora a peça e cobra", j.equipamento["colete"]["melhoria"] == 1 and j.equipamento["colete"]["bonus"]["vida"] > antes
+		and j.moedas == 940 and j.minerio == 7)
+	for chave in j.pocoes:
+		j.pocoes[chave] = 0
+	j.comprar_pocao("vida")
+	_checa("a alquimista vende a poção", j.pocoes["vida"] == 1 and j.moedas == 915)
+	j.vida = 10.0
+	await _toque("pocao_1")
+	await _espera(0.1)
+	_checa("a tecla 1 bebe a poção de vida", j.vida > 70.0 and j.pocoes["vida"] == 0, "vida %.0f" % j.vida)
+	ferreiro.abrir()
+	await _espera(0.1)
+	_checa("a conversa do ferreiro lista as peças", ferreiro._respostas.get_child_count() == 2 and j.em_menu)
+	ferreiro._fechar()
+	ferreiro.queue_free()
+	j.equipamento.clear()
+	j._recalcular()
+	j.durabilidade_de_teste = false
+	await _espera(0.2)
 

@@ -35,6 +35,11 @@ const ATRIBUTOS := {
 var atributos := {"vida": 0, "forca": 0, "mira": 0, "foco": 0, "resistencia": 0, "durabilidade": 0, "sorte": 0}
 var pontos := 0
 var moedas := 0
+var minerio := 0                   # cai dos bandidos, elfos, ogros e dragões; o ferreiro usa
+var pocoes := {"vida": 0, "foco": 0, "resistencia": 0, "velocidade": 0}
+var _resistindo := 0.0             # tônico de casca de pedra
+var _ligeiro := 0.0                # passos leves
+var _espera_pocao := 0.0
 var arma := "arco"
 var arma_escolhida := false
 var sem_arma := false
@@ -597,6 +602,8 @@ func receber_dano(quanto: float, fisico_direto := true) -> void:
 	quanto *= 1.0 - minf(0.6, 0.03 * atributos["durabilidade"] + bonus("defesa"))
 	if vulneravel > 0.0:
 		quanto *= 1.35
+	if _resistindo > 0.0:
+		quanto *= 0.75
 	vida = maxf(1.0 if durabilidade_de_teste else 0.0, vida - quanto)
 	_sem_dano = 0.0
 	marcar_combate()
@@ -660,6 +667,8 @@ func _cair() -> void:
 	poderes_da_forja.carga_dos_touros = 0.0
 	cego = 0.0
 	_empurrado = Vector3.ZERO
+	_resistindo = 0.0
+	_ligeiro = 0.0
 	_dispensar_clones()
 	_limpar_sombra()
 	_encerrar_voo(false)
@@ -715,6 +724,8 @@ func _ler_intencao() -> Dictionary:
 			"atirar": false, "clique": false, "carregar": false, "prender": false, "veneno": false,
 			"chuva": false, "cancelar": false, "especial": false}
 	var habilidade_e := armeiro == null or not armeiro.bloqueia_habilidade_e()
+	for npc in get_tree().get_nodes_in_group("npcs"):
+		habilidade_e = habilidade_e and not npc.bloqueia_habilidade_e()
 	return {
 		"mov": Input.get_vector("esquerda", "direita", "frente", "tras"),
 		"pular": Input.is_action_just_pressed("pular"),
@@ -733,6 +744,7 @@ func _ler_intencao() -> Dictionary:
 		"veneno": Input.is_action_just_pressed("hab_f"),
 		"chuva": Input.is_action_just_pressed("hab_r"),
 		"cancelar": Input.is_action_just_pressed("mirar"),
+		"pocao": _pocao_pedida(),
 	}
 
 
@@ -754,7 +766,73 @@ func _physics_process(delta: float) -> void:
 		_empurrado = _empurrado.move_toward(Vector3.ZERO, 42.0 * delta)
 
 
+func _pocao_pedida() -> String:
+	for n in 4:
+		if Input.is_action_just_pressed("pocao_%d" % (n + 1)):
+			return pocoes.keys()[n]
+	return ""
+
+
+func beber(id: String) -> bool:
+	if morto or _espera_pocao > 0.0 or pocoes.get(id, 0) <= 0:
+		return false
+	pocoes[id] -= 1
+	_espera_pocao = 1.5
+	match id:
+		"vida":
+			var cura := 65.0 + vida_max * 0.15
+			vida = minf(vida_max, vida + cura)
+			_sangue_resta = 0.0
+			Efeitos.numero(get_parent(), global_position + Vector3.UP * 2.1, "+%d" % roundi(cura), Color("#8fe08f"))
+		"foco":
+			foco = minf(1.0, foco + 0.5)
+			vigor = minf(vigor_max, vigor + 50.0)
+		"resistencia":
+			_resistindo = 20.0
+		"velocidade":
+			_ligeiro = 18.0
+	var cor: Color = {"vida": Color("#ff6b6b"), "foco": Color("#6fc3ff"), "resistencia": Color("#d9b45b"), "velocidade": Color("#8fe08f")}[id]
+	Efeitos.explosao(get_parent(), global_position + Vector3.UP, cor, 18, 2.0, false)
+	Efeitos.onda(get_parent(), global_position + Vector3.UP * 0.2, Vector3.UP, cor, 1.4, 0.35)
+	Som.tocar(self, "nivel", -12.0, 0.2)
+	Progresso.salvar(self)
+	return true
+
+
+func comprar_pocao(id: String) -> String:
+	var preco: int = Comerciante.POCOES[id][2]
+	if pocoes[id] >= Comerciante.MAXIMO_DE_POCOES:
+		return "Tu já carrega %d dessa. Bebe uma antes." % pocoes[id]
+	if moedas < preco:
+		return "Faltam %d moedas." % (preco - moedas)
+	moedas -= preco
+	pocoes[id] += 1
+	Progresso.salvar(self)
+	return "%s na bolsa." % Comerciante.POCOES[id][0]
+
+
+func melhorar_peca(espaco: String) -> String:
+	var peca: Dictionary = equipamento.get(espaco, {})
+	if peca.is_empty() or int(peca.get("melhoria", 0)) >= Itens.MELHORIA_MAXIMA:
+		return "Essa não dá."
+	var custo := Itens.custo_de_melhoria(peca)
+	if moedas < custo["moedas"] or minerio < custo["minerio"]:
+		return "Precisa de %d moedas e %d de minério." % [custo["moedas"], custo["minerio"]]
+	moedas -= custo["moedas"]
+	minerio -= custo["minerio"]
+	Itens.melhorar(peca)
+	_recalcular()
+	Progresso.salvar(self)
+	Som.tocar(self, "acerto", -4.0, 0.1)
+	return "Pronto: %s +%d." % [peca["nome"], peca["melhoria"]]
+
+
 func _aplicar(i: Dictionary, delta: float) -> void:
+	_resistindo = maxf(0.0, _resistindo - delta)
+	_ligeiro = maxf(0.0, _ligeiro - delta)
+	_espera_pocao = maxf(0.0, _espera_pocao - delta)
+	if i.get("pocao", "") != "" and not em_menu:
+		beber(i["pocao"])
 	poderes_da_forja.passar_tempo(delta)
 	_recarga_esquiva = maxf(0.0, _recarga_esquiva - delta)
 	var selecionando_sombra := is_instance_valid(mira_sombra)
@@ -1139,6 +1217,8 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 	correndo = quer_correr and not agachado and not parado and not exausto and not mirando and not com_arco
 
 	var vel := (vel_corrida if correndo else vel_corrida * FATOR_ANDAR) * (1.0 + clampf(bonus("passo"), -0.20, 0.05))
+	if _ligeiro > 0.0:
+		vel *= 1.2
 	if agachado:
 		vel *= 0.49
 	if mirando or com_arco:

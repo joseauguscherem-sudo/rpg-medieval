@@ -104,6 +104,9 @@ func _em_caca() -> bool:
 func _morrer() -> void:
 	_cancelar_golpe_do_monstro()
 	super()
+	var minerio := 6 if ficha["nome"].begins_with("Dragão") else (3 if ficha["papel"] in ["chefe", "tanque"] else 1)
+	jogador.minerio += minerio
+	Efeitos.numero(get_parent(), global_position + Vector3(0, 2.1, 0), "+%d minério" % minerio, Color("#c9b8a0"))
 
 
 func _renascer(onde: Vector3) -> void:

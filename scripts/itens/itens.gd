@@ -54,6 +54,24 @@ static func criar(espaco: String, raridade: int, nivel: int) -> Dictionary:
 		"nome": nomes.pick_random(), "bonus": bonus}
 
 
+const MELHORIA_MAXIMA := 5
+
+
+static func custo_de_melhoria(item: Dictionary) -> Dictionary:
+	var n := int(item.get("melhoria", 0)) + 1
+	return {"moedas": n * 60, "minerio": n * 3}
+
+
+## Reforço do ferreiro: +12% nos bônus bons (penalidades não crescem).
+static func melhorar(item: Dictionary) -> void:
+	item["melhoria"] = int(item.get("melhoria", 0)) + 1
+	var bonus: Dictionary = item.get("bonus", {}).duplicate()
+	for chave in bonus:
+		if bonus[chave] > 0.0:
+			bonus[chave] *= 1.12
+	item["bonus"] = bonus
+
+
 ## Um número só pra comparar duas peças do mesmo espaço.
 static func poder(item: Dictionary) -> float:
 	var b: Dictionary = item.get("bonus", {})

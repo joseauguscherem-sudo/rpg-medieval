@@ -15,6 +15,7 @@ var _barra_arma: ProgressBar
 var _txt_arma: Label
 var _noticias: VBoxContainer
 var _historico: VBoxContainer     # quem tu matou e quem te matou
+var _bolsa: Label                 # poções e minério
 var _chefe: VBoxContainer
 var _chefe_nome: Label
 var _chefe_barra: ProgressBar
@@ -89,6 +90,11 @@ func _ready() -> void:
 	_noticias.alignment = BoxContainer.ALIGNMENT_END
 	_ancorar(_noticias, Control.PRESET_BOTTOM_LEFT, Rect2(24, -170, 420, 146))
 	add_child(_noticias)
+	_bolsa = Estilo.rotulo(13, Estilo.FRACO)
+	_ancorar(_bolsa, Control.PRESET_BOTTOM_RIGHT, Rect2(-250, -92, 226, 80))
+	_bolsa.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_bolsa.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	add_child(_bolsa)
 	_historico = VBoxContainer.new()
 	_historico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_historico.add_theme_constant_override("separation", 0)
@@ -264,6 +270,15 @@ func _process(delta: float) -> void:
 	_atualizar_forja()
 	_atualizar_chefe()
 	_noticias.visible = not jogador.em_menu
+	var linhas := PackedStringArray()
+	for n in 4:
+		var id: String = jogador.pocoes.keys()[n]
+		if jogador.pocoes[id] > 0:
+			linhas.append("%d  %s  ×%d" % [n + 1, ["Vida", "Fôlego", "Pedra", "Passos"][n], jogador.pocoes[id]])
+	if jogador.minerio > 0:
+		linhas.append("Minério  %d" % jogador.minerio)
+	_bolsa.text = "\n".join(linhas)
+	_bolsa.visible = not jogador.em_menu
 	_roda.escondida = _mapa_grande.visible
 
 	_barra_carga.visible = jogador.carregando
