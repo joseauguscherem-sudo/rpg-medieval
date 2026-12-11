@@ -78,7 +78,7 @@ func _ready() -> void:
 	if _args.has("mapa"):
 		hud._mapa_grande.visible = true
 
-	if OS.get_cmdline_user_args().is_empty() or _args.has("armeiro"):
+	if OS.get_cmdline_user_args().is_empty() or _args.has("armeiro") or _args.has("forja"):
 		var armeiro := Armeiro.new()
 		armeiro.jogador = jogador
 		jogador.armeiro = armeiro
@@ -98,8 +98,21 @@ func _ready() -> void:
 		if _args.has("caminho"):
 			jogador.escolher_caminho(id, _args["caminho"])
 
+	if _args.has("forja"):
+		_preparar_forja()
+
 	if not _args.has("captura") and not _args.has("armeiro"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _preparar_forja() -> void:
+	jogador.nivel = Forja.NIVEL_DE_TESTE
+	jogador.maestria["espada"] = [Forja.MAESTRIA_DE_TESTE, 0]
+	jogador.trilha["espada"] = Maestria.PASSOS
+	jogador.equipar("espada")
+	# Começa equipado para testar os gatilhos e tem as peças comuns na mochila.
+	for id in Forja.PROTOTIPOS + ["colete-guarda", "capa-batedor", "anel-de-cobre", "argolas-de-cobre"]:
+		jogador.pegar_item(Forja.item(id))
 
 
 func _ler_argumentos() -> void:

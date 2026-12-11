@@ -53,7 +53,26 @@ static func montar(b: Boneco3D, equipamento: Dictionary) -> Array:
 	var criadas: Array = []
 	var sk := b._esqueleto
 	var em := func(osso: String) -> Vector3: return sk.get_bone_global_rest(sk.find_bone(osso)).origin
-	if equipamento.has("capacete"):
+	for espaco in ["capacete", "colete", "luvas", "capa", "botas", "anel", "brinco", "escudo"]:
+		if not equipamento.has(espaco):
+			continue
+		var peca: Dictionary = equipamento[espaco]
+		match espaco:
+			"capacete": _encaixar(b, peca, "Head", Vector3(0, 0.055, 0), criadas)
+			"colete": _encaixar(b, peca, "spine_02", Vector3(0, 0.145, 0.035), criadas)
+			"capa": _encaixar(b, peca, "spine_03", Vector3(0, 0.085, -0.075), criadas)
+			"anel": _encaixar(b, peca, "hand_r", Vector3(-0.095, -0.005, 0.015), criadas)
+			"escudo": _encaixar(b, peca, "hand_l", Vector3(0.045, 0, 0.105), criadas)
+			"luvas", "botas", "brinco":
+				for lado in ["l", "r"]:
+					var sinal := 1.0 if lado == "l" else -1.0
+					if espaco == "luvas":
+						_encaixar(b, peca, "hand_" + lado, Vector3(sinal * 0.025, 0, 0), criadas)
+					elif espaco == "botas":
+						_encaixar(b, peca, "foot_" + lado, Vector3(0, -0.004, 0), criadas)
+					else:
+						_encaixar(b, peca, "Head", Vector3(sinal * 0.089, 0.035, 0.015), criadas)
+	if equipamento.has("capacete") and not equipamento["capacete"].has("modelo"):
 		var peca: Dictionary = equipamento["capacete"]
 		var capuz: bool = (peca["nome"] as String).begins_with("Capuz") or (peca["nome"] as String).begins_with("Máscara")
 		var no := Node3D.new()
@@ -66,7 +85,7 @@ static func montar(b: Boneco3D, equipamento: Dictionary) -> Array:
 		if capuz:      # pano caindo na nuca
 			no.add_child(_malha(_tubo(0.125, 0.16, 0.17), _material(Color(0.2, 0.25, 0.16)), Vector3(0, -0.07, -0.05), Vector3(1.05, 1, 0.8)))
 		_prender(b, "Head", no, em.call("Head") + Vector3(0, 0.108, 0.006), criadas)
-	if equipamento.has("colete"):
+	if equipamento.has("colete") and not equipamento["colete"].has("modelo"):
 		var peca: Dictionary = equipamento["colete"]
 		var no := Node3D.new()
 		no.add_child(_malha(_tubo(0.185, 0.15, 0.34), _base(peca), Vector3.ZERO, Vector3(1.08, 1, 0.82)))
@@ -81,7 +100,7 @@ static func montar(b: Boneco3D, equipamento: Dictionary) -> Array:
 			ombro.is_hemisphere = true
 			var sinal := 1.0 if lado == "l" else -1.0
 			_prender(b, "upperarm_" + lado, _malha(ombro, _base(peca)), em.call("upperarm_" + lado) + Vector3(sinal * 0.04, 0.035, 0), criadas, Basis(Vector3.BACK, -sinal * 0.45))
-	if equipamento.has("luvas"):
+	if equipamento.has("luvas") and not equipamento["luvas"].has("modelo"):
 		var peca: Dictionary = equipamento["luvas"]
 		for lado in ["l", "r"]:
 			var de: Vector3 = em.call("lowerarm_" + lado)
@@ -90,7 +109,7 @@ static func montar(b: Boneco3D, equipamento: Dictionary) -> Array:
 			no.add_child(_malha(_tubo(0.047, 0.062, 0.17), _base(peca)))
 			no.add_child(_malha(_aro(0.062, 0.014), _material(Itens.CORES[peca["raridade"]], 0.4, 0.5), Vector3(0, -0.07, 0)))
 			_prender(b, "lowerarm_" + lado, no, de.lerp(ate, 0.62), criadas, Basis(Quaternion(Vector3.UP, (ate - de).normalized())))
-	if equipamento.has("capa"):
+	if equipamento.has("capa") and not equipamento["capa"].has("modelo"):
 		var peca: Dictionary = equipamento["capa"]
 		var pano := SurfaceTool.new()
 		pano.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -114,3 +133,17 @@ static func montar(b: Boneco3D, equipamento: Dictionary) -> Array:
 		conta.height = 0.052
 		_prender(b, "spine_03", _malha(conta, _material(Itens.CORES[peca["raridade"]], 0.6, 0.3)), em.call("spine_03") + Vector3(0, 0.09, 0.185), criadas)
 	return criadas
+
+
+static func _encaixar(b: Boneco3D, peca: Dictionary, osso: String, deslocamento: Vector3, lista: Array) -> void:
+	var sk := b._esqueleto
+	var indice := sk.find_bone(osso)
+	if indice < 0:
+		return
+	var modelo := Forja.modelo(peca)
+	if modelo == null:
+		return
+	var encaixe := Node3D.new()
+	encaixe.name = "Forja_" + peca["id"]
+	encaixe.add_child(modelo)
+	_prender(b, osso, encaixe, sk.get_bone_global_rest(indice).origin + deslocamento, lista)

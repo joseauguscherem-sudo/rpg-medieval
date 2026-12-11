@@ -43,11 +43,11 @@ func cristal(onde: Vector3, altura: float, raio: float, dura: float, atraso := 0
 
 func _estilhaco() -> void:
 	var origem := jogador.boneco.origem_magia()
-	var vetor := (jogador.ponto_mirado() - origem).limit_length(29.0)
+	var mascara := Acerto.CAMADA | Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO
+	var vetor := (jogador.ponto_mirado(mascara) - origem).limit_length(29.0)
 	if vetor.length() < 0.5:
 		return
-	var q := PhysicsRayQueryParameters3D.create(origem, origem + vetor + vetor.normalized() * 0.38,
-		Acerto.CAMADA | Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO)
+	var q := PhysicsRayQueryParameters3D.create(origem, origem + vetor + vetor.normalized() * 0.62, mascara)
 	q.collide_with_areas = true
 	var batida := jogador.get_world_3d().direct_space_state.intersect_ray(q)
 	var fim := origem + vetor

@@ -44,6 +44,7 @@ var lento := 0.0
 var vulneravel := 0.0              # leva mais dano (golpe de pedra do chefe)
 ## Cada arma sobe usando: id → [nível, xp]
 var maestria := {"espada": [1, 0], "adaga": [1, 0], "arco": [1, 0], "cajado": [1, 0]}
+var poderes_da_forja := PoderesDaForja.new()
 var equipamento := {}              # espaço → peça
 ## Passos feitos na trilha de maestria de cada arma (ver maestria.gd).
 var trilha := {"espada": 0, "adaga": 0, "arco": 0, "cajado": 0}
@@ -165,7 +166,8 @@ func foi_critico() -> bool:
 ## Item novo: veste se o espaço está vazio, senão vai pra mochila.
 func pegar_item(peca: Dictionary) -> void:
 	var espaco: String = peca["espaco"]
-	var vestiu := not equipamento.has(espaco)
+	var pode := Forja.impedimento(self, peca).is_empty()
+	var vestiu := pode and not equipamento.has(espaco)
 	if vestiu:
 		equipamento[espaco] = peca
 		_recalcular()
@@ -176,7 +178,8 @@ func pegar_item(peca: Dictionary) -> void:
 			var vendida: Dictionary = inventario.pop_back()
 			moedas += Itens.preco_de_venda(vendida)
 			avisar.emit("Mochila cheia: vendi %s" % Itens.titulo(vendida), Color(0.85, 0.85, 0.8))
-	var melhor := not vestiu and Itens.poder(peca) > Itens.poder(equipamento[espaco])
+	var atual: Dictionary = equipamento.get(espaco, {})
+	var melhor := pode and not vestiu and Itens.poder(peca) > Itens.poder(atual)
 	var resto := " — vestido" if vestiu else (" — melhor que o teu: Tab" if melhor else "")
 	avisar.emit(Itens.titulo(peca) + resto, Itens.CORES[peca["raridade"]])
 	Progresso.salvar(self)
@@ -187,16 +190,42 @@ func vestir(indice: int) -> void:
 	if indice < 0 or indice >= inventario.size():
 		return
 	var peca: Dictionary = inventario[indice]
+	var bloqueio := Forja.impedimento(self, peca)
+	if not bloqueio.is_empty():
+		avisar.emit(bloqueio, Color("#f4bd88"))
+		return
 	inventario.remove_at(indice)
 	var espaco: String = peca["espaco"]
 	if equipamento.has(espaco):
-		inventario.append(equipamento[espaco])
+		var anterior: Dictionary = equipamento[espaco]
+		poderes_da_forja.peca_trocada(anterior.get("id", ""))
+		inventario.append(anterior)
 	equipamento[espaco] = peca
 	_recalcular()
 	Progresso.salvar(self)
 
 
 ## Recalcula vida e vigor máximos mantendo a mesma proporção (trocar peça não cura).
+func tirar(espaco: String) -> void:
+	if not equipamento.has(espaco) or inventario.size() >= MOCHILA:
+		return
+	var peca: Dictionary = equipamento[espaco]
+	equipamento.erase(espaco)
+	poderes_da_forja.peca_trocada(peca.get("id", ""))
+	inventario.append(peca)
+	_recalcular()
+	Progresso.salvar(self)
+
+
+func revisar_equipamento() -> void:
+	for espaco in equipamento.keys():
+		var peca: Dictionary = equipamento[espaco]
+		if not Forja.impedimento(self, peca).is_empty():
+			equipamento.erase(espaco)
+			poderes_da_forja.peca_trocada(peca.get("id", ""))
+			inventario.append(peca)
+
+
 func _recalcular() -> void:
 	var parte_vida := vida / maxf(1.0, vida_max)
 	var parte_vigor := vigor / maxf(1.0, vigor_max)
@@ -217,6 +246,7 @@ func equipar(id: String) -> void:
 	arma = id
 	arma_escolhida = true
 	sem_arma = false
+	revisar_equipamento()
 	classe = ArmasIniciais.classe(id)
 	_aplicar_nivel()
 	vida = vida_max * proporcao_vida
@@ -547,11 +577,19 @@ func multiplicador_dano() -> float:
 	return (1.0 + 0.05 * atributos["forca"]) * da_arma * (1.0 + bonus("dano")) * do_alto
 
 
-func receber_dano(quanto: float) -> void:
+func receber_dano(quanto: float, fisico_direto := true) -> void:
 	if morto or invulneravel:
 		return
-	if arma == "espada":
-		quanto = combate_arma.bloquear(quanto)
+	var bloqueou := false
+	var atacava := fisico_direto and not sem_arma and arma in ["espada", "adaga"] and combate_arma.executando()
+	if fisico_direto and arma == "espada" and not sem_arma:
+		var bloqueado := combate_arma.bloquear(quanto)
+		bloqueou = bloqueado < quanto
+		quanto = bloqueado
+	var escudo_ativo: bool = bloqueou and equipamento.get("escudo", {}).get("id") == Forja.ESCUDO
+	var elmo_ativo: bool = atacava and equipamento.get("capacete", {}).get("id") == Forja.ELMO
+	if fisico_direto and (escudo_ativo or elmo_ativo):
+		quanto = poderes_da_forja.reduzir_dano(self, quanto, bloqueou, atacava, randf())
 	quanto *= 1.0 - minf(0.6, 0.03 * atributos["durabilidade"] + bonus("defesa"))
 	if vulneravel > 0.0:
 		quanto *= 1.35
@@ -592,6 +630,7 @@ func _processar_sangue(delta: float) -> void:
 
 
 func _cair() -> void:
+	poderes_da_forja.carga_dos_touros = 0.0
 	_limpar_sombra()
 	_encerrar_voo(false)
 	_alvo_fixo = null
@@ -682,6 +721,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _aplicar(i: Dictionary, delta: float) -> void:
+	poderes_da_forja.passar_tempo(delta)
 	_recarga_esquiva = maxf(0.0, _recarga_esquiva - delta)
 	var selecionando_sombra := is_instance_valid(mira_sombra)
 	if selecionando_sombra:
@@ -760,7 +800,7 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 			invulneravel = false
 			_folhas_dash.emitting = false
 			if _esquiva_comum:
-				_recarga_esquiva = 1.15
+				_recarga_esquiva = poderes_da_forja.esquiva(self, 1.15)
 			else:
 				recarga_dash = classe.dash_recarga
 			velocity *= 0.53
@@ -1054,7 +1094,7 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 		exausto = false
 	correndo = quer_correr and not agachado and not parado and not exausto and not mirando and not com_arco
 
-	var vel := vel_corrida if correndo else vel_corrida * FATOR_ANDAR
+	var vel := (vel_corrida if correndo else vel_corrida * FATOR_ANDAR) * (1.0 + clampf(bonus("passo"), -0.20, 0.05))
 	if agachado:
 		vel *= 0.49
 	if mirando or com_arco:
@@ -1160,13 +1200,13 @@ static func multiplicador_carga(c: float) -> float:
 
 
 ## Ponto do mundo que está no meio da tela (onde a mira aponta).
-func ponto_mirado() -> Vector3:
+func ponto_mirado(mascara: int = Flecha.MASCARA) -> Vector3:
 	var centro := get_viewport().get_visible_rect().size / 2.0
 	var origem := camera.project_ray_origin(centro)
 	var direcao := camera.project_ray_normal(centro)
 	# o raio começa na altura do personagem: o que está entre a câmera e ele não conta
 	var avanco := maxf(0.0, (global_position + Vector3(0, 1.4, 0) - origem).dot(direcao)) + 0.5
-	var consulta := PhysicsRayQueryParameters3D.create(origem + direcao * avanco, origem + direcao * 120.0, Flecha.MASCARA)
+	var consulta := PhysicsRayQueryParameters3D.create(origem + direcao * avanco, origem + direcao * 120.0, mascara)
 	consulta.collide_with_areas = true
 	consulta.exclude = [get_rid()]
 	var batida := get_world_3d().direct_space_state.intersect_ray(consulta)

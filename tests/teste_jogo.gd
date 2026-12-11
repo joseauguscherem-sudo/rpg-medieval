@@ -94,6 +94,7 @@ func _rodar() -> void:
 	await _testa_chefe()
 	await _testa_agachado()
 	await _testa_glacial_e_roupa()
+	await _testa_forja()
 	await _testa_maestria()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
@@ -636,7 +637,9 @@ func _testa_conversa() -> void:
 	_checa("E volta a usar habilidade fora do alcance", j.combate_arma.recargas[1] > 0.0)
 	for id in ["espada", "adaga", "cajado"]:
 		var modelo := ArmasIniciais.modelo(id)
-		for filho: MeshInstance3D in modelo.get_children():
+		var malhas := modelo.find_children("*", "MeshInstance3D", true, false)
+		_checa("%s tem malhas visíveis" % id, not malhas.is_empty())
+		for filho: MeshInstance3D in malhas:
 			_checa("%s tem uma malha válida" % id, filho.mesh != null)
 		modelo.free()
 	_checa("as classes usam artes diferentes por habilidade", ArmasIniciais.icone("espada", 1).region != ArmasIniciais.icone("adaga", 1).region
@@ -920,8 +923,8 @@ func _testa_chefe() -> void:
 	var moedas := j.moedas
 	chefe.dano_area(99999.0, Color.WHITE, true)
 	await _espera(0.4)
-	_checa("o chefe morto solta duas peças boas e moedas",
-		get_nodes_in_group("saques").filter(func(n): return n.item["raridade"] >= 2).size() >= 2 and j.moedas > moedas)
+	_checa("o chefe morto solta duas peças incomuns do primeiro mapa e moedas",
+		get_nodes_in_group("saques").filter(func(n): return n.item["raridade"] == 1 and n.item.get("tier") == 0).size() >= 2 and j.moedas > moedas)
 	for n in get_nodes_in_group("saques"):
 		n.queue_free()
 	chefe.queue_free()
@@ -974,7 +977,7 @@ func _testa_glacial_e_roupa() -> void:
 	l.preso = 0.0
 	l.set_physics_process(false)          # parado no lugar: senão ele corre pra cima e passa do tiro
 	for tiro in 3:
-		await _mirar_no(l.global_position + Vector3.UP * 0.5)
+		await _mirar_no(l._acerto_col.global_position)
 		await _toque("atacar")
 		await _espera(0.45)
 	_checa("três estilhaços congelam", l.preso > 0.0, "vida %.0f" % l.vida)
@@ -1030,6 +1033,70 @@ func _testa_glacial_e_roupa() -> void:
 	j.equipamento.clear()
 	j._recalcular()
 	j.escolher_caminho("cajado", "elemental")
+
+
+func _testa_forja() -> void:
+	j.equipamento.clear()
+	j.inventario.clear()
+	j.nivel = 1
+	j.equipar("espada")
+	var botas := Forja.item(Forja.BOTAS)
+	j.pegar_item(botas)
+	j.vestir(0)
+	_checa("Forja guarda peça acima do nível, sem equipar", not j.equipamento.has("botas") and j.inventario.size() == 1)
+	var saque_valido := true
+	for _i in 64:
+		var saque := Forja.saque_inicial(30)
+		saque_valido = saque_valido and saque["raridade"] <= 1 and saque["tier"] == 0 and saque["acesso"] == "livre"
+	_checa("Forja restringe os drops iniciais mesmo com sorte alta", saque_valido)
+
+	j.nivel = 36
+	j.maestria["espada"] = [16, 0]
+	j.vestir(0)
+	j.pegar_item(Forja.item(Forja.ELMO))
+	j.pegar_item(Forja.item(Forja.ESCUDO))
+	j.pegar_item(Forja.item("colete-guarda"))
+	j.pegar_item(Forja.item("capa-batedor"))
+	_checa("Forja prende a bota, o elmo e o escudo no esqueleto", j.boneco._roupas.size() >= 6)
+	await _por(ARENA + Vector3.UP * 0.05)
+	j._recarga_esquiva = 0.0
+	await _toque("esquivar")
+	await _espera(0.26)
+	_checa("Alt ativa a bota e reduz a recarga da esquiva", j._recarga_esquiva <= 0.25 and j.poderes_da_forja.recargas.has(Forja.BOTAS))
+	_checa("a bota mantém a recarga comum enquanto espera", is_equal_approx(j.poderes_da_forja.esquiva(j, 1.15), 1.15))
+
+	var poderes := j.poderes_da_forja
+	_checa("o elmo exige atacar e reduz somente o golpe que ativa",
+		is_equal_approx(poderes.reduzir_dano(j, 10, false, false, 0.0), 10.0)
+		and is_equal_approx(poderes.reduzir_dano(j, 10, false, true, 0.0), 4.0)
+		and is_equal_approx(poderes.reduzir_dano(j, 10, false, true, 0.0), 10.0))
+	await _por(ARENA + Vector3.UP * 0.05)
+	var alvo := _alvo_parado(6.0)
+	var longe := _alvo_parado(19.0)
+	var atras := _alvo_parado(11.0)
+	var muro := StaticBody3D.new()
+	muro.collision_layer = Jogador.CAMADA_MUNDO
+	var colisao := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = Vector3(5, 3, 0.6)
+	colisao.shape = caixa
+	muro.add_child(colisao)
+	muro.position = ARENA + Vector3(0, 1.2, -9.0)
+	mundo.add_child(muro)
+	await _espera(0.20)
+	var ficou_protegido := is_equal_approx(poderes.reduzir_dano(j, 10, true, false, 0.0), 7.0)
+	var esperada := alvo.vida - 10.0 * 0.45 * j.multiplicador_dano()
+	poderes.soltar_touros(j, 10.0)
+	_checa("os touros atingem uma vez por alvo e param na parede", ficou_protegido and is_equal_approx(alvo.vida, esperada)
+		and is_equal_approx(atras.vida, atras.vida_max) and is_equal_approx(longe.vida, longe.vida_max))
+	muro.queue_free()
+	alvo.queue_free()
+	atras.queue_free()
+	longe.queue_free()
+	j.equipar("adaga")
+	_checa("arma incompatível guarda o escudo e mantém equipamento livre",
+		not j.equipamento.has("escudo") and j.equipamento.has("botas") and j.equipamento.has("colete")
+		and j.inventario.any(func(peca): return peca.get("id") == Forja.ESCUDO))
 
 
 func _testa_maestria() -> void:
