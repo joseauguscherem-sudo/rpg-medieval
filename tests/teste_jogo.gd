@@ -103,6 +103,8 @@ func _rodar() -> void:
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
+	await _testa_moradores()
+	await _testa_missoes()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -1656,3 +1658,159 @@ func _testa_subclasses() -> void:
 		if n is Lobo or n is ZonaJogador:
 			n.queue_free()
 	j.durabilidade_de_teste = false
+
+
+# ---------------------------------------------------------------- moradores e missões
+
+func _testa_moradores() -> void:
+	var casa := Node3D.new()
+	root.add_child(casa)
+	MundoAberto.montar(casa, j, false)
+	await _espera(0.5)
+	var espaco := j.get_world_3d().direct_space_state
+	var forma := CapsuleShape3D.new()
+	forma.radius = 0.3
+	forma.height = 1.4
+	var presos := []
+	var no_ar := []
+	for id: String in Povo.GENTE:
+		var pontos: Array = [Povo.GENTE[id]["pos"]]
+		var rota: Array = Povo.GENTE[id].get("rota", [])
+		for i in rota.size() - 1:
+			for f in 13:
+				pontos.append((rota[i] as Vector3).lerp(rota[i + 1], f / 12.0))
+		for p: Vector3 in pontos:
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = forma
+			q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.95)
+			q.collision_mask = Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO
+			q.exclude = [j.get_rid()]
+			var batidas := espaco.intersect_shape(q, 1)
+			if not batidas.is_empty():
+				presos.append("%s %s" % [id, p])
+				break
+			if espaco.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p - Vector3.UP * 0.4,
+					Jogador.CAMADA_MUNDO)).is_empty():
+				no_ar.append(id)
+				break
+	_checa("nenhum morador fica dentro de parede", presos.is_empty(), str(presos))
+	_checa("todos os moradores pisam no chão", no_ar.is_empty(), str(no_ar))
+	casa.queue_free()
+	await _espera(0.3)
+
+
+func _derruba(quantos: int, alfa := false) -> void:
+	for n in quantos:
+		var l := _lobo(ARENA + Vector3(n * 2.5 - 8.0, 0.05, -25), 3, 0, 0.0, alfa)
+		await physics_frame
+		l.dano_area(99999.0, Color.WHITE)
+
+
+func _derruba_monstro(especie: String, quantos: int) -> void:
+	for n in quantos:
+		var m := Povoador.criar(mundo, j, especie, 10, ARENA + Vector3(n * 3.0 - 6.0, 0.05, -35), false)
+		await physics_frame
+		m.dano_area(999999.0, Color.WHITE)
+		await physics_frame
+		m.queue_free()
+
+
+func _testa_missoes() -> void:
+	j.durabilidade_de_teste = true
+	var povo := Povo.new()
+	povo.jogador = j
+	mundo.add_child(povo)
+	for cidade: String in Povo.CIDADES:
+		povo.nascer(cidade)
+	await _espera(0.5)
+	_checa("os moradores nascem nas quatro cidades", povo.moradores.size() == Povo.GENTE.size() and povo.moradores.size() >= 20,
+		"%d" % povo.moradores.size())
+	var certos := true
+	for id: String in Missoes.TODAS:
+		var q: Dictionary = Missoes.TODAS[id]
+		certos = certos and Povo.GENTE.has(q["npc"]) and Povo.GENTE.has(Missoes.entrega_em(id))
+		certos = certos and (not q.has("requer") or Missoes.TODAS.has(q["requer"]))
+	_checa("toda missão tem quem dê e quem receba", certos)
+	j.missoes = {}
+	j.minerio = 0
+	_checa("no começo a Brenna tem missão nova", Missoes.marcador(j, "brenna") == "!" and Missoes.estado(j, "alfa") == "travada")
+
+	await _por(Povo.GENTE["brenna"]["pos"] + Vector3(0, 0.05, 1.8), Vector3.FORWARD)
+	Input.action_press("hab_e")
+	await _espera(0.9)
+	Input.action_release("hab_e")
+	_checa("segurar E abre a conversa", j.em_menu and povo._com != null and povo._com.id == "brenna")
+	_checa("a conversa oferece a missão", povo._respostas.get_children().any(func(b): return b.text.contains("Lobos na trilha")))
+	povo._ver("lobos")
+	povo._aceitar("lobos")
+	_checa("aceitar a missão", Missoes.estado(j, "lobos") == "ativa" and Missoes.marcador(j, "brenna") == "…")
+	povo.fechar()
+	_checa("fechar a conversa devolve o controle", not j.em_menu)
+
+	await _derruba(6)
+	_checa("lobos derrubados contam na missão", Missoes.estado(j, "lobos") == "pronta" and Missoes.marcador(j, "brenna") == "?",
+		Missoes.progresso(j, "lobos"))
+	var moedas := j.moedas
+	j.pocoes["vida"] = 0
+	povo.conversar("brenna")
+	povo._entregar("lobos")
+	povo.fechar()
+	_checa("entregar paga o prêmio", j.moedas == moedas + 40 and j.pocoes["vida"] == 2 and Missoes.estado(j, "lobos") == "feita")
+	_checa("a missão seguinte abre", Missoes.estado(j, "alfa") == "nova" and Missoes.estado(j, "recado") == "nova")
+
+	Missoes.aceitar(j, "alfa")
+	await _derruba(1)
+	_checa("lobo comum não conta como alfa", Missoes.estado(j, "alfa") == "ativa")
+	await _derruba(1, true)
+	_checa("o alfa conta", Missoes.estado(j, "alfa") == "pronta")
+
+	Missoes.aceitar(j, "recado")
+	povo.conversar("aldren")
+	_checa("conversar cumpre o recado", Missoes.estado(j, "recado") == "pronta")
+	povo._entregar("recado")
+	povo.fechar()
+	_checa("o recado é entregue a quem recebe", Missoes.estado(j, "recado") == "feita")
+
+	Missoes.aceitar(j, "estrada")
+	await _derruba_monstro("bandido_espada", 3)
+	await _derruba_monstro("bandido_arco", 2)
+	_checa("os bandidos contam", Missoes.estado(j, "estrada") == "pronta", Missoes.progresso(j, "estrada"))
+
+	Missoes.aceitar(j, "ferro")
+	_checa("minério em falta deixa a missão aberta", Missoes.estado(j, "ferro") == "ativa")
+	j.minerio = 15
+	var itens := j.inventario.size() + j.equipamento.size()
+	Missoes.entregar(j, "ferro")
+	_checa("entrega de minério consome e dá uma peça", j.minerio == 3 and j.inventario.size() + j.equipamento.size() == itens + 1,
+		"minério %d" % j.minerio)
+
+	Missoes.aceitar(j, "peles")
+	await _derruba(8)
+	Missoes.entregar(j, "peles")
+	_checa("contrato pode ser pego de novo", Missoes.estado(j, "peles") == "nova")
+	var chefe := Lobisomem.new()
+	_checa("o lobisomem conta como ele mesmo", chefe.etiquetas() == ["lobisomem"])
+	chefe.free()
+
+	Progresso.arquivo = "user://teste_missoes.cfg"
+	Progresso.ativo = true
+	Progresso.salvar(j)
+	var guardadas := j.missoes.duplicate(true)
+	j.missoes = {}
+	Progresso.carregar(j)
+	_checa("as missões são salvas", j.missoes == guardadas and not guardadas.is_empty())
+	Progresso.ativo = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progresso.arquivo))
+
+	for m: Morador in povo.moradores.values():
+		m.queue_free()
+	povo.queue_free()
+	for n in mundo.get_children():
+		if n is Lobo:
+			n.queue_free()
+	j.missoes = {}
+	j.equipamento.clear()
+	j.inventario.clear()
+	j._recalcular()
+	j.durabilidade_de_teste = false
+	await _espera(0.3)

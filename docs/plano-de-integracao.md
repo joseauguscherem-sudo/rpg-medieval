@@ -33,7 +33,8 @@ pra qualquer assistente saber onde parou.
 - [ ] Subclasses novas e famílias futuras (armas de fogo, clérigo, espiralista, ninja): só registradas
 
 ## O que está simples e pode crescer
-- Cidades e vila anã são cenário com os comerciantes: sem moradores, falas nem missões.
+- ~~Cidades e vila anã sem moradores, falas nem missões.~~ 22 moradores e 19 missões, 4 delas repetíveis (11/12). Os dragões não
+  têm missão: o José quer resolver essa parte depois.
 - Terrenos: o espaço está lá; a compra e a construção não existem.
 - Os 4 dragões são o mesmo modelo pintado; os 3 sapos, o mesmo sapo.
 - ~~Só o Mago Glacial é subclasse jogável.~~ As 8 subclasses da aba Maestria jogam (11/12).

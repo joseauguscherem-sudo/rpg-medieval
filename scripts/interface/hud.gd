@@ -16,6 +16,7 @@ var _txt_arma: Label
 var _noticias: VBoxContainer
 var _historico: VBoxContainer     # quem tu matou e quem te matou
 var _bolsa: Label                 # poções e minério
+var _missoes: Label               # o que está em andamento, embaixo do minimapa
 var _chefe: VBoxContainer
 var _chefe_nome: Label
 var _chefe_barra: ProgressBar
@@ -84,6 +85,11 @@ func _ready() -> void:
 	_ancorar(_barra_xp, Control.PRESET_CENTER_BOTTOM, Rect2(-210, -9, 420, 3))
 	add_child(_barra_xp)
 
+	_missoes = Estilo.rotulo(13, Estilo.TEXTO)
+	_ancorar(_missoes, Control.PRESET_TOP_RIGHT, Rect2(-316, 186, 300, 150))
+	_missoes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_missoes)
+
 	# avisos de itens e níveis: embaixo à esquerda
 	_noticias = VBoxContainer.new()
 	_noticias.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -149,7 +155,7 @@ func _ready() -> void:
 	_ajuda.hide()
 
 	_perf = _rotulo(13, Estilo.FRACO)
-	_ancorar(_perf, Control.PRESET_TOP_RIGHT, Rect2(-230, 182, 214, 76))
+	_ancorar(_perf, Control.PRESET_TOP_RIGHT, Rect2(-230, 344, 214, 76))
 	_perf.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_perf.visible = false
 
@@ -279,6 +285,7 @@ func _process(delta: float) -> void:
 		linhas.append("Minério  %d" % jogador.minerio)
 	_bolsa.text = "\n".join(linhas)
 	_bolsa.visible = not jogador.em_menu
+	_atualizar_missoes()
 	_roda.escondida = _mapa_grande.visible
 
 	_barra_carga.visible = jogador.carregando
@@ -322,6 +329,17 @@ func _process(delta: float) -> void:
 			Engine.get_frames_per_second(),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)]
+
+
+func _atualizar_missoes() -> void:
+	var linhas := PackedStringArray()
+	for id: String in Missoes.ativas(jogador).slice(0, 4):
+		if Missoes.estado(jogador, id) == "pronta":
+			linhas.append("✓ %s: volta pra %s" % [Missoes.TODAS[id]["nome"], Povo.nome_de(Missoes.entrega_em(id))])
+		else:
+			linhas.append("%s  %s" % [Missoes.TODAS[id]["nome"], Missoes.progresso(jogador, id)])
+	_missoes.text = "\n".join(linhas)
+	_missoes.visible = not jogador.em_menu and not _mapa_grande.visible
 
 
 func arma_exibe_habilidades() -> bool:

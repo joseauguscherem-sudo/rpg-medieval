@@ -17,6 +17,9 @@ extends Node3D
 ##   --multi                 solta o disparo múltiplo
 ##   --lobo=nivel,metros     põe um lobo na frente, já atacando (pra ver os golpes)
 ##   --chefe=metros          põe o lobisomem na frente (pra ver a luta)
+##   --povo=cidade           os moradores da cidade já nascidos (oakhaven, ironford, mistwatch, anoes)
+##   --falar=pessoa          abre a conversa com o morador
+##   --missoes=a,b           começa com essas missões aceitas
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -39,7 +42,7 @@ func _ready() -> void:
 	jogador.position = Vector3(0, 0.05, 5)
 	if _args.has("pos"):
 		var p: PackedStringArray = _args["pos"].split(",")
-		jogador.position = Vector3(float(p[0]), 0.05, float(p[1]))
+		jogador.position = Vector3(float(p[0]), float(p[2]) if p.size() > 2 else 0.05, float(p[1]))
 	jogador.forcar_mirar = _args.has("mirar")
 	jogador.forcar_carregar = _args.has("carregar")
 	jogador.forcar_atirar = _args.has("atirar")
@@ -62,6 +65,9 @@ func _ready() -> void:
 		comerciante.com_banca = n[3]
 		comerciante.jogador = jogador
 		add_child(comerciante)
+	var povo := Povo.new()
+	povo.jogador = jogador
+	add_child(povo)
 	var clima := Atmosfera.new()
 	clima.jogador = jogador
 	clima.ambiente = cidade.ambiente
@@ -134,6 +140,13 @@ func _ready() -> void:
 	if _args.has("forja"):
 		_preparar_forja()
 
+	for id: String in _args.get("missoes", "").split(",", false):
+		jogador.missoes[id] = {"estado": "ativa", "conta": 2, "vezes": 0}
+	if _args.has("povo"):
+		povo.nascer(_args["povo"])
+	if _args.has("falar"):
+		povo.conversar.call_deferred(_args["falar"])
+
 	if not _args.has("captura") and not _args.has("armeiro"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -175,6 +188,8 @@ func _process(_delta: float) -> void:
 				no.abrir(true)
 				if _args["ficha"] == "maestria":
 					no.mostrar_maestria()
+				elif _args["ficha"] == "missoes":
+					no.mostrar_missoes()
 	if _args.has("usar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		jogador.foco = 1.0
 		Input.action_press(_args["usar"])

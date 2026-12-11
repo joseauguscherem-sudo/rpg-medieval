@@ -53,6 +53,16 @@ func tornar_raro(tipo: String) -> void:
 	_modelo.pintar(_cor)
 	_etiqueta.text = _nome_exibido()
 
+## Como este inimigo conta nas missões.
+func etiquetas() -> Array:
+	var lista := ["lobo"]
+	if alfa:
+		lista.append("lobo_alfa")
+	if not raridade.is_empty():
+		lista.append("lobo_raro")
+	return lista
+
+
 func _criar_modelo() -> Lobo3D:
 	return Lobo3D.new()
 
@@ -642,6 +652,7 @@ func _morrer() -> void:
 	var moedas := maxi(1, nivel / 2) + (2 if alfa or not raridade.is_empty() else 0)
 	jogador.moedas += moedas
 	jogador.abateu.emit(_nome_exibido())
+	Missoes.contar(jogador, etiquetas())
 	var ganho := jogador.ganhar_xp(roundi(xp_do_nivel(nivel, alfa) * xp_mult), nivel)
 	Efeitos.numero(get_parent(), global_position + Vector3(0, 1.6, 0), "+%d XP · +%d moedas" % [ganho, moedas], Color(0.5, 0.85, 1.0))
 	Som.no_mundo(get_parent(), "lobo_morre", global_position + Vector3.UP, 2.0)

@@ -26,7 +26,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_relogio += delta
-	if visible and _relogio > 0.05:
+	if visible and _relogio > (0.2 if grande else 0.05):      # o mapa grande é pesado de desenhar
 		_relogio = 0.0
 		queue_redraw()
 
@@ -57,6 +57,8 @@ func _draw() -> void:
 	_acampamento()
 	if Floresta.toca_descoberta:
 		_caverna()
+
+	_sinais_de_missao()
 
 	# jogador: ponta de flecha com contorno
 	var aqui := _p(jogador.global_position.x, jogador.global_position.z)
@@ -91,6 +93,21 @@ func _draw() -> void:
 	# moldura dupla
 	draw_rect(tudo.grow(-1.0), TINTA, false, 3.0)
 	draw_rect(tudo.grow(-6.0), Color(TINTA.r, TINTA.g, TINTA.b, 0.55), false, 1.0)
+
+
+## "!" onde tem missão nova e "?" onde dá pra entregar.
+func _sinais_de_missao() -> void:
+	var fonte := get_theme_default_font()
+	for id: String in Povo.GENTE:
+		var sinal: String = Povo.sinais.get(id, "")
+		if sinal != "!" and sinal != "?":
+			continue
+		var pos: Vector3 = Povo.GENTE[id]["pos"]
+		var q := _p(pos.x, pos.z) + (Vector2(0, -17) if grande else Vector2.ZERO)      # sem tampar o nome
+		draw_circle(q, 8.0, Color("#e8b020"), true, -1.0, true)
+		draw_circle(q, 8.0, TINTA, false, 1.5, true)
+		var larg := fonte.get_string_size(sinal, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(fonte, q + Vector2(-larg / 2.0, 5.0), sinal, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TINTA)
 
 
 func _mata(tudo: Rect2) -> void:

@@ -101,6 +101,15 @@ func _em_caca() -> bool:
 	return estado in [Estado.CACANDO, Estado.CARREGANDO, Estado.ESPECIAL, Estado.RECUANDO]
 
 
+const GRUPOS := {"bandido_espada": ["bandido"], "bandido_arco": ["bandido"], "capitao": ["bandido", "capitao"],
+	"sapo": ["sapo"], "espirito_agua": ["espirito"], "arvore_ancia": ["arvore"], "elfo_assassino": ["elfo"],
+	"elfo_arcanista": ["elfo", "arcanista"], "ogro_esmagador": ["ogro"], "ogro_arremessador": ["ogro"]}
+
+
+func etiquetas() -> Array:
+	return GRUPOS.get(id_especie, ["dragao"])
+
+
 func _morrer() -> void:
 	_cancelar_golpe_do_monstro()
 	super()

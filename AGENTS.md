@@ -29,7 +29,10 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
 - `scripts/mundo/` vila, floresta, natureza, pântano, alvos e `shaders/`. `regioes.gd` é a planta do mundo
   (retângulos, paredes e passagens); `regioes/` constrói cada uma; `fronteiras.gd`; `atmosfera.gd` o clima.
 - `scripts/interface/` HUD, ficha do Tab, aba Maestria, roda, mapa. `scripts/itens/` itens, saque e Forja.
-- `scripts/npcs/` armeiro e comerciantes (ferreiro, alquimista). `scripts/nucleo/` entradas, save, som, efeitos.
+- `scripts/npcs/` armeiro, comerciantes (ferreiro, alquimista), `povo.gd` (moradores das 4 cidades e a conversa) e
+  `morador.gd` (corpo e passeio). `scripts/missoes/missoes.gd` as missões e regras (morador novo = uma linha em
+  `Povo.GENTE`; missão nova = uma entrada em `Missoes.TODAS`). `scripts/nucleo/` entradas, save, som, efeitos.
+- Foto de cidade/conversa: `--povo=cidade`, `--falar=pessoa`, `--missoes=a,b`, `--ficha=missoes`.
 - Golpe de inimigo novo: uma entrada em `especies.gd` (o teste força todos, um por um).
 - Foto de inimigos: `--monstro=id,nivel,metros;id,nivel,metros`. Sem os bandos: `--sem-bandos`.
 - **O repositório fica privado** (há modelos com licença que proíbe repassar: ver `assets/3d/LICENCAS.txt`).
@@ -116,4 +119,5 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
 - **Mago é de média e longa distância** (pedido do José): nenhuma habilidade de perto.
 - Cajados em GLB vão em `assets/3d/cajados/<id>.glb` (ex.: `geada.glb`); sem o arquivo, vale o modelo por código.
   Até 10/12 os GLB do outro chat **não** estavam no repositório.
-- Próximos: moradores e missões nas cidades; depois dragões e as evoluções por arma. Não usar subagentes sem o José pedir.
+- Moradores e missões entraram em 11/12. Próximos: dragões (o José quer ver depois) e as evoluções por arma.
+  Não usar subagentes sem o José pedir.

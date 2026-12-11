@@ -11,6 +11,7 @@ var _aviso: Label
 var _boneco: Boneco3D
 var _linhas := {}
 var _armas: VBoxContainer
+var _lista_de_missoes: VBoxContainer
 var _vestidos: VBoxContainer
 var _mochila: VBoxContainer
 var _visto := ""                 # pra só redesenhar a lista quando mudar
@@ -59,6 +60,14 @@ func _ready() -> void:
 	_maestria.jogador = jogador
 	_maestria.mudou.connect(_redesenhar)
 	abas.add_child(_maestria)
+	var rolagem := ScrollContainer.new()
+	rolagem.name = "Missões"
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	abas.add_child(rolagem)
+	_lista_de_missoes = VBoxContainer.new()
+	_lista_de_missoes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lista_de_missoes.add_theme_constant_override("separation", 10)
+	rolagem.add_child(_lista_de_missoes)
 
 
 func _montar_personagem(abas: TabContainer) -> void:
@@ -248,6 +257,42 @@ func _redesenhar() -> void:
 	_boneco.equipar("" if jogador.sem_arma else jogador.arma, jogador.modelo_da_arma())
 
 
+func _listar_missoes() -> void:
+	for filho in _lista_de_missoes.get_children():
+		_lista_de_missoes.remove_child(filho)
+		filho.queue_free()
+	var ativas := Missoes.ativas(jogador)
+	var feitas := 0
+	for id: String in jogador.missoes:
+		feitas += jogador.missoes[id].get("vezes", 0)
+	_paragrafo("Em andamento: %d   ·   entregues: %d" % [ativas.size(), feitas], 18, Color(0.85, 0.72, 0.38))
+	if ativas.is_empty():
+		_paragrafo("Nenhuma missão aberta. Procura quem tem \"!\" em cima da cabeça (e no mapa, tecla M).", 15, Estilo.TEXTO)
+	for id: String in ativas:
+		var q: Dictionary = Missoes.TODAS[id]
+		var dono := Missoes.entrega_em(id)
+		var onde: String = {"oakhaven": "Oakhaven", "ironford": "Ironford", "mistwatch": "Mistwatch",
+			"anoes": "Montanhas dos Anões"}[Povo.GENTE[dono]["cidade"]]
+		var pronta := Missoes.estado(jogador, id) == "pronta"
+		var resumo := "pronta pra entregar" if pronta else "%s %s" % [q["que"], Missoes.progresso(jogador, id)]
+		_paragrafo("%s  —  %s" % [q["nome"], resumo], 16, Color("#ffd86a") if pronta else Estilo.TEXTO)
+		_paragrafo("%s\nEntregar pra %s, em %s.  Prêmio: %s." % [q["texto"], Povo.nome_de(dono), onde, Missoes.texto_do_premio(id)], 13, Estilo.FRACO)
+
+
+func _paragrafo(texto: String, tamanho: int, cor: Color) -> void:
+	var r := Label.new()
+	r.text = texto
+	r.add_theme_font_size_override("font_size", tamanho)
+	r.add_theme_color_override("font_color", cor)
+	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	r.custom_minimum_size.x = 820
+	_lista_de_missoes.add_child(r)
+
+
+func mostrar_missoes() -> void:
+	_abas.current_tab = _lista_de_missoes.get_parent().get_index()
+
+
 func mostrar_maestria() -> void:
 	_abas.current_tab = _maestria.get_index()
 
@@ -257,6 +302,7 @@ func abrir(sim: bool) -> void:
 		_maestria.escolhida = jogador.arma
 		_maestria.redesenhar()
 		_redesenhar()
+		_listar_missoes()
 	_fundo.visible = sim
 	jogador.em_menu = sim
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if sim else Input.MOUSE_MODE_CAPTURED

@@ -236,6 +236,10 @@ func _cancelar_habilidade() -> void:
 		_modelo.position = Vector3.ZERO
 
 
+func etiquetas() -> Array:
+	return ["lobisomem"]
+
+
 func _morrer() -> void:
 	_esconder_marcas()
 	_segundo_corte = -1.0

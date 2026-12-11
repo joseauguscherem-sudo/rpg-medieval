@@ -52,6 +52,7 @@ var cego := 0.0                    # escuridão dos elfos e fumaça: a tela escu
 var _empurrado := Vector3.ZERO
 ## Cada arma sobe usando: id → [nível, xp]
 var maestria := {"espada": [1, 0], "adaga": [1, 0], "arco": [1, 0], "cajado": [1, 0]}
+var missoes := {}                  # ver missoes/missoes.gd
 var poderes_da_forja := PoderesDaForja.new()
 var equipamento := {}              # espaço → peça
 ## Passos feitos na trilha de maestria de cada arma (ver maestria.gd).
