@@ -5,7 +5,7 @@ class_name Ninhos
 ## "area" é um retângulo (x, z). "grupos": [quantos lobos no grupo, nível mínimo, nível máximo].
 const ZONAS := [
 	# bosque da entrada
-	{"area": Rect2(-70, -140, 140, 66), "grupos": [[1, 3, 3], [1, 3, 3], [1, 3, 3], [2, 3, 4], [2, 3, 4], [2, 3, 4]]},
+	{"area": Rect2(-70, -140, 140, 66), "grupos": [[1, 1, 1], [1, 1, 2], [1, 2, 2], [2, 2, 3], [2, 3, 4], [2, 3, 4]]},
 	# mata fechada
 	{"area": Rect2(-100, -240, 200, 92), "grupos": [[2, 4, 6], [2, 5, 6], [3, 5, 6], [3, 5, 6], [1, 6, 7]]},
 	# mata funda

@@ -299,6 +299,7 @@ func _erguer_pedras(onde: Vector3) -> void:
 	jogador.tremer(0.08)
 	var p := jogador.global_position
 	if p.y < 1.2 and Vector2(p.x - onde.x, p.z - onde.z).length() < 2.4 and not jogador.invulneravel:
+		_marcar_golpe("pedras do chão")
 		jogador.receber_dano(dano * 0.7, false)
 		jogador.enraizado = maxf(jogador.enraizado, 1.8)
 		jogador.vulneravel = 5.0

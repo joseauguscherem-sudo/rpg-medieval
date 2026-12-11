@@ -97,6 +97,7 @@ func _rodar() -> void:
 	await _testa_forja()
 	await _testa_maestria()
 	await _testa_clones()
+	await _testa_historico()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -1185,4 +1186,31 @@ func _testa_clones() -> void:
 	_checa("os clones somem depois de 16 s", get_nodes_in_group("clones_da_sombra").is_empty())
 	await _espera(0.4)
 	j.maestria["adaga"] = [1, 0]
+
+
+func _testa_historico() -> void:
+	var hud := Hud.new()
+	hud.jogador = j
+	hud.floresta = floresta
+	mundo.add_child(hud)
+	await _espera(0.2)
+	await _por(ARENA + Vector3.UP * 0.05)
+	var l := _alvo_parado(3.0, 3)
+	await _espera(0.1)
+	l.dano_area(9999.0, Color.WHITE)
+	await _espera(0.1)
+	_checa("o histórico anota o abate", hud._historico.get_child_count() == 1 and hud._historico.get_child(0).text.begins_with("Tu derrotaste Lobo"))
+	var assassino := _alvo_parado(2.0, 20)
+	await _espera(0.1)
+	assassino._marcar_golpe("mordida")
+	j.vida = 1.0
+	j.durabilidade_de_teste = false
+	j.receber_dano(50.0)
+	await _espera(0.2)
+	var linha: Label = hud._historico.get_child(hud._historico.get_child_count() - 1)
+	_checa("e anota quem te matou e com o quê", linha.text.contains("Nv 20 te matou com mordida") and not linha.text.contains("invisível"), linha.text)
+	assassino.queue_free()
+	await _espera(4.0)
+	hud.queue_free()
+	j.durabilidade_de_teste = true
 

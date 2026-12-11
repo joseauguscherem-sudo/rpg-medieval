@@ -62,9 +62,14 @@ func _nome_exibido() -> String:
 		titulo = nome_lobo + " · " + titulo
 	return "%s · Nv %d" % [titulo, nivel]
 
+func _marcar_golpe(golpe: String) -> void:
+	jogador.marcar_agressor(self, _nome_exibido(), golpe)
+
+
 func _atingir(quanto: float, sangramento: float) -> void:
 	if jogador.morto:
 		return
+	_marcar_golpe("garra" if estado == Estado.GARRA else "mordida")
 	jogador.receber_dano(quanto)
 	if jogador.morto:
 		if vinganca < 3 and not guardiao:
@@ -505,6 +510,7 @@ func _morrer() -> void:
 	_soltar_saque()
 	var moedas := maxi(1, nivel / 2) + (2 if alfa or not raridade.is_empty() else 0)
 	jogador.moedas += moedas
+	jogador.abateu.emit(_nome_exibido())
 	var ganho := jogador.ganhar_xp(xp_do_nivel(nivel, alfa), nivel)
 	Efeitos.numero(get_parent(), global_position + Vector3(0, 1.6, 0), "+%d XP · +%d moedas" % [ganho, moedas], Color(0.5, 0.85, 1.0))
 	Som.no_mundo(get_parent(), "lobo_morre", global_position + Vector3.UP, 2.0)

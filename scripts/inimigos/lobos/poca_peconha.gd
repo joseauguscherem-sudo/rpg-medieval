@@ -7,6 +7,7 @@ const DURA := 5.0
 
 var jogador: Jogador
 var dano := 3.0
+var dono := "Lobo da Peçonha"
 
 var _t := 0.0
 var _relogio := 0.0
@@ -34,6 +35,7 @@ func _physics_process(delta: float) -> void:
 		Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.15, Color("#8be25f"), 6, 0.9, false)
 		if is_instance_valid(jogador) and not jogador.morto and jogador.global_position.y < global_position.y + 1.0 \
 				and Vector2(jogador.global_position.x - global_position.x, jogador.global_position.z - global_position.z).length() < RAIO:
+			jogador.marcar_agressor(self, dono, "poça de veneno")
 			jogador.receber_dano(dano, false)
 	if _t >= DURA:
 		queue_free()

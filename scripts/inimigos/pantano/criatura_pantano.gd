@@ -138,6 +138,7 @@ func _soltar_golpe() -> void:
 		_poca_tick = 0.0
 	else:
 		if _dentro():
+			_marcar_golpe(ATAQUES[especie])
 			jogador.receber_dano(dano * (1.35 if especie == 0 else 1.0))
 			if especie == 2 and not jogador.invulneravel:
 				jogador.enraizado = maxf(jogador.enraizado, 1.5)
@@ -161,6 +162,7 @@ func _poca(delta: float) -> void:
 	if _poca_tick <= 0.0:
 		_poca_tick = 0.5
 		if _dentro():
+			_marcar_golpe(ATAQUES[especie])
 			jogador.receber_dano(dano * 0.28, false)
 	if _poca_tempo <= 0.0:
 		_marca_ataque.hide()

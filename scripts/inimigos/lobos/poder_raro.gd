@@ -176,6 +176,7 @@ func _soprar(delta: float) -> void:
 	ate.y = 0.0
 	if jogador.morto or jogador.invulneravel or alto > 1.8 or ate.length() > ALCANCE_DO_SOPRO or _rumo.angle_to(ate.normalized()) > ABERTURA:
 		return
+	lobo._marcar_golpe("sopro de gelo")
 	jogador.receber_dano(lobo.dano * 0.32, false)
 	jogador.lento = maxf(jogador.lento, 2.0)
 	_acertos += 1
@@ -207,6 +208,7 @@ func _saltar() -> void:
 	var jogador := lobo.jogador
 	var plano := Vector2(jogador.global_position.x - chao.x, jogador.global_position.z - chao.z)
 	if not jogador.morto and not jogador.invulneravel and plano.length() < 2.4 and jogador.global_position.y < 1.8:
+		lobo._marcar_golpe("salto venenoso")
 		jogador.receber_dano(lobo.dano * 1.2, false)
 		jogador.sangrar(lobo.dano * 0.6, 3.0)
 	for i in 3:
@@ -214,6 +216,7 @@ func _saltar() -> void:
 		var poca := PocaPeconha.new()
 		poca.jogador = jogador
 		poca.dano = lobo.dano * 0.28
+		poca.dono = lobo._nome_exibido()
 		_por_no_mundo(poca, chao + Vector3(cos(a), 0, sin(a)) * 2.1)
 
 
@@ -236,6 +239,7 @@ func _investir() -> void:
 	var p := Vector2(jogador.global_position.x, jogador.global_position.z)
 	var perto := Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.z), Vector2(b.x, b.z))
 	if not jogador.morto and not jogador.invulneravel and p.distance_to(perto) < 1.3 and jogador.global_position.y < 1.8:
+		lobo._marcar_golpe("investida relâmpago")
 		jogador.receber_dano(lobo.dano * 0.9, false)
 		jogador.vigor = maxf(0.0, jogador.vigor - 14.0)
 		jogador.tremer(0.08)

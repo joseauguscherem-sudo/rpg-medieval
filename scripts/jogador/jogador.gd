@@ -10,6 +10,7 @@ signal morreu
 signal renasceu
 signal subiu_de_nivel(nivel: int)
 signal avisar(texto: String, cor: Color)
+signal abateu(quem: String)
 
 const PONTOS_POR_NIVEL := 2
 const NIVEL_MAXIMO := 50
@@ -628,6 +629,19 @@ func _processar_sangue(delta: float) -> void:
 	Efeitos.explosao(get_parent(), global_position + Vector3(0, 1.0, 0), Color(0.7, 0.05, 0.08), 8, 1.8, false)
 	if vida <= 0.0:
 		_cair()
+
+
+## Quem acertou por último, pro histórico dizer quem te matou.
+var ultimo_agressor := {}
+
+
+## "visivel" falso = morreu pra algo que não dava pra ver (provável erro do jogo).
+func marcar_agressor(quem: Node3D, nome: String, golpe: String) -> void:
+	var visivel := is_instance_valid(quem) and quem.is_visible_in_tree() \
+		and quem.global_position.distance_to(global_position) < 45.0
+	if quem is Lobo and not (quem as Lobo)._modelo.visible:
+		visivel = false
+	ultimo_agressor = {"nome": nome, "golpe": golpe, "visivel": visivel}
 
 
 func _cair() -> void:

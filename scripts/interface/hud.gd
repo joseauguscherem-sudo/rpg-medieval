@@ -14,6 +14,7 @@ var _barra_carga: ProgressBar
 var _barra_arma: ProgressBar
 var _txt_arma: Label
 var _noticias: VBoxContainer
+var _historico: VBoxContainer     # quem tu matou e quem te matou
 var _chefe: VBoxContainer
 var _chefe_nome: Label
 var _chefe_barra: ProgressBar
@@ -82,6 +83,11 @@ func _ready() -> void:
 	_noticias.alignment = BoxContainer.ALIGNMENT_END
 	_ancorar(_noticias, Control.PRESET_BOTTOM_LEFT, Rect2(24, -170, 420, 146))
 	add_child(_noticias)
+	_historico = VBoxContainer.new()
+	_historico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_historico.add_theme_constant_override("separation", 0)
+	_historico.position = Vector2(24, 162)
+	add_child(_historico)
 	_montar_chefe()
 
 	var bussola := Bussola.new()
@@ -139,7 +145,36 @@ func _ready() -> void:
 	jogador.subiu_de_nivel.connect(func(n): mostrar_aviso("Nível %d" % n, Estilo.DESTAQUE, 2.5))
 	jogador.morreu.connect(func(): mostrar_aviso("Você caiu... voltando pra cidade", Color(1.0, 0.5, 0.4), 3.0))
 	jogador.avisar.connect(noticia)
+	jogador.abateu.connect(func(quem): registrar("Tu derrotaste %s" % quem, Color("#8fe08f")))
+	jogador.morreu.connect(_registrar_morte)
 	noticia.call_deferred("H mostra os controles", Estilo.FRACO)
+
+
+func _registrar_morte() -> void:
+	var quem: Dictionary = jogador.ultimo_agressor
+	if quem.is_empty():
+		registrar("Tu caíste", Color("#ff7a6b"))
+		return
+	var texto := "%s te matou com %s" % [quem["nome"], quem["golpe"].to_lower()]
+	if not quem["visivel"]:
+		texto += "   [inimigo invisível: provável erro do jogo]"
+	registrar(texto, Color("#ff7a6b"))
+	jogador.ultimo_agressor = {}
+
+
+## Histórico de combate à esquerda: no máximo cinco linhas, cada uma some depois de um tempo.
+func registrar(texto: String, cor: Color) -> void:
+	while _historico.get_child_count() >= 5:
+		var velha := _historico.get_child(0)
+		_historico.remove_child(velha)
+		velha.queue_free()
+	var l := Estilo.rotulo(13, cor)
+	l.text = texto
+	_historico.add_child(l)
+	var t := l.create_tween()
+	t.tween_interval(12.0)
+	t.tween_property(l, "modulate:a", 0.0, 1.0)
+	t.tween_callback(l.queue_free)
 
 
 ## Recado curto no alto da tela (no máximo quatro por vez).

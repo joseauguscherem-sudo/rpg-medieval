@@ -27,7 +27,7 @@ static func povoar(pai: Node, jogador: Jogador) -> void:
 		var p := Floresta.LAGO + Vector2(cos(a) * Floresta.LAGO_RAIO.x, sin(a) * Floresta.LAGO_RAIO.y) * 1.3
 		var criatura := CriaturaPantano.new()
 		criatura.especie = id
-		criatura.nivel = 5 + id
+		criatura.nivel = 7 + id * 2
 		criatura.position = Vector3(p.x, 0.05, p.y)
 		criatura.jogador = jogador
 		pai.add_child(criatura)
