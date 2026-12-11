@@ -8,8 +8,8 @@ pra qualquer assistente saber onde parou.
 - [x] Ult do assassino: 3 a 4 clones que atacam por 16 s (no lugar da Dança de lâminas)
 - [x] Lobos de gelo, veneno e trovão com golpes próprios (hoje não se nota diferença)
 - [x] Balancear o nível dos inimigos
-- [ ] Cada golpe de inimigo com animação própria, sem repetir
-- [ ] Modelos de inimigos: procurar na internet, no mesmo estilo de arte, com licença livre
+- [x] Cada golpe de inimigo com animação própria, sem repetir
+- [x] Modelos de inimigos: procurar na internet, no mesmo estilo de arte, com licença livre
 - [ ] Melhorar a imagem (iluminação, texturas, pós-processamento): combinar o rumo com ele
 
 ## Mundo

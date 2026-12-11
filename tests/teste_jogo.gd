@@ -101,6 +101,7 @@ func _rodar() -> void:
 	await _testa_monstros()
 	await _testa_mundo()
 	await _testa_comerciantes()
+	await _testa_golpes_dos_lobos()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -902,7 +903,7 @@ func _testa_chefe() -> void:
 		j.vida = j.vida_max
 		if passo % 35 == 0:                 # se afasta, pra ele variar os golpes
 			j.global_position = chefe.global_position + Vector3(0, 0, 9.0)
-	_checa("o chefe usa os três golpes", golpes.size() == 3, str(golpes.keys()))
+	_checa("o chefe usa os golpes dele", golpes.size() >= 3, str(golpes.keys()))
 	_checa("os golpes do chefe machucam", apanhou)
 	chefe.vida = chefe.vida_max * 0.45
 	await _espera(0.2)
@@ -1350,4 +1351,44 @@ func _testa_comerciantes() -> void:
 	j._recalcular()
 	j.durabilidade_de_teste = false
 	await _espera(0.2)
+
+
+## Bote, arranhão duplo, presada, investida e o rugido do lobisomem, um por um.
+func _testa_golpes_dos_lobos() -> void:
+	j.durabilidade_de_teste = true
+	for caso: Array in [["bote", 5.0, false], ["duplo", 1.8, false], ["presada", 2.0, true], ["carga", 6.0, true]]:
+		await _por(ARENA + Vector3.UP * 0.05)
+		j.vida = j.vida_max
+		var l := _lobo(ARENA + Vector3(0, 0.05, -caso[1]), 8, 0, 0.0, caso[2])
+		await _espera(0.2)
+		l._folga = 99.0
+		l._recarga_uivo = 99.0
+		l.alertar(false)
+		var antes := j.vida
+		l._poder = PoderRaro.new(l, caso[0])
+		l._preparar(caso[0], PoderRaro.CARGA[caso[0]], j.global_position - l.global_position)
+		await _espera(PoderRaro.CARGA[caso[0]] + PoderRaro.DURACAO[caso[0]] + 0.15)
+		_checa("lobo: o golpe %s acerta" % caso[0], j.vida < antes, "%.0f -> %.0f" % [antes, j.vida])
+		l.queue_free()
+		j.sangramento_zerar()
+		await _espera(0.3)
+	await _por(ARENA + Vector3.UP * 0.05)
+	j.vida = j.vida_max
+	var chefe := Lobisomem.new()
+	chefe.jogador = j
+	chefe.position = ARENA + Vector3(0, 0.05, -3.5)
+	mundo.add_child(chefe)
+	chefe.percepcao = 0.0
+	await _espera(0.2)
+	chefe.alertar()
+	chefe._recarga_rugido = 0.0
+	var antes := j.vida
+	var de := j.global_position
+	await _espera(1.5)
+	_checa("o rugido do lobisomem empurra e enfurece", j.vida < antes and j.global_position.distance_to(de) > 1.0 and chefe.furia > 0.0,
+		"%.1f m" % j.global_position.distance_to(de))
+	chefe.queue_free()
+	j.sangramento_zerar()
+	j.durabilidade_de_teste = false
+	await _espera(0.3)
 

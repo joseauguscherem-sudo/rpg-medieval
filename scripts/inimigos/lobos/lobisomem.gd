@@ -10,7 +10,8 @@ extends Lobo
 const VIDA := 1100.0
 const DANO := 19.0
 const ALTURA_DO_CORPO := 1.42        # escala do corpo humano
-const CORES_GOLPE := {"dupla": Color("#ff7a4d"), "salto": Color("#ffb347"), "pedra": Color("#b9a58a")}
+const CORES_GOLPE := {"dupla": Color("#ff7a4d"), "salto": Color("#ffb347"), "pedra": Color("#b9a58a"), "rugido": Color("#c23b3b")}
+const RAIO_DO_RUGIDO := 6.5
 
 var _recarga_dupla := 1.0
 var _recarga_salto := 5.0
@@ -21,6 +22,8 @@ var _marcas: Array[MeshInstance3D] = []
 var _salto_de := Vector3.ZERO
 var _t_salto := -1.0
 var _segundo_corte := -1.0
+var _cortes_restantes := 0        # frenesi: três garras em avanço
+var _recarga_rugido := 7.0
 var _direcao_golpe := Vector3.FORWARD
 
 
@@ -99,11 +102,16 @@ func _physics_process(delta: float) -> void:
 	_recarga_dupla = maxf(0.0, _recarga_dupla - delta * _ritmo())
 	_recarga_salto = maxf(0.0, _recarga_salto - delta * _ritmo())
 	_recarga_pedra = maxf(0.0, _recarga_pedra - delta * _ritmo())
+	_recarga_rugido = maxf(0.0, _recarga_rugido - delta)
 	if _segundo_corte > 0.0:
 		_segundo_corte -= delta
 		if _segundo_corte <= 0.0 and estado != Estado.MORTO:
-			(_modelo as ModeloLobisomem).golpe("Punch_Jab", 2.0)
+			(_modelo as ModeloLobisomem).golpe("Punch_Jab" if _cortes_restantes == 2 else "Punch_Cross", 2.0)
+			move_and_collide(_direcao_golpe * 1.1)           # o frenesi avança em cima da presa
 			_ferir_leque()
+			_cortes_restantes -= 1
+			if _cortes_restantes > 0:
+				_segundo_corte = 0.34
 	_fases()
 
 
@@ -161,7 +169,9 @@ func _chamar_matilha() -> void:
 func _cacar(_delta: float, plano: Vector3, distancia: float) -> Vector3:
 	if preso > 0.0 or _t_salto >= 0.0 or _segundo_corte > 0.0 or _folga > 0.0:
 		return Vector3.ZERO
-	if _recarga_pedra <= 0.0 and distancia < 14.0:
+	if _recarga_rugido <= 0.0 and distancia < RAIO_DO_RUGIDO - 1.5:
+		_anunciar("rugido", 0.8, plano, global_position)
+	elif _recarga_pedra <= 0.0 and distancia < 14.0:
 		_anunciar("pedra", 1.35, plano, jogador.global_position)
 	elif _recarga_salto <= 0.0 and distancia > 5.5 and distancia < 17.0:
 		_anunciar("salto", 1.1, plano, jogador.global_position)
@@ -196,6 +206,9 @@ func _carregar_habilidade(plano: Vector3) -> void:
 				_marca(i, global_position + rumo * 2.5, 1.35 * fecha, cor)
 		"salto":
 			_marca(0, _alvo_hab, 3.0 * fecha, cor)
+		"rugido":
+			_marca(0, global_position, RAIO_DO_RUGIDO * fecha, cor)
+			_marca(1, global_position, RAIO_DO_RUGIDO * clampf(fracao, 0.05, 1.0), cor)
 		"pedra":
 			_marca(0, _alvo_hab, 2.4 * fecha, cor)
 			_marca(1, _alvo_hab, 2.4 * clampf(fracao, 0.05, 1.0), cor)
@@ -245,9 +258,14 @@ func _soltar_habilidade() -> void:
 			_recarga_dupla = 2.6
 			corpo.golpe("Punch_Cross", 2.0)
 			_ferir_leque()
-			_segundo_corte = 0.42
-			_folga = 1.0
+			_segundo_corte = 0.36
+			_cortes_restantes = 2
+			_folga = 1.3
 			_mudar(Estado.CACANDO)
+		"rugido":
+			_recarga_rugido = 14.0
+			corpo.golpe("Idle_2", 2.0)
+			_rugir()
 		"salto":
 			_recarga_salto = 9.0
 			corpo.golpe("Roll", 2.2)
@@ -261,6 +279,24 @@ func _soltar_habilidade() -> void:
 			_folga = 0.9
 			_mudar(Estado.CACANDO)
 	_habilidade = ""
+
+
+## Empurra quem está colado e entra em fúria por 5 segundos.
+func _rugir() -> void:
+	Efeitos.numero(get_parent(), global_position + Vector3.UP * 3.3, "GRAAAAU!", Color(1.0, 0.45, 0.35))
+	Efeitos.onda(get_parent(), global_position + Vector3.UP * 0.4, Vector3.UP, CORES_GOLPE["rugido"], RAIO_DO_RUGIDO, 0.55)
+	Som.no_mundo(get_parent(), "uivo", global_position + Vector3.UP * 2, 12.0, 0.0, 70.0)
+	furia = 5.0
+	var para := jogador.global_position - global_position
+	para.y = 0.0
+	if not jogador.morto and not jogador.invulneravel and para.length() < RAIO_DO_RUGIDO:
+		_marcar_golpe("rugido aterrorizante")
+		jogador.receber_dano(dano * 0.35, false)
+		jogador.empurrar(para.normalized() * 15.0)
+		jogador.lento = maxf(jogador.lento, 2.0)
+		jogador.tremer(0.1)
+	_folga = 0.8
+	_mudar(Estado.CACANDO)
 
 
 func _ferir_leque() -> void:

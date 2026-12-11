@@ -194,6 +194,8 @@ var _congelado := 0.0
 var _lado_tranco := "Left"
 ## Golpe próprio dos lobos raros (ver poder_raro.gd).
 var _poder: PoderRaro
+## Recargas dos golpes de comuns e alfas.
+var _recargas_do_lobo := {"bote": 3.0, "duplo": 2.0, "presada": 4.0, "carga": 6.0}
 var _recarga_especial := 4.0
 var _alvo_hab := Vector3.ZERO
 var _marca_alvo: MeshInstance3D
@@ -648,6 +650,8 @@ func _physics_process(delta: float) -> void:
 	furia = maxf(0.0, furia - delta)
 	_recarga_garra = maxf(0.0, _recarga_garra - delta * pressa)
 	_recarga_uivo = maxf(0.0, _recarga_uivo - delta)
+	for golpe in _recargas_do_lobo:
+		_recargas_do_lobo[golpe] = maxf(0.0, _recargas_do_lobo[golpe] - delta * pressa)
 	_t += delta
 	if _em_caca():
 		jogador.marcar_combate()
@@ -716,7 +720,8 @@ func _physics_process(delta: float) -> void:
 				_folga = randf_range(1.0, 2.0)
 				_mudar(Estado.RECUANDO)
 		Estado.RECUANDO:
-			desejada = -plano.normalized() * VEL_CERCO
+			var de_lado := Vector3(-plano.z, 0, plano.x).normalized() * _sentido
+			desejada = (-plano.normalized() * 0.5 + de_lado).normalized() * VEL_CERCO * 1.3
 			if _t >= RECUO:
 				_folga = maxf(_folga, randf_range(0.8, 1.8) if not alfa else randf_range(0.5, 1.2))
 				_mudar(Estado.CACANDO)
@@ -800,6 +805,13 @@ func _cacar(delta: float, plano: Vector3, distancia: float) -> Vector3:
 		if nivel >= NIVEL_DA_GARRA and _recarga_garra <= 0.0 and distancia > 3.0 and distancia < 7.5:
 			_preparar("garra", 1.0, plano)
 			return Vector3.ZERO
+		for golpe: String in _golpes_do_lobo():
+			var perto: float = 3.2 if golpe in ["bote", "carga"] else 0.0
+			if _recargas_do_lobo[golpe] <= 0.0 and distancia > perto and distancia < PoderRaro.ALCANCE[golpe]:
+				_encerrar_poder()
+				_poder = PoderRaro.new(self, golpe)
+				_preparar(golpe, PoderRaro.CARGA[golpe], plano)
+				return Vector3.ZERO
 		if distancia <= DIST_BOTE:
 			_mudar(Estado.ARMANDO)
 			return Vector3.ZERO
@@ -877,6 +889,10 @@ func _soltar_habilidade() -> void:
 			_recarga_garra = randf_range(7.0, 9.0) * mult_recarga
 			_mudar(Estado.GARRA)
 			Som.no_mundo(get_parent(), "garra", global_position + Vector3.UP, 4.0)
+		"bote", "duplo", "presada", "carga":
+			_recargas_do_lobo[_habilidade] = randf_range(6.0, 9.0) * mult_recarga
+			_poder.soltar()
+			_mudar(Estado.ESPECIAL)
 		"sopro", "salto", "investida":
 			_recarga_especial = randf_range(7.0, 10.0) * mult_recarga
 			_poder.soltar()
@@ -908,6 +924,18 @@ func _pintar_marca(onde: Vector3, raio: float, cor: Color) -> void:
 	var mat := _marca_alvo.material_override as StandardMaterial3D
 	if mat:
 		mat.albedo_color = Color(cor, 0.9)
+
+
+## O alfa tem os dele; o comum ganha o bote no nível 2 e o arranhão duplo no 3.
+func _golpes_do_lobo() -> Array:
+	if alfa:
+		return ["presada", "carga"]
+	var golpes := []
+	if nivel >= 3:
+		golpes.append("duplo")
+	if nivel >= 2:
+		golpes.append("bote")
+	return golpes
 
 
 func _encerrar_poder() -> void:

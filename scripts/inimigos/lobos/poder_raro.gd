@@ -1,12 +1,13 @@
 class_name PoderRaro
 extends RefCounted
-## O golpe próprio de cada lobo raro. Cada um tem o seu aviso no chão, o seu movimento de corpo
-## e o seu efeito: sopro de gelo (Geada), salto venenoso (Peçonha) e investida relâmpago (Trovão).
+## Os golpes dos lobos com aviso, movimento de corpo e efeito próprios. Os raros têm o deles
+## (sopro de gelo, salto venenoso, investida relâmpago); os comuns, bote rasteiro e arranhão duplo;
+## o alfa, a presada que sangra e a investida do predador.
 
 const NOMES := {"da Geada": "sopro", "da Peçonha": "salto", "do Trovão": "investida"}
-const CARGA := {"sopro": 1.0, "salto": 0.85, "investida": 0.9}
-const ALCANCE := {"sopro": 6.5, "salto": 11.0, "investida": 10.0}
-const DURACAO := {"sopro": 1.4, "salto": 0.6, "investida": 0.84}
+const CARGA := {"sopro": 1.0, "salto": 0.85, "investida": 0.9, "bote": 0.55, "duplo": 0.45, "presada": 0.55, "carga": 0.65}
+const ALCANCE := {"sopro": 6.5, "salto": 11.0, "investida": 10.0, "bote": 7.5, "duplo": 2.6, "presada": 2.8, "carga": 10.0}
+const DURACAO := {"sopro": 1.4, "salto": 0.6, "investida": 0.84, "bote": 0.42, "duplo": 0.75, "presada": 1.1, "carga": 0.75}
 const GELO := Color("#8fd0ff")
 const VENENO := Color("#8be25f")
 const RAIO := Color("#ffe36b")
@@ -81,6 +82,15 @@ func carregar(fracao: float, travado: bool) -> void:
 			_avisos[0].global_position = Vector3(_alvo.x, 0.11, _alvo.z)
 			_avisos[1].global_position = Vector3(_alvo.x, 0.12, _alvo.z)
 			_avisos[1].scale = Vector3(cheio, 1.0, cheio)
+		"bote":
+			_avisos[0].global_position = Vector3(_alvo.x, 0.11, _alvo.z)
+		"duplo", "presada":
+			_avisos[0].global_position = Vector3(de.x, 0.11, de.z) + _rumo * 1.5 * lobo._escala
+			_avisos[0].scale = Vector3.ONE * (1.4 - 0.4 * cheio)
+		"carga":
+			_avisos[0].global_position = Vector3(de.x, 0.12, de.z) + _rumo * 4.5 * cheio
+			_avisos[0].rotation.y = atan2(-_rumo.x, -_rumo.z)
+			_avisos[0].scale = Vector3(1.0, 1.0, maxf(0.05, cheio))
 		"investida":
 			_tracar_caminho(de)
 			for i in 3:
@@ -104,6 +114,16 @@ func _montar_aviso() -> void:
 			_por_no_mundo(borda, _alvo)
 			_avisos.append(borda)
 			_avisos.append(_malha(MundoBase.cilindro_mesh(2.4, 2.4, 0.02, 32), Efeitos.material_luz(VENENO, 0.3), _alvo))
+		"bote":
+			var marca := Efeitos.anel(1.2, 0.07, Color(1.0, 0.6, 0.3), 0.85)
+			_por_no_mundo(marca, _alvo)
+			_avisos.append(marca)
+		"duplo", "presada":
+			var marca := Efeitos.anel(1.1 * lobo._escala, 0.07, Color(1.0, 0.45, 0.3) if nome == "duplo" else Color(0.85, 0.1, 0.12), 0.85)
+			_por_no_mundo(marca, lobo.global_position)
+			_avisos.append(marca)
+		"carga":
+			_avisos.append(_malha(MundoBase.caixa_mesh(Vector3(1.5, 0.02, 9.0)), Efeitos.material_luz(Color(1.0, 0.4, 0.2), 0.3), lobo.global_position))
 		"investida":
 			for i in 3:
 				_avisos.append(_malha(MundoBase.caixa_mesh(Vector3(1.1, 0.02, 1.0)), Efeitos.material_luz(RAIO, 0.4), lobo.global_position))
@@ -145,6 +165,10 @@ func processar(delta: float) -> bool:
 		"sopro": _soprar(delta)
 		"salto": _saltar()
 		"investida": _investir()
+		"bote": _botar()
+		"duplo": _arranhar_duas()
+		"presada": _presar()
+		"carga": _atropelar(delta)
 	return t >= DURACAO[nome]
 
 
@@ -260,6 +284,70 @@ func _relampago(a: Vector3, b: Vector3) -> void:
 	Efeitos.explosao(lobo.get_parent(), anterior, RAIO, 16, 3.5, false)
 
 
+func _alcanca(distancia: float) -> bool:
+	var jogador := lobo.jogador
+	var plano := Vector2(jogador.global_position.x - lobo.global_position.x, jogador.global_position.z - lobo.global_position.z)
+	return not jogador.morto and not jogador.invulneravel and plano.length() < distancia and absf(jogador.global_position.y - lobo.global_position.y) < 1.5
+
+
+## Salto baixo e rápido pra fechar a distância.
+func _botar() -> void:
+	var f := clampf(t / DURACAO["bote"], 0.0, 1.0)
+	var passo := _inicio.lerp(_alvo - _rumo * 0.7, f) - lobo.global_position
+	passo.y = 0.0
+	lobo.move_and_collide(passo)
+	if f >= 0.85 and _trecho < 0 and _alcanca(1.35 * lobo._escala):
+		_trecho = 0
+		Efeitos.mordida(lobo.get_parent(), lobo.jogador.global_position + Vector3.UP, _rumo)
+		lobo._marcar_golpe("bote rasteiro")
+		lobo.jogador.receber_dano(lobo.dano * 1.15)
+
+
+## Duas patadas seguidas, uma de cada lado.
+func _arranhar_duas() -> void:
+	var toque := int(t / 0.3)
+	if toque > 1 or toque == _trecho or t < 0.12 + toque * 0.3:
+		return
+	_trecho = toque
+	lobo.move_and_collide(_rumo * 0.45)
+	var meio := lobo.global_position + _rumo * 1.2 * lobo._escala + Vector3.UP * 0.8
+	Efeitos.golpe_de_garra(lobo.get_parent(), meio, _rumo.rotated(Vector3.UP, 0.7 if toque == 0 else -0.7))
+	Som.no_mundo(lobo.get_parent(), "garra", meio, -4.0)
+	if _alcanca(2.3 * lobo._escala):
+		lobo._marcar_golpe("arranhão duplo")
+		lobo.jogador.receber_dano(lobo.dano * 0.75)
+
+
+## O alfa morde, não solta e rasga: sangramento forte.
+func _presar() -> void:
+	if t < 0.22:
+		lobo.move_and_collide(_rumo * 0.12)
+		return
+	if _trecho >= 0 or not _alcanca(2.2 * lobo._escala):
+		return
+	_trecho = 0
+	Efeitos.mordida(lobo.get_parent(), lobo.jogador.global_position + Vector3.UP, _rumo)
+	lobo._marcar_golpe("presada dilacerante")
+	lobo.jogador.receber_dano(lobo.dano * 1.2)
+	lobo.jogador.sangrar(lobo.dano * 1.4, 5.0)
+	lobo.jogador.tremer(0.07)
+
+
+## Investida reta que derruba.
+func _atropelar(delta: float) -> void:
+	lobo.move_and_collide(_rumo * 13.0 * delta)
+	_faisca += delta
+	if _faisca > 0.06:
+		_faisca = 0.0
+		Efeitos.explosao(lobo.get_parent(), lobo.global_position + Vector3.UP * 0.2, Color(0.6, 0.45, 0.3), 6, 1.8, false)
+	if _trecho < 0 and _alcanca(1.5 * lobo._escala):
+		_trecho = 0
+		lobo._marcar_golpe("investida do predador")
+		lobo.jogador.receber_dano(lobo.dano * 1.35)
+		lobo.jogador.empurrar(_rumo * 13.0)
+		lobo.jogador.tremer(0.1)
+
+
 ## Como o corpo se mexe neste golpe: [animação, ritmo, altura, inclinação, escala].
 func animacao(carregando: bool, fracao: float) -> Array:
 	match nome:
@@ -273,6 +361,23 @@ func animacao(carregando: bool, fracao: float) -> Array:
 				return ["Idle_2_HeadLow", 1.0, 0.0, 0.0, Vector3(1.0 + 0.12 * fracao, 1.0 - 0.28 * fracao, 1.0)]
 			var f := clampf(t / DURACAO["salto"], 0.0, 1.0)
 			return ["Gallop_Jump", 1.5, sin(f * PI) * 2.6, lerpf(0.65, -0.7, f), Vector3.ONE]
+		"bote":
+			if carregando:
+				return ["Idle_2_HeadLow", 1.0, 0.0, -0.12 * fracao, Vector3(1.0, 1.0 - 0.15 * fracao, 1.0)]
+			var f := clampf(t / DURACAO["bote"], 0.0, 1.0)
+			return ["Gallop_Jump", 2.2, sin(f * PI) * 0.8, lerpf(0.3, -0.35, f), Vector3.ONE]
+		"duplo":
+			if carregando:
+				return ["Idle_2", 1.4, 0.0, 0.25 * fracao, Vector3.ONE]
+			return ["Attack", 2.6, absf(sin(t * 10.0)) * 0.18, 0.12, Vector3.ONE]
+		"presada":
+			if carregando:
+				return ["Idle_2_HeadLow", 0.6, 0.0, -0.2 * fracao, Vector3.ONE * (1.0 + 0.12 * fracao)]
+			return ["Eating", 2.4, 0.0, -0.1 + sin(t * 30.0) * 0.08, Vector3.ONE * 1.12]
+		"carga":
+			if carregando:
+				return ["Walk", 2.4, 0.0, -0.26 * fracao, Vector3.ONE]
+			return ["Gallop", 2.4, 0.0, -0.16, Vector3(1.05, 1.0, 1.2)]
 		_:
 			if carregando:              # cava o chão, eriçado
 				return ["Walk", 3.2, 0.0, -0.18 * fracao, Vector3.ONE * (1.0 + 0.1 * fracao)]
