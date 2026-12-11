@@ -3,7 +3,7 @@ class_name ArmasIniciais
 const IDS := ["espada", "adaga", "arco", "cajado"]
 const DADOS := {
 	"espada": ["Espada", "Corte amplo · guarda e contra-ataque", "Giro", "Golpe pesado", "Guarda", "Ruptura", "Investida"],
-	"adaga": ["Adaga", "Golpes rápidos · veneno e evasão", "Emboscada sombria", "Corte envenenado", "Leque de lâminas", "Dança de lâminas", "Salto sombrio"],
+	"adaga": ["Adaga", "Golpes rápidos · veneno e evasão", "Emboscada sombria", "Corte envenenado", "Leque de lâminas", "Clones das sombras", "Salto sombrio"],
 	"arco": ["Arco", "Ataque à distância · mira e controle", "Flecha que prende", "Flecha carregada", "Veneno", "Chuva de flechas", "Rolamento / pulo duplo"],
 	"cajado": ["Cajado", "Magia à distância · gelo e área", "Prisão de gelo", "Orbe de fogo", "Redemoinho", "Tempestade arcana", "Nuvem de vento"],
 }
@@ -13,7 +13,7 @@ const DESCRICOES := {
 	"espada": ["Corta os inimigos ao teu redor.", "Golpe frontal pesado que empurra com o impacto.",
 		"Reduz o próximo dano e responde com um corte.", "Rompe o chão à frente e empurra quem for atingido.", "Investe para a frente com a espada. Tem alcance curto."],
 	"adaga": ["Teleporta para o flanco do alvo e corta com alta chance de crítico.", "Aplica veneno que causa dano ao longo do tempo.",
-		"Lança lâminas em leque à frente.", "Gira com vários cortes e deixa veneno nos inimigos próximos.", "Mira em uma superfície a até 30 m e clica para teleportar."],
+		"Lança lâminas em leque à frente.", "Três cópias tuas (quatro no nível 10) caçam os inimigos por 16 s.", "Mira em uma superfície a até 30 m e clica para teleportar."],
 	"cajado": ["Prende no gelo os inimigos na área marcada pelo impacto.", "Dispara uma esfera de fogo que explode no primeiro impacto.",
 		"Um redemoinho no ponto mirado puxa os inimigos pro meio e machuca.", "Invoca uma descarga arcana em área no ponto mirado.", "Sobe numa nuvem por até 90 s. Atacar do alto a carrega: mais dano, por 14 s."],
 	"arco": ["Prende os inimigos perto do impacto.", "Segura para carregar. Solta para disparar.", "Marca uma área de veneno com o mouse.",

@@ -5,7 +5,7 @@ pra qualquer assistente saber onde parou.
 
 ## Pedidos diretos do José (11/12)
 - [x] Organizar a pasta do projeto
-- [ ] Ult do assassino: 3 a 4 clones que atacam por 16 s (no lugar da Dança de lâminas)
+- [x] Ult do assassino: 3 a 4 clones que atacam por 16 s (no lugar da Dança de lâminas)
 - [ ] Lobos de gelo, veneno e trovão com golpes próprios (hoje não se nota diferença)
 - [ ] Balancear o nível dos inimigos
 - [ ] Cada golpe de inimigo com animação própria, sem repetir

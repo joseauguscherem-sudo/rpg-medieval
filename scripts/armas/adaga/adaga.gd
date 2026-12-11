@@ -38,7 +38,7 @@ func especial(n: int) -> bool:
 			preparar("emboscada", _emboscada.bind(alvo), LAMINA)
 		1: preparar("veneno", _corte.bind(2.5, 10.0, 0.14, true), VENENO)
 		2: preparar("leque", _lancar_adagas)
-		3: preparar("danca", _danca)
+		3: preparar("danca", _chamar_clones)
 	return true
 
 
@@ -85,15 +85,21 @@ func _corte(alcance: float, dano: float, cone: float, veneno := false) -> void:
 	ferir_treino(jogador.global_position, alcance, cone, dano)
 
 
-func _danca() -> void:
-	var raio := 3.65 * jogador.evolucao()
+## Ult: três cópias de sombra (quatro a partir do nível 10 da adaga) caçam por 16 s.
+func _chamar_clones() -> void:
+	jogador.get_tree().call_group("clones_da_sombra", "sumir")
+	var quantos := 3 if jogador.nivel_arma() < 10 else 4
+	for i in quantos:
+		var clone := CloneSombra.new()
+		clone.jogador = jogador
+		clone.indice = i
+		clone.total = quantos
+		var angulo := TAU * i / quantos + jogador._yaw + PI / quantos
+		clone.position = jogador.global_position + Vector3(cos(angulo), 0, sin(angulo)) * 1.4
+		jogador.get_parent().add_child(clone)
 	_trilha(LAMINA, 0.89, -0.60)
-	_trilha(LAMINA, 0.97, 0.62, 0.07)
 	_puff(jogador.global_position)
-	for alvo in alvos_perto(raio, -1.0):
-		acertar(alvo, 29.0, LAMINA, 0.09)
-		alvo.envenenar(2.5, 2.0 * jogador.multiplicador_dano())
-	ferir_treino(jogador.global_position, raio, -1.0, 29.0)
+	jogador.tremer(0.05)
 
 
 func _trilha(cor: Color, raio: float, rolagem: float, atraso := 0.0) -> void:

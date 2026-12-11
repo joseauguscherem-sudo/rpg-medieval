@@ -241,6 +241,7 @@ func equipar(id: String) -> void:
 	var proporcao_vida := vida / maxf(1.0, vida_max)
 	var proporcao_vigor := vigor / maxf(1.0, vigor_max)
 	_limpar_sombra()
+	_dispensar_clones()
 	_encerrar_voo(false)
 	_alvo_fixo = null
 	arma = id
@@ -631,6 +632,7 @@ func _processar_sangue(delta: float) -> void:
 
 func _cair() -> void:
 	poderes_da_forja.carga_dos_touros = 0.0
+	_dispensar_clones()
 	_limpar_sombra()
 	_encerrar_voo(false)
 	_alvo_fixo = null
@@ -1001,6 +1003,11 @@ func _encerrar_voo(com_recarga := true) -> void:
 func _atualizar_mobilidade(_delta: float) -> void:
 	if is_on_floor():
 		_pulo_extra = true
+
+
+func _dispensar_clones() -> void:
+	if is_inside_tree():
+		get_tree().call_group("clones_da_sombra", "sumir")
 
 
 func _limpar_sombra() -> void:

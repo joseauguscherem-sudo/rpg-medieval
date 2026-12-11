@@ -96,6 +96,7 @@ func _rodar() -> void:
 	await _testa_glacial_e_roupa()
 	await _testa_forja()
 	await _testa_maestria()
+	await _testa_clones()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -1154,3 +1155,27 @@ func _testa_maestria() -> void:
 	j.trilha = {"espada": 0, "adaga": 0, "arco": 0, "cajado": 0}
 	j.escolher_caminho("cajado", "elemental")
 	j.tudo_liberado = true
+
+
+func _testa_clones() -> void:
+	j.equipar("adaga")
+	j.maestria["adaga"] = [10, 0]
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.15)
+	j.foco = 1.0
+	var longe := _alvo_parado(11.0, 40)
+	var antes := longe.vida
+	await _toque("hab_r")
+	await _espera(0.5)
+	_checa("a ult chama quatro clones no nível 10", get_nodes_in_group("clones_da_sombra").size() == 4)
+	await _espera(3.0)
+	var andou: Node3D = get_nodes_in_group("clones_da_sombra")[0]
+	_checa("os clones correm até o inimigo e atacam", longe.vida < antes - 20.0 and andou.global_position.distance_to(longe.global_position) < 3.5,
+		"%.0f -> %.0f" % [antes, longe.vida])
+	longe.queue_free()               # o alvo some no meio: os clones não podem se perder
+	await _espera(11.5)
+	_checa("os clones ainda estão aos 15 s", get_nodes_in_group("clones_da_sombra").size() == 4)
+	await _espera(1.8)
+	_checa("os clones somem depois de 16 s", get_nodes_in_group("clones_da_sombra").is_empty())
+	await _espera(0.4)
+	j.maestria["adaga"] = [1, 0]
+
