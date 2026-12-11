@@ -36,7 +36,7 @@ pra qualquer assistente saber onde parou.
 - Cidades e vila anã são cenário com os comerciantes: sem moradores, falas nem missões.
 - Terrenos: o espaço está lá; a compra e a construção não existem.
 - Os 4 dragões são o mesmo modelo pintado; os 3 sapos, o mesmo sapo.
-- Só o Mago Glacial é subclasse jogável.
+- ~~Só o Mago Glacial é subclasse jogável.~~ As 8 subclasses da aba Maestria jogam (11/12).
 - Números dos inimigos novos não foram testados por uma pessoa jogando.
 
 ## O que muda em relação ao que veio, e por quê

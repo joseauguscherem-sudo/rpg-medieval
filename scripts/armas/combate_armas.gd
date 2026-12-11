@@ -5,7 +5,7 @@ extends RefCounted
 
 const RECARGAS := {"espada": [5.0, 4.0, 8.0], "adaga": [6.0, 4.0, 6.0], "cajado": [7.0, 4.0, 8.0]}
 const TECLAS := ["prender", "especial", "veneno", "chuva"]
-const CORES := {"espada": Color("#f0af68"), "adaga": Color("#c98de4"), "cajado": Color("#80dbff")}
+const CORES := {"espada": Color("#f0af68"), "adaga": Color("#c98de4"), "cajado": Color("#80dbff"), "arco": Color("#b8f08a")}
 
 var jogador: Jogador
 var recargas: Array[float] = [0.0, 0.0, 0.0]
@@ -16,12 +16,100 @@ var _impacto: Callable
 var _recuperacao := 0.0
 var _buffer := -1
 var _tempo_buffer := 0.0
+var _agenda: Array = []              # [segundos que faltam, Callable]
 
 
 ## As recargas andam sempre, mesmo no meio de um dash.
 func passar_tempo(delta: float) -> void:
 	for n in recargas.size():
 		recargas[n] = maxf(0.0, recargas[n] - delta)
+	var vencidos: Array = []
+	for item: Array in _agenda:
+		item[0] -= delta
+		if item[0] <= 0.0:
+			vencidos.append(item)
+	for item: Array in vencidos:
+		if _agenda.has(item):
+			_agenda.erase(item)
+			item[1].call()
+
+
+## Faz uma ação daqui a pouco (golpes em sequência, disparos em série).
+func agendar(segundos: float, acao: Callable) -> void:
+	_agenda.append([segundos, acao])
+
+
+# ------------------------------------------------ o que cada subclasse pode mudar
+
+func cor() -> Color:
+	return CORES[jogador.arma]
+
+
+## Shift próprio. Devolve false quando a arma usa a mobilidade comum.
+func mobilidade(_dir: Vector3) -> bool:
+	return false
+
+
+## Recarga do Shift próprio (-1 = a da classe).
+func recarga_do_shift() -> float:
+	return -1.0
+
+
+func velocidade_mult() -> float:
+	return 1.0
+
+
+func pode_correr() -> bool:
+	return true
+
+
+## Zoom no botão direito (0 = nenhum).
+func zoom() -> float:
+	return 0.0
+
+
+## Retículo próprio; false usa o da arma.
+func desenhar_mira(_mira: Control, _centro: Vector2) -> bool:
+	return false
+
+
+## Defesas: recebe o dano e quem bateu, devolve o que passa.
+func proteger(dano: float, _quem: Node3D) -> float:
+	return dano
+
+
+## Quem trocou de arma ou caiu: desliga o que ficou ligado.
+func encerrar() -> void:
+	_agenda.clear()
+
+
+# ------------------------------------------------ ajudas
+
+## O inimigo travado, ou o que está no meio da tela.
+func alvo_mirado(alcance: float) -> Lobo:
+	var alvo := jogador.alvo_em_foco()
+	if alvo == null or jogador.global_position.distance_to(alvo.global_position) > alcance:
+		alvo = jogador.buscar_alvo(alcance)
+	return alvo
+
+
+## Ponto do chão na mira, até o alcance.
+func ponto_no_chao(alcance: float) -> Vector3:
+	var plano := jogador.ponto_mirado() - jogador.global_position
+	plano.y = 0.0
+	var onde := jogador.global_position + plano.limit_length(alcance)
+	onde.y = jogador.global_position.y if jogador.is_on_floor() else 0.0
+	return onde
+
+
+func frente() -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
+
+
+## Dano que veio de golpe do jogador e enche um pouco a ult.
+func golpear_alvo(alvo: Lobo, base: float, tinta: Color, pausa := 0.0, carga_da_ult := 0.04) -> void:
+	acertar(alvo, base, tinta, pausa)
+	jogador.foco = minf(1.0, jogador.foco + carga_da_ult)
 
 
 func atualizar(i: Dictionary, delta: float) -> void:
@@ -61,7 +149,11 @@ func atualizar(i: Dictionary, delta: float) -> void:
 
 
 func recarga_total(n: int) -> float:
-	return RECARGAS[jogador.arma][n] * (1.0 - jogador.bonus("recarga"))
+	return recargas_base()[n] * (1.0 - jogador.bonus("recarga"))
+
+
+func recargas_base() -> Array:
+	return RECARGAS[jogador.arma]
 
 
 func cancelar_recuperacao(_habilidade: int) -> bool:
@@ -86,6 +178,7 @@ func preparar(estilo: String, efeito: Callable, cor := Color.TRANSPARENT) -> voi
 
 
 func cancelar() -> void:
+	_agenda.clear()
 	_impacto = Callable()
 	_buffer = -1
 	_recuperacao = 0.0

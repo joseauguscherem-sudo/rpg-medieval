@@ -19,8 +19,8 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if jogador.sem_arma or jogador.em_menu or escondida:
 		return
-	var arco := jogador.arma == "arco"
-	var tinta: Color = Estilo.FOCO if arco else CombateArmas.CORES[jogador.arma]
+	var arco := jogador.arco_classico()
+	var tinta: Color = Estilo.FOCO if arco else jogador.combate_arma.cor()
 	var x := 0.0
 	for i in 5:
 		var lado := LADO if i < 4 else LADO_MENOR
@@ -44,7 +44,9 @@ func _casa(casa: Rect2, i: int, tinta: Color, arco: bool) -> void:
 		total = jogador.combate_arma.recarga_total(i)
 	elif i == 4:
 		recarga = jogador.recarga_dash
-		total = 27.0 if jogador.arma == "cajado" else (7.0 if jogador.arma == "adaga" else jogador.classe.dash_recarga)
+		total = jogador.combate_arma.recarga_do_shift()
+		if total < 0.0:
+			total = 27.0 if jogador.arma == "cajado" else (7.0 if jogador.arma == "adaga" else jogador.classe.dash_recarga)
 
 	var pronta := not trancada and recarga <= 0.0 and (i != 3 or jogador.foco >= 1.0)
 	draw_style_box(Estilo.caixa(Estilo.PAINEL, tinta if pronta else Color(Estilo.LINHA, 0.55), 4, 2 if pronta else 1), casa)

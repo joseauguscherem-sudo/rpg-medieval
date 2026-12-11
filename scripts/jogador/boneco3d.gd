@@ -57,6 +57,13 @@ const PEGADA := Vector3(-0.085, -0.025, 0.012)
 
 var _modelo_da_arma := ""
 var _roupas: Array = []
+var _escudo: Node3D              # fica no braço esquerdo, virado pra onde a guarda aponta
+var _escudo_erguido := false
+var _mistura_escudo := 0.0
+var _besta: Node3D               # na mão direita, apontada pra frente quando atira
+var _t_besta := 0.0
+var _alcance_do_arco := 1.0
+var _escala_do_arco_nas_costas := Vector3.ONE
 
 
 ## Mostra no corpo as peças equipadas (o elmo esconde o cabelo).
@@ -64,7 +71,11 @@ func vestir(equipamento: Dictionary) -> void:
 	for no: Node in _roupas:
 		_malhas = _malhas.filter(func(m): return not no.is_ancestor_of(m))
 		no.queue_free()
-	_roupas = Vestimenta.montar(self, equipamento)
+	var a_mostra := equipamento
+	if _modelo_da_arma == "escudo" and equipamento.has("escudo"):
+		a_mostra = equipamento.duplicate()
+		a_mostra.erase("escudo")              # o Porta-Escudo já tem o dele no braço
+	_roupas = Vestimenta.montar(self, a_mostra)
 	for no: Node in _roupas:
 		for m: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
 			_malhas.append(m)
@@ -79,8 +90,17 @@ func equipar(id: String, modelo := "") -> void:
 	cancelar_golpe()
 	_arma_equipada = id
 	_modelo_da_arma = modelo
-	_arco_costas.visible = id == "arco"
+	_arco_costas.visible = id == "arco" and modelo != "besta"
 	_aljava.visible = id == "arco"
+	# o arco longo é o mesmo desenho, mais comprido
+	_alcance_do_arco = 1.38 if modelo == "arco_longo" else 1.0
+	_arco_costas.scale = _escala_do_arco_nas_costas * Vector3(1, _alcance_do_arco, 1)
+	for no: Node3D in [_escudo, _besta]:
+		if is_instance_valid(no):
+			no.queue_free()
+	_escudo = null
+	_besta = null
+	_escudo_erguido = false
 	if is_instance_valid(_suporte):
 		_suporte.queue_free()
 		_suporte = null
@@ -91,12 +111,25 @@ func equipar(id: String, modelo := "") -> void:
 		_arma_esquerda = null
 	if _pose_armas == null:
 		_pose_armas = PoseArmas.new()
+		_pose_armas.depois = _seguir_as_maos
 		_esqueleto.add_child(_pose_armas)
-	_pose_armas.arma = id
+	_pose_armas.arma = "besta" if modelo == "besta" else id
 	_pose_armas.guarda = 0.0
+	_pose_armas.escudo = 0.0
+	if modelo == "besta":
+		_besta = ArmasIniciais.modelo("besta")
+		_besta.top_level = true
+		add_child(_besta)
+		return
 	if id.is_empty() or id == "arco":
 		return
-	_arma_visual = ArmasIniciais.modelo(id if modelo.is_empty() else modelo)
+	if modelo == "escudo":
+		_escudo = ArmasIniciais.modelo("escudo")
+		_escudo.top_level = true
+		add_child(_escudo)
+		_arma_visual = ArmasIniciais.modelo("espada")
+	else:
+		_arma_visual = ArmasIniciais.modelo(id if modelo.is_empty() else modelo)
 	var mao := _esqueleto.get_bone_global_rest(_esqueleto.find_bone("hand_r")).origin
 	var eixo := Vector3(-0.30, 0.0, 1.0).normalized()     # o cabo cruza a palma um pouco inclinado
 	_suporte = _prender("hand_r", _arma_visual, Transform3D(Basis(Quaternion(Vector3.UP, eixo)), mao + PEGADA))
@@ -107,7 +140,7 @@ func equipar(id: String, modelo := "") -> void:
 		_rastro.pe = Vector3(0, 0.68 if id == "espada" else 0.16, 0)
 		_rastro.ponta = Vector3(0, 1.14 if id == "espada" else 0.46, 0)
 	if id == "adaga":
-		_arma_esquerda = ArmasIniciais.modelo(id)
+		_arma_esquerda = ArmasIniciais.modelo(id if modelo.is_empty() else modelo)
 		var mao_e := _esqueleto.get_bone_global_rest(_esqueleto.find_bone("hand_l")).origin
 		var eixo_e := Vector3(0.30, 0.0, 1.0).normalized()
 		_suporte_esquerdo = _prender("hand_l", _arma_esquerda,
@@ -205,6 +238,43 @@ func mostrar_guarda(tempo: float) -> void:
 		_pose_armas.guarda = tempo
 
 
+## Porta-Escudo: escudo na frente do corpo.
+func erguer_escudo(sim: bool) -> void:
+	_escudo_erguido = sim
+
+
+## Besteiro: segura a besta apontada por um tempo.
+func apontar_besta(segundos: float) -> void:
+	_t_besta = maxf(_t_besta, segundos)
+
+
+## O que acompanha os braços depois que a animação já posicionou os ossos.
+func _seguir_as_maos() -> void:
+	var base := global_basis.orthonormalized()
+	if is_instance_valid(_escudo):
+		_escudo.visible = is_visible_in_tree()
+		var cotovelo := _osso_no_mundo("lowerarm_l")
+		var mao := _osso_no_mundo("hand_l")
+		var meio := cotovelo.lerp(mao, 0.7)
+		var erguido := _mistura_escudo
+		if golpe in ["escudada", "avanco", "guarda_alta"]:
+			erguido = 1.0
+		# baixo: ao lado do braço, virado pra fora; erguido: na frente do peito
+		var lado := base * Vector3(-1, 0, 0)
+		var adiante := base * Vector3(0, 0, -1)
+		var normal := lado.slerp(adiante, erguido).normalized()
+		var onde := meio + normal * (0.09 + 0.05 * erguido)
+		var tombo := Basis.looking_at(normal, Vector3.UP)
+		_escudo.global_transform = Transform3D(tombo, onde)
+	if is_instance_valid(_besta):
+		_besta.visible = is_visible_in_tree()
+		var mao_d := _osso_no_mundo("hand_r")
+		var rumo := base * Vector3(0, 0, -1)
+		if _t_besta <= 0.0:
+			rumo = (base * Vector3(0.25, -0.65, -0.75)).normalized()
+		_besta.global_transform = Transform3D(Basis.looking_at(rumo, Vector3.UP), mao_d + rumo * 0.1 + Vector3.UP * 0.03)
+
+
 func origem_magia(pela_mao_esquerda := false) -> Vector3:
 	if pela_mao_esquerda and _esqueleto:
 		return _osso_no_mundo("hand_l")
@@ -297,6 +367,11 @@ func _montar_arvore() -> void:
 	arvore.connect_node("mistura", 1, "cima")
 
 	# golpes: entram por cima de tudo (ou só do tronco, se estiver andando ou agachado)
+	if not tocador.has_animation_library("u2"):           # segundo pacote: escudo, estocadas, arremesso
+		var outro: Node = (load(PASTA + "animacoes2.glb") as PackedScene).instantiate()
+		var dele: AnimationPlayer = outro.find_children("*", "AnimationPlayer", true, false)[0]
+		tocador.add_animation_library("u2", dele.get_animation_library(""))
+		outro.free()
 	tocador.add_animation_library("golpe", Golpes.biblioteca(tocador))
 	tocador.add_animation_library("passo", Golpes.corridas(tocador))
 	var qual := AnimationNodeTransition.new()
@@ -387,6 +462,7 @@ func _montar_arco() -> void:
 	var pontas := _gomos(_arco_costas)
 	_vara(_arco_costas, pontas[0], pontas[1], 0.004, corda)
 	_prender("spine_03", _arco_costas, Transform3D(Basis.from_euler(Vector3(0, PI, 0.7)), Vector3(0.02, 1.25, -0.19)))
+	_escala_do_arco_nas_costas = _arco_costas.scale
 
 	_flecha = Node3D.new()
 	_flecha.top_level = true
@@ -436,7 +512,7 @@ func _osso_no_mundo(nome: String) -> Vector3:
 ## Chamado pela PoseArco: com os braços no lugar, põe arco, corda e flecha nas mãos.
 func _armar_corda() -> void:
 	var base := global_basis.orthonormalized()
-	_arco.global_transform = Transform3D(base, _osso_no_mundo("hand_l"))
+	_arco.global_transform = Transform3D(base * Basis.from_scale(Vector3(1, _alcance_do_arco, 1)), _osso_no_mundo("hand_l"))
 	var mao := _arco.to_local(_osso_no_mundo("hand_r"))
 	var puxando := not _solto
 	var encaixe := mao if puxando else Vector3(0, 0, 0.22)
@@ -502,16 +578,21 @@ func atualizar(delta: float, nome: String, local: Vector2, mirando_arco: bool, s
 		_pose_armas.magia = golpe if golpe != "" and Golpes.por_pose(golpe) else ""
 		_pose_armas.tempo = _t_golpe
 		_pose_armas.postura = "correndo" if nome in ["andar", "correr", "atras", "lado"] else ("parada" if nome in ["parado", "pousar"] else "")
-	var alvo := 1.0 if mirando_arco and livre else 0.0
+	_t_besta = maxf(0.0, _t_besta - delta)
+	_mistura_escudo = move_toward(_mistura_escudo, 1.0 if _escudo_erguido else 0.0, delta * 7.0)
+	if _pose_armas:
+		_pose_armas.escudo = _mistura_escudo
+	var com_besta := is_instance_valid(_besta)
+	var alvo := 1.0 if livre and (mirando_arco or (com_besta and _t_besta > 0.0)) else 0.0
 	_mistura = move_toward(_mistura, alvo, delta * 9.0) if livre else 0.0
 	_solto = soltou
 	_puxada = 1.0 if soltou else clampf(puxada, 0.0, 1.0)
 	_arvore.set("parameters/mistura/blend_amount", _mistura)
-	_pose.peso = _mistura
+	_pose.peso = 0.0 if com_besta else _mistura        # a besta usa a pose de apontar pura
 	_pose.puxada = _puxada
-	var na_mao := _mistura > 0.45
+	var na_mao := _mistura > 0.45 and not com_besta
 	_arco.visible = na_mao and is_visible_in_tree()
-	_arco_costas.visible = not na_mao and _arma_equipada == "arco"
+	_arco_costas.visible = not na_mao and _arma_equipada == "arco" and not com_besta
 	if not _arco.visible:
 		_flecha.visible = false
 
@@ -532,6 +613,9 @@ func esconder(sim: bool) -> void:
 	if sim:
 		_arco.visible = false
 		_flecha.visible = false
+		for no: Variant in [_escudo, _besta]:
+			if is_instance_valid(no):
+				no.visible = false
 
 
 func piscar(sim: bool) -> void:

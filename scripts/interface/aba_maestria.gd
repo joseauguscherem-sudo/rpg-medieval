@@ -156,11 +156,15 @@ func redesenhar() -> void:
 		var estado := "escolhida" if atual else ("em breve" if not c[4] else ("escolher" if jogador.pode_escolher(id, c[0]) else "travada"))
 		var carta := _botao("%s\n%s" % [c[1], estado], OURO if atual else (Estilo.TEXTO if jogador.pode_escolher(id, c[0]) else APAGADO), atual)
 		carta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		carta.tooltip_text = c[2]
+		carta.tooltip_text = "%s\n%s" % [c[2], Classes.RESUMO.get(c[0], "")]
 		carta.disabled = atual or not jogador.pode_escolher(id, c[0]) or not jogador.pode_trocar()
 		carta.pressed.connect(_escolher.bind(c[0]))
 		cartas.add_child(carta)
 
+	var linhas := PackedStringArray()
+	for c: Array in [Classes.CAMINHOS[id][0]] + Maestria.subclasses(id):
+		linhas.append("%s — %s" % [c[1], Classes.RESUMO.get(c[0], "")])
+	_rotulo("\n".join(linhas), 13, Estilo.FRACO)
 	if completa and livres > 0:
 		_rotulo("Os %d pontos que sobraram ficam guardados pra árvore da subclasse (ainda vou montar)." % livres, 12, Estilo.FRACO)
 

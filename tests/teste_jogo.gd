@@ -102,6 +102,7 @@ func _rodar() -> void:
 	await _testa_mundo()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
+	await _testa_subclasses()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -1125,7 +1126,8 @@ func _testa_maestria() -> void:
 		aba._gastar()
 	_checa("cinco pontos completam a trilha", j.trilha["cajado"] == 5 and j.pontos_de_maestria("cajado") == 2)
 	_checa("trilha completa abre a subclasse", j.pode_escolher("cajado", "glacial"))
-	_checa("subclasse ainda não feita continua fechada", not j.pode_escolher("cajado", "piromante"))
+	_checa("a trilha abre as duas subclasses da arma", j.pode_escolher("cajado", "piromante"))
+	_checa("caminho de nível mais alto continua fechado", not j.pode_escolher("cajado", "necromante"))
 	aba._escolher("glacial")
 	_checa("escolher a subclasse na aba equipa ela", j.arma == "cajado" and j.combate_arma is CombateGeada)
 	aba.escolhida = "arco"
@@ -1403,3 +1405,254 @@ func _testa_golpes_dos_lobos() -> void:
 	j.durabilidade_de_teste = false
 	await _espera(0.3)
 
+
+# ---------------------------------------------------------------- subclasses
+
+## Chão limpo na arena com um inimigo parado à frente. "solto" deixa livre pra dar pra atordoar.
+func _cenario(distancia: float, solto := false, mirar := true) -> Lobo:
+	for n in mundo.get_children():
+		if n is Lobo or n is ZonaJogador:
+			n.queue_free()
+	await _espera(0.1)
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.12)
+	j.combate_arma.cancelar()
+	j.combate_arma.recargas = [0.0, 0.0, 0.0]
+	j.recarga_dash = 0.0
+	j.foco = 1.0
+	j.vida = j.vida_max
+	var l := _alvo_parado(distancia, 40)
+	if solto:
+		l.preso = 0.0
+		l.set_physics_process(false)
+	await _espera(0.15)
+	if mirar:
+		await _mirar_no(l.global_position + Vector3.UP * 0.6)
+	return l
+
+
+## Aperta a ação e devolve quanto de vida o inimigo perdeu.
+func _perde(l: Lobo, acao: String, espera: float) -> float:
+	var antes := l.vida
+	await _toque(acao)
+	await _espera(espera)
+	return antes - l.vida
+
+
+## Bate no jogador "vindo" do inimigo e devolve quanto de vida ele perdeu.
+func _apanha(l: Lobo, quanto: float) -> float:
+	var antes := j.vida
+	j.marcar_agressor(l, "teste", "pancada")
+	j.receber_dano(quanto)
+	return antes - j.vida
+
+
+func _subclasse(familia: String, id: String, classe: Script) -> void:
+	j.equipar(familia)
+	j.escolher_caminho(familia, id)
+	_checa("%s: arma e golpes próprios" % id, is_instance_of(j.combate_arma, classe) and j.nome_da_arma() == Classes.achar(familia, id)[2])
+	var linha := 64.0 * ArmasIniciais.LINHAS_DE_ICONES.find(id)
+	_checa("%s: ícones próprios" % id, range(5).all(func(n): return is_equal_approx(j.icone_habilidade(n).region.position.y, linha))
+		and linha > 0.0 and j.nomes_habilidades().size() == 5 and j.descricoes_habilidades().size() == 5)
+
+
+func _shift() -> float:
+	var de := j.global_position
+	await _toque("dash")
+	await _espera(0.55)
+	return Vector2(j.global_position.x - de.x, j.global_position.z - de.z).length()
+
+
+func _testa_subclasses() -> void:
+	j.tudo_liberado = true
+	j.durabilidade_de_teste = true
+	j.sem_arma = false
+
+	_subclasse("espada", "duelista", CombateDuelista)
+	var l: Lobo = await _cenario(2.4)
+	_checa("duelista: estocada", await _perde(l, "atacar", 0.5) > 5.0)
+	l = await _cenario(7.0)
+	var dano := await _perde(l, "hab_q", 0.9)
+	_checa("duelista: finta chega no alvo e marca", dano > 15.0 and l.marca > 0.0
+		and j.global_position.distance_to(l.global_position) < 3.5, "dano %.0f, a %.1f m" % [dano, j.global_position.distance_to(l.global_position)])
+	l = await _cenario(2.4, true)
+	var antes := l.vida
+	await _toque("hab_e")
+	await _espera(0.2)
+	var perdi := _apanha(l, 30.0)
+	await _espera(0.6)
+	_checa("duelista: aparo anula, atordoa e revida", perdi == 0.0 and l.preso > 0.0 and l.vida < antes, "perdi %.0f" % perdi)
+	l = await _cenario(2.4)
+	j.vida = j.vida_max * 0.5
+	_checa("duelista: revanche bate e cura", await _perde(l, "hab_f", 1.2) > 25.0 and j.vida > j.vida_max * 0.55)
+	l = await _cenario(7.0)
+	dano = await _perde(l, "hab_r", 1.6)
+	_checa("duelista: três estocadas", dano > 80.0, "%.0f" % dano)
+	await _cenario(8.0)
+	var andou := await _shift()
+	_checa("duelista: passo lateral", andou > 3.0 and andou < 5.5, "%.1f m" % andou)
+
+	_subclasse("espada", "escudo", CombatePortaEscudo)
+	l = await _cenario(2.2)
+	_checa("escudo: golpe de espada", await _perde(l, "atacar", 0.5) > 5.0)
+	l = await _cenario(2.2, true)
+	_checa("escudo: golpe de escudo atordoa", await _perde(l, "hab_q", 0.6) > 10.0 and l.preso > 0.0)
+	l = await _cenario(3.0)
+	antes = l.vida
+	await _toque("hab_e")
+	await _espera(0.4)
+	perdi = _apanha(l, 40.0)
+	await _espera(2.2)
+	_checa("escudo: guarda alta segura e devolve", perdi < 6.0 and antes - l.vida > 60.0, "perdi %.1f, devolvi %.0f" % [perdi, antes - l.vida])
+	l = await _cenario(3.0)
+	await _toque("hab_f")
+	await _espera(1.0)
+	j.vida = j.vida_max * 0.5
+	perdi = _apanha(l, 40.0)
+	await _espera(0.7)
+	_checa("escudo: juramento protege e cura", perdi < 20.0 and j.vida > j.vida_max * 0.5 - perdi, "perdi %.1f de 40" % perdi)
+	l = await _cenario(6.0)
+	antes = l.vida
+	var de := j.global_position
+	await _toque("hab_r")
+	await _espera(1.4)
+	_checa("escudo: avanço de muralha", antes - l.vida > 25.0 and de.distance_to(j.global_position) > 8.0,
+		"dano %.0f, andou %.1f" % [antes - l.vida, de.distance_to(j.global_position)])
+	l = await _cenario(3.0)
+	await _toque("dash")
+	await _espera(0.3)
+	perdi = _apanha(l, 40.0)
+	_checa("escudo: marcha protegida", perdi < 14.0 and j.combate_arma.velocidade_mult() < 0.8 and not j.combate_arma.pode_correr(), "perdi %.1f" % perdi)
+	await _espera(0.7)
+	await _toque("dash")
+	_checa("escudo: marcha desliga", j.combate_arma.pode_correr())
+
+	_subclasse("adaga", "bandido", CombateBandido)
+	l = await _cenario(1.8)
+	_checa("bandido: lâmina", await _perde(l, "atacar", 0.4) > 3.0)
+	l = await _cenario(7.0, true)
+	dano = await _perde(l, "hab_q", 0.9)
+	var frente_dele := Vector3.FORWARD.rotated(Vector3.UP, l._carcaca.rotation.y + l._modelo.rotation.y)
+	var lado := frente_dele.dot((j.global_position - l.global_position).normalized())
+	_checa("bandido: finta vai pras costas e atordoa", dano > 8.0 and l.preso > 0.0 and l.marca > 0.0 and lado < 0.3,
+		"dano %.0f preso %.1f marca %.1f lado %.2f" % [dano, l.preso, l.marca, lado])
+	l = await _cenario(2.0)
+	_checa("bandido: corte cruzado sangra", await _perde(l, "hab_e", 0.6) > 20.0 and l.cargas["sangue"] > 0)
+	l = await _cenario(3.0, true)
+	await _toque("hab_f")
+	await _espera(0.8)
+	_checa("bandido: poeira para os inimigos", l.preso > 1.0)
+	l = await _cenario(2.2, true)
+	dano = await _perde(l, "hab_r", 1.6)
+	_checa("bandido: desarme", dano > 60.0 and l.preso > 2.0, "%.0f" % dano)
+	await _cenario(9.0)
+	andou = await _shift()
+	_checa("bandido: passa pela lateral", andou > 3.5, "%.1f m" % andou)
+
+	_subclasse("adaga", "venenista", CombateVenenista)
+	l = await _cenario(1.8)
+	_checa("venenista: golpe dosa", await _perde(l, "atacar", 0.4) > 3.0 and l.cargas["dose"] > 0)
+	l = await _cenario(10.0)
+	_checa("venenista: dardo dosa e atrasa de longe", await _perde(l, "hab_q", 0.9) > 8.0 and l.cargas["dose"] >= 2)
+	l = await _cenario(2.2)
+	_checa("venenista: dose corrosiva", await _perde(l, "hab_e", 0.6) > 12.0 and l.marca > 0.0 and l.cargas["dose"] >= 3)
+	l = await _cenario(2.5)
+	var outro := _alvo_parado(4.0, 40)
+	await _espera(0.1)
+	l.acumular("dose", 5, 9.0, 1.0, 8)
+	await _toque("hab_f")
+	await _espera(0.9)
+	_checa("venenista: nuvem espalha as doses", outro.cargas["dose"] >= 5, "%d" % outro.cargas["dose"])
+	l = await _cenario(9.0)
+	l.acumular("dose", 6, 9.0, 0.1, 8)
+	dano = await _perde(l, "hab_r", 0.8)
+	_checa("venenista: colheita estoura as doses", dano > 80.0, "%.0f" % dano)
+	await _cenario(9.0)
+	andou = await _shift()
+	_checa("venenista: esquiva deixa poça", andou > 3.0
+		and mundo.get_children().any(func(n): return n is ZonaJogador), "%.1f m" % andou)
+
+	_subclasse("arco", "franco", CombateFranco)
+	l = await _cenario(14.0)
+	dano = await _perde(l, "atacar", 1.0)
+	_checa("franco: tiro firme de longe", dano > 25.0, "%.0f" % dano)
+	l = await _cenario(10.0)
+	var atras := _alvo_parado(15.0, 40)
+	await _espera(0.1)
+	await _toque("hab_q")
+	await _espera(1.1)
+	_checa("franco: perfurante pega os dois em linha", l.vida < l.vida_max and atras.vida < atras.vida_max)
+	l = await _cenario(20.0)
+	await _toque("hab_e")
+	await _espera(0.4)
+	_checa("franco: marca à distância", l.marca > 8.0 and l.marca_extra > 0.3)
+	l = await _cenario(14.0)
+	_checa("franco: cobertura", await _perde(l, "hab_f", 1.8) > 8.0)
+	l = await _cenario(18.0)
+	dano = await _perde(l, "hab_r", 1.8)
+	_checa("franco: disparo de linha", dano > 120.0, "%.0f" % dano)
+	await _cenario(12.0)
+	await _toque("dash")
+	await _espera(0.4)
+	_checa("franco: firma os pés", j.combate_arma.zoom() > 0.0 and not j.combate_arma.pode_correr() and j.combate_arma.firme())
+
+	_subclasse("arco", "besteiro", CombateBesteiro)
+	l = await _cenario(12.0)
+	dano = await _perde(l, "atacar", 0.5)
+	_checa("besteiro: virote e recarga", dano > 20.0 and not j.combate_arma.pronta(), "%.0f" % dano)
+	await _toque("hab_e")
+	await _espera(0.1)
+	_checa("besteiro: manivela recarrega na hora", j.combate_arma.pronta())
+	l = await _cenario(10.0, true)
+	_checa("besteiro: virote pesado atordoa", await _perde(l, "hab_q", 0.8) > 35.0 and l.preso > 0.0)
+	l = await _cenario(6.0, true, false)
+	await _mirar_no(l.global_position)
+	antes = l.vida
+	await _toque("hab_f")
+	await _espera(2.0)
+	_checa("besteiro: armadilha prende quem pisa", antes - l.vida > 25.0 and l.preso > 0.0, "%.0f" % (antes - l.vida))
+	l = await _cenario(12.0)
+	dano = await _perde(l, "hab_r", 1.8)
+	_checa("besteiro: três virotes explosivos", dano > 110.0, "%.0f" % dano)
+	await _cenario(12.0)
+	andou = await _shift()
+	_checa("besteiro: passo lateral", andou > 2.8, "%.1f m" % andou)
+
+	_subclasse("cajado", "piromante", CombatePiromante)
+	l = await _cenario(12.0)
+	_checa("piromante: brasa põe fogo de longe", await _perde(l, "atacar", 0.9) > 8.0 and l.cargas["fogo"] > 0)
+	l = await _cenario(10.0)
+	_checa("piromante: serpente de fogo", await _perde(l, "hab_q", 1.5) > 15.0 and l.cargas["fogo"] > 0)
+	l = await _cenario(12.0, false, false)
+	await _mirar_no(l.global_position)
+	_checa("piromante: poça de magma", await _perde(l, "hab_e", 2.2) > 15.0)
+	l = await _cenario(12.0)
+	l.acumular("fogo", 5, 9.0, 0.1, 6)
+	dano = await _perde(l, "hab_f", 0.9)
+	_checa("piromante: consumir chamas", dano > 70.0, "%.0f" % dano)
+	l = await _cenario(14.0, false, false)
+	await _mirar_no(l.global_position)
+	dano = await _perde(l, "hab_r", 2.4)
+	_checa("piromante: erupção", dano > 70.0, "%.0f" % dano)
+	await _cenario(15.0)
+	andou = await _shift()
+	_checa("piromante: rastro quente", andou > 6.0 and mundo.get_children().any(func(n): return n is ZonaJogador), "%.1f m" % andou)
+
+	# o caminho fica guardado e dá pra voltar aos de antes
+	Progresso.arquivo = "user://teste_subclasse.cfg"
+	Progresso.ativo = true
+	j.trilha["cajado"] = Maestria.PASSOS
+	j.maestria["cajado"] = [8, 0]
+	Progresso.salvar(j)
+	j.caminho["cajado"] = "elemental"
+	Progresso.carregar(j)
+	_checa("subclasse nova é salva", j.caminho["cajado"] == "piromante" and j.combate_arma is CombatePiromante)
+	Progresso.ativo = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progresso.arquivo))
+	for familia: String in ["espada", "adaga", "arco", "cajado"]:
+		j.escolher_caminho(familia, Classes.CAMINHOS[familia][0][0])
+	j.equipar("arco")
+	_checa("voltar pro arqueiro devolve o arco clássico", j.arco_classico() and j.combate_arma.get_script() == CombateArmas)
+	for n in mundo.get_children():
+		if n is Lobo or n is ZonaJogador:
+			n.queue_free()
+	j.durabilidade_de_teste = false

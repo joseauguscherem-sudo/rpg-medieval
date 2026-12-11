@@ -223,7 +223,7 @@ func _listar_habilidades() -> void:
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 11)
 		_armas.add_child(linha)
-		if id != "arco":
+		if not jogador.arco_classico():
 			var arte := TextureRect.new()
 			arte.texture = jogador.icone_habilidade(n)
 			arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -245,7 +245,7 @@ func _listar_habilidades() -> void:
 func _redesenhar() -> void:
 	_listar_habilidades()
 	_listar_itens()
-	_boneco.equipar("" if jogador.sem_arma else jogador.arma, "geada" if jogador.caminho[jogador.arma] == "glacial" else "")
+	_boneco.equipar("" if jogador.sem_arma else jogador.arma, jogador.modelo_da_arma())
 
 
 func mostrar_maestria() -> void:

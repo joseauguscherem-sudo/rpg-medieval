@@ -14,6 +14,8 @@ func _draw() -> void:
 	if jogador.sem_arma or jogador.em_menu:
 		return
 	var c := size / 2.0
+	if jogador.combate_arma.desenhar_mira(self, c):
+		return
 	if jogador.arma != "arco":
 		_mira_da_arma(c)
 		return

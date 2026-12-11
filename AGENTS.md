@@ -106,12 +106,14 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
 
 
 ## Árvore de classes (docs/arvore-de-classes.md)
-- `scripts/classes/classes.gd`: famílias e caminhos; `feito` = jogável. Prontos: os quatro iniciais e o Mago Glacial
-  (`armas/cajado/geada.gd`; magias que ficam no mundo em `zona_magica.gd`). `scripts/jogador/vestimenta.gd`: peças no boneco.
+- `scripts/classes/classes.gd`: famílias e caminhos; `feito` = jogável. Prontos: os quatro iniciais e as 8 subclasses
+  da Maestria. Cada subclasse é um arquivo em `scripts/armas/<arma>/` que herda o combate da arma; o que vários
+  usam fica em `armas/comum/` (projétil e área no chão). O que o inimigo sofre (marca, atordoar, queimar, dose)
+  está em `lobos/lobo.gd`. Ícones: `python tools/gerar_icones.py`. `scripts/jogador/vestimenta.gd`: peças no boneco.
 - **Maestria** (`scripts/classes/maestria.gd`, `aba_maestria.gd`): cada nível da arma dá 1 ponto; trilha de 5 passos
   por arma libera Q, F e R e dá bônus; completa, abre 2 subclasses. Troca de arma e subclasse **só no Tab**
   (o armeiro só empresta a primeira arma, vende e compra). Não voltar a trocar classe com NPC.
 - **Mago é de média e longa distância** (pedido do José): nenhuma habilidade de perto.
 - Cajados em GLB vão em `assets/3d/cajados/<id>.glb` (ex.: `geada.glb`); sem o arquivo, vale o modelo por código.
   Até 10/12 os GLB do outro chat **não** estavam no repositório.
-- Próximos: Bandido, Porta-Escudo, Franco-atirador; depois evoluções por arma. Não usar subagentes sem o José pedir.
+- Próximos: moradores e missões nas cidades; depois dragões e as evoluções por arma. Não usar subagentes sem o José pedir.

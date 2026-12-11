@@ -4,9 +4,17 @@ A arma equipada define como tu lutas e qual família ganha experiência. A roupa
 
 A referência de *Dungeons & Dragons* é a separação entre uma classe que dá a identidade e uma subclasse que muda o jeito de jogar. Evocação, ilusão, proteção, caçadores, ladinos e combatentes dão matéria-prima. Os nomes, kits e condições de desbloqueio abaixo são propostas próprias para o jogo.
 
-> **Como está no jogo hoje (10/12/2026):** cada nível da arma dá 1 ponto na aba **Maestria** (Tab). Cinco
+> **Como está no jogo hoje (11/12/2026):** cada nível da arma dá 1 ponto na aba **Maestria** (Tab). Cinco
 > pontos completam a trilha da arma e abrem a escolha entre 2 subclasses. Troca de arma e de subclasse é só
 > no Tab, nunca com NPC. Os tiers abaixo ficam como desenho para o futuro. Mago não tem habilidade de perto.
+>
+> **Jogáveis:** Elemental, Glacial, Piromante, Arqueiro, Franco-atirador, Besteiro, Assassino, Bandido,
+> Venenista, Guerreiro, Duelista e Porta-Escudo. O que mudou em relação à tabela, e por quê:
+> - Piromante, Q: o "jato curto" virou **Serpente de fogo** (linha de 17 m), porque mago não luta de perto.
+> - Porta-Escudo, F: "protege aliado próximo" virou **Juramento** (círculo que protege e cura), pra
+>   funcionar sozinho; no co-op protege quem entrar nele.
+> - Finta, aparo e revanche viraram golpes com efeito direto (salto no alvo, janela de 1,2 s, cura), pra
+>   não depender de reflexo apertado.
 
 ## Como subir e trocar
 

@@ -132,6 +132,91 @@ func repelir(impulso: Vector3) -> void:
 
 var frio := 0
 
+## Efeitos que as subclasses deixam: marca (apanha mais), queimadura, doses de veneno e sangria.
+const CORES_DE_CARGA := {"fogo": Color("#ff8a3a"), "dose": Color("#8fe04f"), "sangue": Color("#e05a52")}
+var marca := 0.0
+var marca_extra := 0.0
+var cargas := {"fogo": 0, "dose": 0, "sangue": 0}
+var _resta_carga := {"fogo": 0.0, "dose": 0.0, "sangue": 0.0}
+var _dano_carga := {"fogo": 0.0, "dose": 0.0, "sangue": 0.0}
+var _t_carga := 0.0
+var _marcador: MeshInstance3D
+
+
+## Soma cargas de um efeito. "dano" é por carga, por segundo.
+func acumular(tipo: String, quantas: int, segundos: float, dano_por_carga: float, teto := 5) -> void:
+	if not _vivo():
+		return
+	cargas[tipo] = mini(teto, cargas[tipo] + quantas)
+	_resta_carga[tipo] = maxf(_resta_carga[tipo], segundos)
+	_dano_carga[tipo] = maxf(_dano_carga[tipo] if cargas[tipo] > quantas else 0.0, dano_por_carga)
+	alertar(false)
+
+
+## Gasta todas as cargas de uma vez e diz quantas eram.
+func consumir(tipo: String) -> int:
+	var tinha: int = cargas[tipo]
+	cargas[tipo] = 0
+	_resta_carga[tipo] = 0.0
+	return tinha
+
+
+func marcar_presa(segundos: float, extra: float) -> void:
+	if not _vivo():
+		return
+	marca_extra = maxf(marca_extra if marca > 0.0 else 0.0, extra)
+	marca = maxf(marca, segundos)
+	if _marcador == null:
+		_marcador = MeshInstance3D.new()
+		var ponta := SphereMesh.new()
+		ponta.radius = 0.12
+		ponta.height = 0.34
+		ponta.radial_segments = 4
+		ponta.rings = 1
+		_marcador.mesh = ponta
+		_marcador.material_override = Efeitos.material_luz(Color("#ff5a4a"), 0.95)
+		_marcador.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_marcador)
+	_marcador.position.y = 1.5 + 0.9 * _escala
+
+
+## Não anda nem ataca (os grandes se soltam mais cedo).
+func atordoar(segundos: float) -> void:
+	if not _vivo() or segundos <= 0.0:
+		return
+	imobilizar(segundos, false, false)
+	Efeitos.numero(get_parent(), global_position + Vector3.UP * 1.9, "ATORDOADO", Color("#ffe9a8"))
+
+
+func _limpar_efeitos() -> void:
+	marca = 0.0
+	for tipo in cargas:
+		cargas[tipo] = 0
+		_resta_carga[tipo] = 0.0
+	if _marcador:
+		_marcador.visible = false
+
+
+func _processar_efeitos(delta: float) -> void:
+	marca = maxf(0.0, marca - delta)
+	if _marcador:
+		_marcador.visible = marca > 0.0
+		_marcador.rotation.y += delta * 3.0
+	_t_carga += delta
+	if _t_carga < 0.5:
+		return
+	_t_carga = 0.0
+	for tipo: String in cargas:
+		if cargas[tipo] <= 0:
+			continue
+		dano_area(cargas[tipo] * _dano_carga[tipo] * 0.5, CORES_DE_CARGA[tipo])
+		if not _vivo():
+			return
+		Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.7 * _escala, CORES_DE_CARGA[tipo], 3 + cargas[tipo], 1.1, false)
+		_resta_carga[tipo] -= 0.5
+		if _resta_carga[tipo] <= 0.0:
+			cargas[tipo] = 0
+
 
 ## Estilhaço de gelo: três seguidos congelam.
 func resfriar() -> void:
@@ -422,6 +507,8 @@ func receber_flecha(quanto: float, ponto: Vector3) -> void:
 func receber_impacto(quanto: float, ponto: Vector3) -> void:
 	if not _vivo():
 		return
+	if marca > 0.0:
+		quanto *= 1.0 + marca_extra
 	vida -= quanto
 	# a flechada atrasa o lobo, mas não interrompe habilidade já preparada
 	_atordoado = 0.08 if alfa else 0.2
@@ -471,6 +558,8 @@ func _tranco_visual() -> void:
 func dano_area(quanto: float, cor: Color, tranco := false) -> void:
 	if not _vivo():
 		return
+	if marca > 0.0:
+		quanto *= 1.0 + marca_extra
 	vida -= quanto
 	if tranco:
 		_atordoado = 0.1 if alfa else 0.24
@@ -504,6 +593,8 @@ func _processar_estados(delta: float) -> void:
 		if _veneno_t >= 0.5:
 			_veneno_t = 0.0
 			dano_area(_veneno_dano, Color(0.55, 1.0, 0.35))
+	if _vivo():
+		_processar_efeitos(delta)
 
 
 func prender_flecha(flecha: Node3D) -> void:
@@ -538,6 +629,7 @@ func _morrer() -> void:
 	preso = 0.0
 	lento = 0.0
 	_veneno = 0.0
+	_limpar_efeitos()
 	_col.set_deferred("disabled", true)
 	_acerto_col.set_deferred("disabled", true)
 	_mostrar_barra(false)

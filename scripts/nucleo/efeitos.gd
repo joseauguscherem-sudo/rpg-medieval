@@ -260,6 +260,13 @@ static func anel(raio: float, espessura: float, cor: Color, alfa: float) -> Mesh
 	return m
 
 
+## Aviso curto em cima do próprio jogador: bem menor, porque fica perto da câmera.
+static func recado(pai: Node, onde: Vector3, texto: String, cor: Color) -> void:
+	numero(pai, onde, texto, cor)
+	var l := pai.get_child(pai.get_child_count() - 1) as Label3D
+	l.pixel_size = 0.0022
+
+
 ## Número que sobe e some (dano, XP).
 static func numero(pai: Node, onde: Vector3, texto: String, cor: Color, grande := false) -> void:
 	var l := Label3D.new()

@@ -58,6 +58,12 @@ var equipamento := {}              # espaço → peça
 var trilha := {"espada": 0, "adaga": 0, "arco": 0, "cajado": 0}
 ## Caminho escolhido em cada família (ver classes.gd).
 var caminho := {"espada": "guerreiro", "adaga": "assassino", "arco": "arqueiro", "cajado": "elemental"}
+## Arma na mão de cada subclasse (vazio = a da arma).
+const MODELOS := {"glacial": "geada", "duelista": "florete", "escudo": "escudo", "bandido": "adaga_bandido",
+	"venenista": "adaga_veneno", "franco": "arco_longo", "besteiro": "besta", "piromante": "vulcao"}
+## Avanços dos golpes (estocada, investida, passo lateral).
+var _t_impulso := 0.0
+var _vel_impulso := Vector3.ZERO
 var _t_patins := 0.0
 var _rumo_patins := Vector3.FORWARD
 var _t_trilha := 0.0
@@ -87,6 +93,57 @@ func ganhar_xp_arma(ganho: int) -> void:
 		if m[0] == 10 or m[0] == 20:
 			novidade = "  ·  golpes maiores"
 		avisar.emit("%s nível %d%s" % [ArmasIniciais.DADOS[arma][0], m[0], novidade], Color(1.0, 0.85, 0.5))
+
+
+## O Arqueiro de folhas usa o código de arco daqui; as subclasses usam o próprio combate.
+func arco_classico() -> bool:
+	return arma == "arco" and caminho["arco"] == "arqueiro"
+
+
+func modelo_da_arma(id := "") -> String:
+	return MODELOS.get(caminho[arma if id.is_empty() else id], "")
+
+
+func _novo_combate(id: String) -> CombateArmas:
+	match caminho[id]:
+		"guerreiro": return CombateEspada.new()
+		"duelista": return CombateDuelista.new()
+		"escudo": return CombatePortaEscudo.new()
+		"assassino": return CombateAdaga.new()
+		"bandido": return CombateBandido.new()
+		"venenista": return CombateVenenista.new()
+		"elemental": return CombateCajado.new()
+		"glacial": return CombateGeada.new()
+		"piromante": return CombatePiromante.new()
+		"franco": return CombateFranco.new()
+		"besteiro": return CombateBesteiro.new()
+	return CombateArmas.new()
+
+
+## Avança "distancia" metros na direção "dir". "atravessa" passa por dentro dos inimigos.
+func impulsionar(dir: Vector3, distancia: float, duracao: float, protegido := false, atravessa := false) -> void:
+	dir.y = 0.0
+	if dir.length() < 0.05 or distancia <= 0.0:
+		return
+	_t_impulso = duracao
+	_vel_impulso = dir.normalized() * distancia / duracao
+	invulneravel = invulneravel or protegido
+	if atravessa:
+		collision_mask = CAMADA_MUNDO | CAMADA_VEGETACAO
+
+
+func impulsionando() -> bool:
+	return _t_impulso > 0.0
+
+
+func _fim_do_impulso() -> void:
+	if _t_impulso > 0.0 or not is_zero_approx(_vel_impulso.length()):
+		_t_impulso = 0.0
+		_vel_impulso = Vector3.ZERO
+		invulneravel = false
+		velocity.x *= 0.2
+		velocity.z *= 0.2
+		collision_mask = CAMADA_MUNDO | CAMADA_VEGETACAO | CAMADA_INIMIGOS
 
 
 func nome_habilidade(tecla: String) -> String:
@@ -146,7 +203,7 @@ func pode_trocar() -> bool:
 
 ## Ícones próprios do caminho, quando tem; senão os da arma.
 func icone_habilidade(n: int) -> AtlasTexture:
-	return ArmasIniciais.icone(caminho[arma] if caminho[arma] == "glacial" else arma, n)
+	return ArmasIniciais.icone(caminho[arma] if Classes.HABILIDADES.has(caminho[arma]) else arma, n)
 
 
 func liberada(tecla: String) -> bool:
@@ -251,6 +308,12 @@ func equipar(id: String) -> void:
 	_limpar_sombra()
 	_dispensar_clones()
 	_encerrar_voo(false)
+	combate_arma.encerrar()
+	_fim_do_impulso()
+	area_mira = ""
+	_t_tiro = -1.0
+	atirando = false
+	carregando = false
 	_alvo_fixo = null
 	arma = id
 	arma_escolhida = true
@@ -262,14 +325,10 @@ func equipar(id: String) -> void:
 	vigor = vigor_max * proporcao_vigor
 	foco = 0.0
 	_t_patins = 0.0
-	boneco.equipar(id, "geada" if caminho[id] == "glacial" else "")
+	boneco.equipar(id, modelo_da_arma(id))
 	boneco.vestir(equipamento)
 	_folhas_dash.color = classe.dash_cor
-	match id:
-		"espada": combate_arma = CombateEspada.new()
-		"adaga": combate_arma = CombateAdaga.new()
-		"cajado": combate_arma = CombateGeada.new() if caminho["cajado"] == "glacial" else CombateCajado.new()
-		_: combate_arma = CombateArmas.new()
+	combate_arma = _novo_combate(id)
 	combate_arma.jogador = self
 var em_menu := false
 
@@ -591,6 +650,12 @@ func multiplicador_dano() -> float:
 func receber_dano(quanto: float, fisico_direto := true) -> void:
 	if morto or invulneravel:
 		return
+	if not sem_arma:
+		var quem: Variant = ultimo_agressor.get("quem")
+		quanto = combate_arma.proteger(quanto, quem if is_instance_valid(quem) else null)
+		if quanto <= 0.0:
+			marcar_combate()
+			return
 	var bloqueou := false
 	var atacava := fisico_direto and not sem_arma and arma in ["espada", "adaga"] and combate_arma.executando()
 	if fisico_direto and arma == "espada" and not sem_arma:
@@ -662,7 +727,7 @@ func marcar_agressor(quem: Node3D, nome: String, golpe: String) -> void:
 		and quem.global_position.distance_to(global_position) < 45.0
 	if quem is Lobo and not (quem as Lobo)._modelo.visible:
 		visivel = false
-	ultimo_agressor = {"nome": nome, "golpe": golpe, "visivel": visivel}
+	ultimo_agressor = {"nome": nome, "golpe": golpe, "visivel": visivel, "quem": quem}
 
 
 func _cair() -> void:
@@ -676,6 +741,8 @@ func _cair() -> void:
 	_encerrar_voo(false)
 	_alvo_fixo = null
 	combate_arma.cancelar()
+	combate_arma.encerrar()
+	_fim_do_impulso()
 	morto = true
 	invulneravel = false
 	_folhas_dash.emitting = false
@@ -857,9 +924,9 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	if not sem_arma:
 		_filtrar_ataques(i)
 	combate_arma.passar_tempo(delta)
-	if arma == "arco" and not sem_arma:
+	if arco_classico() and not sem_arma:
 		_escolher_area(i, delta)
-	mirando = not sem_arma and arma == "arco" and i["mirar"]
+	mirando = not sem_arma and arma == "arco" and caminho["arco"] != "besteiro" and i["mirar"]
 	var mov: Vector2 = i["mov"]
 	var dir := Basis(Vector3.UP, _yaw) * Vector3(mov.x, 0.0, mov.y)
 	if dir.length() > 1.0:
@@ -884,7 +951,7 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	enraizado = maxf(0.0, enraizado - delta)
 	lento = maxf(0.0, lento - delta)
 	vulneravel = maxf(0.0, vulneravel - delta)
-	if arma != "arco" and not dando_dash and not selecionando_sombra:
+	if not arco_classico() and not dando_dash and not selecionando_sombra:
 		combate_arma.atualizar(i, delta)
 	# agachado, o Shift, o Alt e o pulo levantam primeiro
 	if agachado and (i["dash"] or i["esquivar"] or i["pular"]) and is_on_floor():
@@ -897,6 +964,15 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 
 	if nuvem != null:
 		_voar(dir, i, delta)
+		return
+
+	if _t_impulso > 0.0:
+		_t_impulso -= delta
+		velocity = Vector3(_vel_impulso.x, 0.0 if is_on_floor() else velocity.y - GRAVIDADE * delta, _vel_impulso.z)
+		visual.rotation.y = lerp_angle(visual.rotation.y, _yaw, minf(1.0, 18.0 * delta))
+		if _t_impulso <= 0.0:
+			_t_impulso = 0.0
+			_fim_do_impulso()
 		return
 
 	if _t_patins > 0.0:
@@ -923,12 +999,12 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 				combate_arma.concluir_investida()
 		return
 
-	if arma == "arco" and not sem_arma:
+	if arco_classico() and not sem_arma:
 		_usar_arco(i, delta)
 	if enraizado > 0.0:
 		dir = Vector3.ZERO
 	_mover(dir, i["correr"], delta)
-	if _alvo_fixo or (arma != "arco" and combate_arma.executando()):
+	if _alvo_fixo or (not arco_classico() and combate_arma.executando()):
 		visual.rotation.y = lerp_angle(visual.rotation.y, _yaw, minf(1.0, 18.0 * delta))
 
 	if is_on_floor():
@@ -1010,6 +1086,8 @@ func _mobilidade(dir: Vector3) -> void:
 		return
 	if sem_arma:
 		_iniciar_dash(dir)
+		return
+	if combate_arma.mobilidade(dir):
 		return
 	match arma:
 		"arco":
@@ -1191,6 +1269,7 @@ func _atualizar_camera_alvo(delta: float) -> void:
 func _iniciar_dash(dir: Vector3, comum := false) -> void:
 	_esquiva_comum = comum
 	combate_arma.cancelar()
+	_fim_do_impulso()
 	var d := dir
 	if d.length() < 0.1:
 		var frente := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
@@ -1227,7 +1306,7 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 		exausto = true
 	elif exausto and vigor >= vigor_max * FOLEGO_PRA_CORRER:
 		exausto = false
-	correndo = quer_correr and not agachado and not parado and not exausto and not mirando and not com_arco
+	correndo = quer_correr and not agachado and not parado and not exausto and not mirando and not com_arco and combate_arma.pode_correr()
 
 	var vel := (vel_corrida if correndo else vel_corrida * FATOR_ANDAR) * (1.0 + clampf(bonus("passo"), -0.20, 0.05))
 	if _ligeiro > 0.0:
@@ -1238,6 +1317,7 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 		vel *= 0.65
 	if lento > 0.0:
 		vel *= 0.6
+	vel *= combate_arma.velocidade_mult()
 	var alvo := dir * vel
 	var acel := ACELERACAO if is_on_floor() else ACELERACAO * 0.4
 	velocity.x = move_toward(velocity.x, alvo.x, acel * delta)
@@ -1469,6 +1549,8 @@ func _process(delta: float) -> void:
 		fov_alvo = FOV_NORMAL + 8.0
 	elif carregando:
 		fov_alvo = FOV_NORMAL - carga * 11.0    # a visão vai "abrindo o alvo"
+	elif combate_arma.zoom() > 0.0 and not sem_arma:
+		fov_alvo = combate_arma.zoom()
 	_soco = move_toward(_soco, 0.0, 30.0 * delta)
 	camera.fov = lerpf(camera.fov, fov_alvo + _soco, t)
 	braco.spring_length = lerpf(braco.spring_length, 0.0 if mirando else DIST_CAMERA_NORMAL, t)

@@ -21,10 +21,14 @@ const DESCRICOES := {
 }
 const ATLAS := preload("res://assets/interface/habilidades.svg")
 
+## Cada linha da folha de ícones, de cima pra baixo.
+const LINHAS_DE_ICONES := ["espada", "adaga", "cajado", "glacial", "duelista", "escudo", "bandido",
+	"venenista", "franco", "besteiro", "piromante"]
+
 static var _icones := {}
 
 static func icone(id: String, indice: int) -> AtlasTexture:
-	var chave := Vector2i(indice, ["espada", "adaga", "cajado", "glacial"].find(id))
+	var chave := Vector2i(indice, LINHAS_DE_ICONES.find(id))
 	if not _icones.has(chave):
 		var recorte := AtlasTexture.new()
 		recorte.atlas = ATLAS
@@ -99,6 +103,87 @@ static func _modelar(id: String, no: Node3D) -> void:
 		var largura := 0.34 if longa else 0.15
 		_peca(no, MundoBase.caixa_mesh(Vector3(largura, 0.042, 0.074)), Vector3(0, 0.073, 0), bronze)
 		_lamina(no, longa, aco, fio)
+	elif id == "florete":
+		_peca(no, MundoBase.cilindro_mesh(0.028, 0.026, 0.16, 8), Vector3(0, -0.02, 0), couro)
+		_peca(no, MundoBase.cilindro_mesh(0.045, 0.03, 0.04, 8), Vector3(0, -0.12, 0), bronze)
+		var copo := SphereMesh.new()
+		copo.radius = 0.085
+		copo.height = 0.085
+		copo.is_hemisphere = true
+		_peca(no, copo, Vector3(0, 0.085, 0), bronze).rotation.x = PI
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.27, 0.018, 0.022)), Vector3(0, 0.09, 0), bronze)
+		var guarda_da_mao := TorusMesh.new()
+		guarda_da_mao.inner_radius = 0.082
+		guarda_da_mao.outer_radius = 0.096
+		guarda_da_mao.rings = 16
+		guarda_da_mao.ring_segments = 5
+		_peca(no, guarda_da_mao, Vector3(0, -0.01, 0), bronze).rotation.x = PI / 2.0
+		_lamina_de(no, [0.095, 0.2, 0.95, 1.16], [0.03, 0.022, 0.014, 0.0], 0.012, _material(Color("#cfdcea"), 0.8, 0.22), fio)
+	elif id == "adaga_bandido":
+		var pano := _material(Color("#5a2a1c"), 0.0, 0.9)
+		_peca(no, MundoBase.cilindro_mesh(0.034, 0.03, 0.13, 8), Vector3(0, -0.02, 0), pano)
+		_peca(no, MundoBase.cilindro_mesh(0.04, 0.03, 0.035, 8), Vector3(0, -0.1, 0), bronze)
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.13, 0.035, 0.06)), Vector3(0.02, 0.065, 0), bronze)
+		_lamina_de(no, [0.08, 0.2, 0.4, 0.55], [0.042, 0.07, 0.05, 0.0], 0.012, _material(Color("#8b929c"), 0.8, 0.35), fio)
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.05, 0.12, 0.014)), Vector3(-0.062, 0.3, 0), aco).rotation.z = 0.35
+	elif id == "adaga_veneno":
+		var verde := Efeitos.material_luz(Color("#8fe04f"), 0.95)
+		_peca(no, MundoBase.cilindro_mesh(0.033, 0.03, 0.12, 8), Vector3(0, -0.02, 0), couro)
+		_peca(no, MundoBase.cilindro_mesh(0.04, 0.03, 0.035, 8), Vector3(0, -0.095, 0), verde)
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.14, 0.032, 0.062)), Vector3(0, 0.07, 0), _material(Color("#3b4a2c"), 0.5, 0.5))
+		_lamina_de(no, [0.09, 0.15, 0.33, 0.43], [0.045, 0.05, 0.03, 0.0], 0.012, _material(Color("#7f9a78"), 0.75, 0.3), fio)
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.016, 0.24, 0.03)), Vector3(0, 0.22, 0), verde)
+	elif id == "escudo":
+		# a face fica pra -Z (é pra onde o boneco vira a normal)
+		var madeira := _material(Color("#7a2a22"), 0.0, 0.8)
+		var ferro := _material(Color("#8d97a3"), 0.8, 0.4)
+		_peca(no, MundoBase.cilindro_mesh(0.33, 0.33, 0.045, 20), Vector3.ZERO, madeira).rotation.x = PI / 2.0
+		var aro := TorusMesh.new()
+		aro.inner_radius = 0.305
+		aro.outer_radius = 0.352
+		aro.rings = 24
+		aro.ring_segments = 6
+		_peca(no, aro, Vector3.ZERO, ferro).rotation.x = PI / 2.0
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.085, 0.58, 0.018)), Vector3(0, 0, -0.028), bronze)
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.58, 0.085, 0.018)), Vector3(0, 0, -0.029), bronze)
+		var umbo := SphereMesh.new()
+		umbo.radius = 0.1
+		umbo.height = 0.1
+		umbo.is_hemisphere = true
+		_peca(no, umbo, Vector3(0, 0, -0.035), ferro).rotation.x = -PI / 2.0
+	elif id == "besta":
+		# a frente é -Z; a mão segura na origem
+		var madeira := _material(Color("#4a2f1a"), 0.0, 0.75)
+		var corda := _material(Color("#e6e0cc"), 0.0, 0.9)
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.07, 0.085, 0.62)), Vector3(0, 0.04, -0.1), madeira)
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.06, 0.15, 0.09)), Vector3(0, -0.02, 0.2), madeira)
+		_peca(no, MundoBase.caixa_mesh(Vector3(0.03, 0.09, 0.03)), Vector3(0, -0.03, 0.0), bronze)
+		for lado in [-1.0, 1.0]:
+			var braco := _peca(no, MundoBase.cilindro_mesh(0.016, 0.026, 0.34, 6), Vector3(lado * 0.155, 0.05, -0.35), aco)
+			braco.rotation.z = lado * PI / 2.0
+			braco.rotation.y = -lado * 0.3
+			var fio_da_corda := _peca(no, MundoBase.cilindro_mesh(0.005, 0.005, 0.37, 4), Vector3(lado * 0.158, 0.085, -0.2), corda)
+			fio_da_corda.rotation.z = PI / 2.0
+			fio_da_corda.rotation.y = lado * 0.72
+		_peca(no, MundoBase.cilindro_mesh(0.012, 0.012, 0.4, 6), Vector3(0, 0.1, -0.24), madeira).rotation.x = PI / 2.0
+		_peca(no, MundoBase.cilindro_mesh(0.0, 0.028, 0.08, 5), Vector3(0, 0.1, -0.47), aco).rotation.x = -PI / 2.0
+		var manivela := TorusMesh.new()
+		manivela.inner_radius = 0.032
+		manivela.outer_radius = 0.047
+		_peca(no, manivela, Vector3(0.06, 0.04, 0.07), bronze).rotation.z = PI / 2.0
+	elif id == "vulcao":
+		var carvao := _material(Color("#241a18"), 0.1, 0.85)
+		var lava := Efeitos.material_luz(Color("#ff7a24"), 0.97)
+		_peca(no, MundoBase.cilindro_mesh(0.034, 0.028, 0.92, 7), Vector3(0, -0.11, 0), carvao)
+		_peca(no, MundoBase.cilindro_mesh(0.04, 0.04, 0.17, 8), Vector3.ZERO, couro)
+		for y in [-0.5, -0.09, 0.09, 0.29]:
+			_peca(no, MundoBase.cilindro_mesh(0.043, 0.043, 0.022, 8), Vector3(0, y, 0), lava)
+		_peca(no, MundoBase.cilindro_mesh(0.0, 0.07, 0.2, 5), Vector3(0, 0.5, 0), lava)
+		_peca(no, MundoBase.cilindro_mesh(0.07, 0.0, 0.09, 5), Vector3(0, 0.355, 0), lava)
+		for i in 3:
+			var a := TAU * i / 3.0
+			var garra := _peca(no, MundoBase.cilindro_mesh(0.0, 0.03, 0.26, 4), Vector3(cos(a) * 0.088, 0.45, sin(a) * 0.088), carvao)
+			garra.rotation = Vector3(-sin(a) * 0.38, 0, cos(a) * 0.38)
 	elif id == "geada":
 		var cabo := _material(Color("#2c4a63"), 0.35, 0.5)
 		_peca(no, MundoBase.cilindro_mesh(0.03, 0.025, 0.95, 8), Vector3(0, -0.1, 0), cabo)
@@ -128,14 +213,17 @@ static func _modelar(id: String, no: Node3D) -> void:
 
 
 static func _lamina(no: Node3D, longa: bool, aco: Material, fio: Material) -> void:
-	var alturas := [0.095, 0.20, 0.92, 1.14] if longa else [0.09, 0.14, 0.305, 0.39]
-	var larguras := [0.084, 0.076, 0.044, 0.0] if longa else [0.048, 0.052, 0.032, 0.0]
+	_lamina_de(no, [0.095, 0.20, 0.92, 1.14] if longa else [0.09, 0.14, 0.305, 0.39],
+		[0.084, 0.076, 0.044, 0.0] if longa else [0.048, 0.052, 0.032, 0.0], 0.018 if longa else 0.012, aco, fio)
+
+
+static func _lamina_de(no: Node3D, alturas: Array, larguras: Array, grossura: float, aco: Material, fio: Material) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cores := [aco.albedo_color, fio.albedo_color, aco.albedo_color.darkened(0.31), fio.albedo_color.darkened(0.18)]
 	for n in alturas.size() - 1:
-		var inicio := _perfil(alturas[n], larguras[n], 0.018 if longa else 0.012)
-		var fim := _perfil(alturas[n + 1], larguras[n + 1], 0.0 if n == 2 else (0.018 if longa else 0.012))
+		var inicio := _perfil(alturas[n], larguras[n], grossura)
+		var fim := _perfil(alturas[n + 1], larguras[n + 1], 0.0 if n == 2 else grossura)
 		for lado in 4:
 			var seguinte := (lado + 1) % 4
 			st.set_color(cores[lado])

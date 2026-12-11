@@ -302,7 +302,7 @@ func _process(delta: float) -> void:
 		if _ultima_habilidade != habilidade or _tempo_habilidade <= 0.0:
 			_ultima_habilidade = habilidade
 			_nome_habilidade.text = jogador.nomes_habilidades()[habilidade]
-			_nome_habilidade.modulate = CombateArmas.CORES[jogador.arma]
+			_nome_habilidade.modulate = jogador.combate_arma.cor()
 			_tempo_habilidade = 1.18
 		jogador.combate_arma.ultima_habilidade = -1
 	_tempo_habilidade = maxf(0.0, _tempo_habilidade - delta)
@@ -325,7 +325,7 @@ func _process(delta: float) -> void:
 
 
 func arma_exibe_habilidades() -> bool:
-	return not jogador.sem_arma and not jogador.em_menu and jogador.arma != "arco"
+	return not jogador.sem_arma and not jogador.em_menu and not jogador.arco_classico()
 
 
 func _atualizar_ajuda() -> void:
@@ -337,7 +337,7 @@ func _atualizar_ajuda() -> void:
 		var nomes := jogador.nomes_habilidades()
 		texto += "\n\nQ · %s\nE · %s\nF · %s\nR · %s\nShift · %s" % [nomes[0], nomes[1], nomes[2], nomes[3], nomes[4]]
 		match jogador.arma:
-			"arco": texto += "\nBotão direito · mirar"
+			"arco": texto += "\nBotão direito · " + ("zoom" if jogador.caminho["arco"] == "besteiro" else "mirar")
 			"espada", "adaga": texto += "\nBotão direito · fixar o alvo"
 	_texto_ajuda.text = texto
 

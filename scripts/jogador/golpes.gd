@@ -39,6 +39,55 @@ const DADOS := {
 	"danca": {"clipe": "Sword_Attack", "pontos": [[0.0, 0.22], [0.10, 0.38], [0.30, 0.44], [0.40, 0.90], [0.56, 1.05]],
 		"impacto": 0.17, "trava": 0.54, "rastro": [0.06, 0.48]},
 
+	# duelista: estocadas de florete, finta, aparo e as sequências
+	"estoque": {"clipe": "Punch_Cross", "pontos": [[0.0, 0.02], [0.10, 0.17], [0.17, 0.27], [0.40, 0.66]],
+		"impacto": 0.15, "trava": 0.32, "rastro": [0.08, 0.22]},
+	"estoque2": {"clipe": "u2/Melee_Hook", "pontos": [[0.0, 0.10], [0.10, 0.22], [0.15, 0.28], [0.40, 0.47]],
+		"impacto": 0.14, "trava": 0.32, "rastro": [0.07, 0.22]},
+	"finta": {"clipe": "u2/Sword_Regular_C", "pontos": [[0.0, 0.42], [0.14, 0.58], [0.24, 0.68], [0.55, 1.20]],
+		"impacto": 0.22, "trava": 0.42, "rastro": [0.12, 0.34]},
+	"aparo": {"clipe": "u2/Sword_Block", "pontos": [[0.0, 0.0], [0.09, 0.21], [1.05, 0.60], [1.25, 1.00]],
+		"impacto": 0.05, "trava": 0.30, "rastro": [0.0, 0.0]},
+	"rajada": {"clipe": "Punch_Cross", "pontos": [[0.0, 0.12], [0.08, 0.27], [0.15, 0.14], [0.22, 0.28], [0.29, 0.14],
+		[0.36, 0.28], [0.43, 0.14], [0.50, 0.28], [0.57, 0.14], [0.66, 0.30], [0.92, 0.66]],
+		"impacto": 0.08, "trava": 0.80, "rastro": [0.05, 0.70]},
+	"misericordia": {"clipe": "Punch_Cross", "pontos": [[0.0, 0.0], [0.24, 0.28], [0.40, 0.08], [0.57, 0.28],
+		[0.74, 0.02], [0.90, 0.28], [1.20, 0.66]], "impacto": 0.22, "trava": 1.10, "rastro": [0.16, 0.98]},
+
+	# espada com escudo
+	"corte_alto": {"clipe": "u2/Sword_Regular_A", "pontos": [[0.0, 0.10], [0.12, 0.23], [0.19, 0.30], [0.40, 0.43]],
+		"impacto": 0.14, "trava": 0.33, "rastro": [0.09, 0.24]},
+	"corte_volta": {"clipe": "u2/Sword_Regular_B", "pontos": [[0.0, 0.12], [0.12, 0.23], [0.18, 0.29], [0.42, 0.50]],
+		"impacto": 0.14, "trava": 0.34, "rastro": [0.09, 0.23]},
+	"escudada": {"clipe": "u2/Shield_OneShot", "pontos": [[0.0, 0.0], [0.12, 0.14], [0.20, 0.28], [0.55, 0.83]],
+		"impacto": 0.16, "trava": 0.46, "rastro": [0.0, 0.0]},
+	"guarda_alta": {"clipe": "u2/Shield_OneShot", "pontos": [[0.0, 0.0], [0.14, 0.22], [2.05, 0.30], [2.35, 0.83]],
+		"impacto": 2.05, "trava": 2.15, "rastro": [0.0, 0.0]},
+	"juramento": {"clipe": "u2/Sword_Heavy_Combo", "pontos": [[0.0, 2.17], [0.28, 2.53], [0.48, 2.70], [0.62, 2.89], [0.95, 3.25]],
+		"impacto": 0.60, "trava": 0.80, "rastro": [0.45, 0.68]},
+	"avanco": {"clipe": "u2/Shield_Dash", "pontos": [[0.0, 0.0], [0.10, 0.18], [0.80, 0.42], [1.05, 1.05]],
+		"impacto": 0.10, "trava": 0.95, "rastro": [0.0, 0.0]},
+
+	# adagas: arremesso, estouro e o deslize do bandido
+	"arremesso": {"clipe": "u2/OverhandThrow", "pontos": [[0.0, 0.05], [0.12, 0.28], [0.22, 0.44], [0.48, 0.90]],
+		"impacto": 0.21, "trava": 0.40, "rastro": [0.0, 0.0]},
+	"explodir": {"clipe": "u2/Chest_Open", "pontos": [[0.0, 0.15], [0.30, 0.57], [0.44, 0.80], [0.75, 1.20]],
+		"impacto": 0.38, "trava": 0.62, "rastro": [0.0, 0.0]},
+	"deslize": {"clipe": "u2/Slide_Start", "pontos": [[0.0, 0.08], [0.09, 0.24], [0.22, 0.30], [0.34, 0.14]],
+		"impacto": 0.10, "trava": 0.20, "rastro": [0.02, 0.28]},
+
+	# arco e besta
+	"apontar": {"clipe": "Pistol_Shoot", "pontos": [[0.0, 0.0], [0.30, 0.30], [0.55, 0.63]],
+		"impacto": 0.05, "trava": 0.35, "rastro": [0.0, 0.0]},
+	"besta_tiro": {"clipe": "Pistol_Shoot", "pontos": [[0.0, 0.0], [0.08, 0.08], [0.26, 0.63]],
+		"impacto": 0.02, "trava": 0.18, "rastro": [0.0, 0.0]},
+	"besta_recarga": {"clipe": "Pistol_Reload", "pontos": [[0.0, 0.0], [0.92, 1.67]],
+		"impacto": 0.5, "trava": 0.0, "rastro": [0.0, 0.0]},
+	"besta_recarga_rapida": {"clipe": "Pistol_Reload", "pontos": [[0.0, 0.0], [0.34, 1.67]],
+		"impacto": 0.2, "trava": 0.0, "rastro": [0.0, 0.0]},
+	"armar": {"clipe": "u2/Farm_PlantSeed", "pontos": [[0.0, 0.30], [0.20, 0.80], [0.40, 1.30], [0.62, 2.40]],
+		"impacto": 0.30, "trava": 0.55, "rastro": [0.0, 0.0]},
+
 	# adaga esquerda e os dois braços juntos
 	"fisgada": {"clipe": "Punch_Jab", "pontos": [[0.0, 0.10], [0.05, 0.14], [0.10, 0.20], [0.24, 0.55]],
 		"impacto": 0.09, "trava": 0.20, "rastro": [0.03, 0.14], "mao": "e"},

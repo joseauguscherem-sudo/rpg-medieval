@@ -67,10 +67,15 @@ const MAGIAS := {
 }
 var _peso_guarda := 0.0
 var _peso_cajado := 0.0
+## Porta-Escudo: 0..1 do braço do escudo na frente do peito.
+var escudo := 0.0
+var depois := Callable()          # chamado com os ossos já posicionados
 
 
 func _process_modification_with_delta(delta: float) -> void:
 	if not ativa:
+		if depois.is_valid():
+			depois.call()
 		return
 	var sk := get_skeleton()
 	if magia != "":
@@ -102,6 +107,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		_alinhar(sk, Vector3(0.78, 0.62, 0.05), p)           # lâmina atravessada na frente do peito
 	if _peso_magia > 0.0 and MAGIAS.has(_ultima):
 		_conjurar(sk, _ultima, tempo, smoothstep(0.0, 1.0, _peso_magia))
+	if escudo > 0.0:
+		var p := smoothstep(0.0, 1.0, escudo)
+		_apontar(sk, "upperarm_l", "lowerarm_l", Vector3(0.30, -0.55, 0.72), p)
+		_apontar(sk, "lowerarm_l", "hand_l", Vector3(-0.72, 0.22, 0.62), p)
+	if depois.is_valid():
+		depois.call()
 
 
 func _conjurar(sk: Skeleton3D, nome: String, t: float, peso: float) -> void:
