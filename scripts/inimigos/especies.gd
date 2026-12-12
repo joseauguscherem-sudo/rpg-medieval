@@ -14,7 +14,11 @@ const ORC := "res://assets/3d/inimigos/orcs/Orc_Male.glb"
 const SAPO := "res://assets/3d/inimigos/sapo/sapo.glb"
 const DRAGAO := "res://assets/3d/inimigos/dragao/Dragon.fbx"
 const ARVORE := "res://assets/3d/inimigos/arvore/arvore.fbx"
-const JAVALI := "res://assets/3d/inimigos/javali/javali.glb"      # feito no Blender (tools/blender/criaturas/javali.py)
+const JAVALI := "res://assets/3d/inimigos/javali/javali.glb"      # feitos no Blender (tools/blender/criaturas/*.py)
+const CERVO := "res://assets/3d/inimigos/cervo/cervo.glb"
+const URSO := "res://assets/3d/inimigos/urso/urso.glb"
+const ROEDOR := "res://assets/3d/inimigos/roedor/roedor.glb"
+const CORVO := "res://assets/3d/inimigos/corvo/corvo.glb"
 
 const PELE_ELFO := Color(0.46, 0.37, 0.62)
 const CABELO_BRANCO := Color(1.9, 1.9, 2.1)
@@ -57,6 +61,7 @@ const TRACOS := {
 	"elfo_assassino": ["enfurece"], "elfo_arcanista": ["cura_aliados", "covarde"],
 	"ogro_esmagador": ["enfurece", "reforco"], "ogro_arremessador": ["covarde"],
 	"salamandra": ["estoura"], "cultista": ["cura_aliados"], "brasa_bruto": ["estoura", "enfurece"],
+	"javali": ["enfurece"], "roedor": ["covarde"], "cervo": ["covarde"], "urso": ["enfurece", "regenera"], "corvo": ["covarde"],
 	"dragao_fogo": ["enfurece"], "ignarok": ["enfurece"], "dragao_gelo": ["enfurece"], "dragao_raio": ["enfurece"], "dragao_veneno": ["enfurece"],
 }
 
@@ -132,6 +137,54 @@ static func _montar() -> void:
 			{"id": "tranco_presa", "nome": "Tranco de Presa", "tipo": "golpe", "min": 0.0, "max": 3.2, "rec": 4.0, "carga": 0.55,
 				"dano": 1.0, "clipe": "Ataque_Tranco", "ritmo": 1.0, "toques": [0.42], "dur": 0.9, "alcance": 2.9, "angulo": 1.7,
 				"mov": "cabecada"},
+		]}
+
+	_cache["roedor"] = {"nome": "Roedor de Raiz", "corpo": "criatura", "arquivo": ROEDOR, "altura": 1.15,
+		"clipes": {"Idle": "Idle", "Walk": "Walk", "Gallop": "Gallop", "Death": "Death", "Idle_HitReact_Left": "Idle_HitReact_Left",
+			"Idle_HitReact_Right": "Idle_HitReact_Right"},
+		"repete": ["Idle", "Walk", "Gallop"], "raio": 0.6, "alto": 1.0, "vida": 1.3, "dano": 0.95, "vel": 6.2, "papel": "agil",
+		"dist": [1.5, 3.5], "magico": false, "xp": 1.2, "cor": Color("#a08a68"), "golpes": [
+			{"id": "saida_tunel", "nome": "Saída do Túnel", "tipo": "salto", "min": 3.0, "max": 9.0, "rec": 6.0, "carga": 0.75,
+				"dano": 1.1, "clipe": "Saida_Tunel", "clipe_carga": "Cavar", "ritmo": 1.0, "dur": 0.6, "raio": 1.9, "arco": 0.6,
+				"cor": Color("#8a6b3a"), "mov": "agacha"},
+			{"id": "arranque_incisivos", "nome": "Arranque dos Incisivos", "tipo": "investida", "min": 2.5, "max": 8.0, "rec": 5.0,
+				"carga": 0.5, "dano": 1.0, "clipe": "Arranque", "clipe_carga": "Dentes", "ritmo": 1.0, "dur": 0.5, "vel": 10.0,
+				"mov": "cabecada"},
+		]}
+	_cache["corvo"] = {"nome": "Corvo de Campanário", "corpo": "criatura", "arquivo": CORVO, "altura": 1.1, "voa": 1.1,
+		"clipes": {"Idle": "Voo", "Walk": "Voo", "Gallop": "Voo_Rapido", "Death": "Death", "Idle_HitReact_Left": "Voo",
+			"Idle_HitReact_Right": "Voo"},
+		"repete": ["Voo", "Voo_Rapido", "Pousado"], "raio": 0.6, "alto": 1.3, "vida": 1.5, "dano": 1.0, "vel": 7.0, "papel": "agil",
+		"dist": [3.0, 8.0], "magico": false, "xp": 1.5, "cor": Color("#8d8fa6"), "golpes": [
+			{"id": "rasante_sino", "nome": "Rasante do Sino", "tipo": "investida", "min": 5.0, "max": 16.0, "rec": 6.5, "carga": 0.75,
+				"dano": 1.2, "clipe": "Rasante", "clipe_carga": "Aviso_Rasante", "ritmo": 1.0, "dur": 0.7, "vel": 15.0, "mov": "bote"},
+			{"id": "cortina_penas", "nome": "Cortina de Penas", "tipo": "cone", "min": 0.0, "max": 5.0, "rec": 8.0, "carga": 0.45,
+				"dano": 0.15, "clipe": "Ataque_Cortina", "clipe_carga": "Aviso_Cortina", "ritmo": 1.0, "dur": 0.8, "alcance": 5.0,
+				"angulo": 0.75, "cor": Color("#3a3b48"), "varre": 0.0, "mov": "firme", "efeito": {"cegueira": 1.8}},
+		]}
+	_cache["cervo"] = {"nome": "Cervo de Chifres Partidos", "corpo": "criatura", "arquivo": CERVO, "altura": 1.0,
+		"clipes": {"Idle": "Idle", "Walk": "Walk", "Gallop": "Gallop", "Death": "Death", "Idle_HitReact_Left": "Idle_HitReact_Left",
+			"Idle_HitReact_Right": "Idle_HitReact_Right"},
+		"repete": ["Idle", "Walk", "Gallop"], "raio": 0.7, "alto": 2.2, "vida": 2.6, "dano": 1.15, "vel": 6.0, "papel": "agil",
+		"dist": [2.5, 5.0], "magico": false, "xp": 2.0, "cor": Color("#c7b48a"), "pesado": 0.2, "golpes": [
+			{"id": "foice_galhada", "nome": "Foice de Galhada", "tipo": "golpe", "min": 0.0, "max": 4.2, "rec": 5.0, "carga": 0.75,
+				"dano": 1.2, "clipe": "Ataque_Foice", "clipe_carga": "Aviso_Foice", "ritmo": 1.0, "toques": [0.2], "dur": 0.75,
+				"alcance": 3.8, "angulo": 1.5, "mov": "cabecada"},
+			{"id": "coice_tronco", "nome": "Coice de Tronco", "tipo": "area", "min": 0.0, "max": 3.0, "rec": 6.5, "carga": 0.55,
+				"dano": 1.0, "clipe": "Ataque_Coice", "clipe_carga": "Aviso_Coice", "ritmo": 1.0, "dur": 0.55, "raio": 2.8,
+				"mov": "firme", "cor": Color("#c7b48a"), "efeito": {"empurra": 9.0}},
+		]}
+	_cache["urso"] = {"nome": "Urso da Casca", "corpo": "criatura", "arquivo": URSO, "altura": 1.1,
+		"clipes": {"Idle": "Idle", "Walk": "Walk", "Gallop": "Gallop", "Death": "Death", "Idle_HitReact_Left": "Idle_HitReact_Left",
+			"Idle_HitReact_Right": "Idle_HitReact_Right"},
+		"repete": ["Idle", "Walk", "Gallop"], "raio": 0.95, "alto": 2.4, "vida": 4.0, "dano": 1.4, "vel": 4.6, "papel": "tanque",
+		"dist": [1.8, 3.5], "magico": false, "xp": 3.5, "cor": Color("#8a6a45"), "pesado": 0.5, "golpes": [
+			{"id": "duas_patas_casca", "nome": "Duas Patas na Casca", "tipo": "golpe", "min": 0.0, "max": 3.6, "rec": 5.0, "carga": 0.7,
+				"dano": 1.3, "clipe": "Ataque_Patas", "clipe_carga": "Aviso_Patas", "ritmo": 1.0, "toques": [0.23, 0.5], "dur": 0.95,
+				"alcance": 3.2, "angulo": 1.2, "mov": "tomba"},
+			{"id": "abraco_casca", "nome": "Abraço de Casca", "tipo": "golpe", "min": 0.0, "max": 3.0, "rec": 7.0, "carga": 0.75,
+				"dano": 1.1, "clipe": "Ataque_Abraco", "clipe_carga": "Aviso_Abraco", "ritmo": 1.0, "toques": [0.17], "dur": 0.8,
+				"alcance": 2.6, "angulo": 0.8, "mov": "firme", "efeito": {"enraiza": 1.2}},
 		]}
 
 	# ---------------------------------------------------------------- pântano e lago

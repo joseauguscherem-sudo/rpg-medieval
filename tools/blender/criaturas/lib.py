@@ -150,6 +150,7 @@ class Criatura:
         self.partes = []
         self.ossos = {}
         self.clipes = {}
+        self.arm = None
 
     # -- partes
     def parte(self, nome, bm, cor, ossos, suave=True, ruido=0.12, cor_fn=None):
@@ -159,6 +160,13 @@ class Criatura:
 
     def osso(self, nome, cabeca, ponta, pai=None):
         self.ossos[nome] = (cabeca, ponta, pai)
+
+    def usar_esqueleto(self, arm):
+        """Em vez de criar ossos, usa o esqueleto que já está na cena (o do herói, pros humanoides)."""
+        self.arm = arm
+        self.ossos = {}
+        for b in arm.data.bones:
+            self.ossos[b.name] = (arm.matrix_world @ b.head_local, arm.matrix_world @ b.tail_local, b.parent.name if b.parent else None)
 
     # -- construção
     def construir(self):
@@ -185,7 +193,8 @@ class Criatura:
         self.co = np.array([v.co[:] for v in malha.vertices], dtype=float)
         self._material()
         self._cores()
-        self._esqueleto()
+        if self.arm is None:
+            self._esqueleto()
         self._pesos()
         return obj
 
@@ -306,11 +315,29 @@ class Criatura:
 
     def mostrar_quadro(self, nome, quadro):
         anim = self.arm.animation_data
+        anim.use_nla = False                      # as faixas da exportação não podem somar no preview
+        for pb in self.arm.pose.bones:            # a exportação deixa o esqueleto na última pose amostrada: volta ao repouso
+            pb.location = (0, 0, 0)
+            pb.rotation_quaternion = (1, 0, 0, 0)
         anim.action = self.clipes[nome][0]
         bpy.context.scene.frame_set(quadro)
         bpy.context.view_layer.update()
 
     # -- saída
+    def exportar_pecas(self, caminho, blend=None):
+        """Humanoides: exporta só as peças novas (malhas ligadas ao esqueleto do herói), sem animação nenhuma."""
+        bpy.ops.object.select_all(action="DESELECT")
+        self.arm.select_set(True)
+        self.obj.select_set(True)
+        bpy.context.view_layer.objects.active = self.arm
+        os.makedirs(os.path.dirname(caminho), exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=caminho, export_format="GLB", use_selection=True, export_yup=True,
+                                  export_cameras=False, export_lights=False, export_animations=False, export_skins=True,
+                                  export_apply=False, export_vertex_color="ACTIVE", export_active_vertex_color_when_no_material=True)
+        if blend:
+            os.makedirs(os.path.dirname(blend), exist_ok=True)
+            bpy.ops.wm.save_as_mainfile(filepath=blend)
+
     def exportar(self, caminho, blend=None):
         anim = self.arm.animation_data_create()
         anim.action = None

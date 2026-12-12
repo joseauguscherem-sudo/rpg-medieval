@@ -160,3 +160,28 @@ def morte(c, nome="Death", fim=40, queda=0.62):
     fimq.update(pernas)
     quadros = {0: inicio, 10: meio, 22: fimq, fim: fimq}
     c.clipe(nome, quadros, fim, repete=False)
+
+
+# ---------------------------------------------------------------- peças comuns
+def pernas(c, pts, cor, r_cima=(0.12, 0.07), r_baixo=(0.06, 0.04), cor_pe="#201b18", pe="casco", cor_fn=None, ruido=0.1,
+           grossura_tras=1.12, garras="#d8d0bc"):
+    """As quatro pernas: coxa, junta, canela, pé e casco/pata. r_cima: (raio no topo, raio no joelho)."""
+    from lib import tubo, elipsoide, cone
+    for nome, d in pts["pernas"].items():
+        g = grossura_tras if nome[0] == "t" else 1.0
+        c.parte(nome + "_coxa", tubo([d["topo"], d["joelho"]], [(r_cima[0] * g * 0.95, r_cima[0] * g), r_cima[1]], lados=9), cor, [nome + "_cima"], cor_fn=cor_fn, ruido=ruido)
+        c.parte(nome + "_junta", elipsoide(d["joelho"], (r_cima[1] * 1.1,) * 3, seg=(8, 6)), cor, [nome + "_cima"], cor_fn=cor_fn, ruido=ruido)
+        c.parte(nome + "_canela", tubo([d["joelho"], d["tornozelo"]], [r_baixo[0], r_baixo[1]], lados=8), cor, [nome + "_baixo"], cor_fn=cor_fn, ruido=ruido)
+        chao = d["chao"]
+        c.parte(nome + "_pe", tubo([d["tornozelo"], chao + V(0, 0, 0.045)], [r_baixo[1], r_baixo[1] * 1.15], lados=8), cor, [nome + "_pe"], cor_fn=cor_fn, ruido=ruido)
+        if pe == "casco":
+            c.parte(nome + "_casco", elipsoide(chao + V(0, 0.03, 0.035), (r_baixo[1] * 1.5, r_baixo[1] * 2.0, 0.045), seg=(10, 6)), cor_pe, [nome + "_pe"], ruido=0.04)
+        else:                                                                      # pata com garras
+            c.parte(nome + "_pata", elipsoide(chao + V(0, 0.07, 0.04), (r_baixo[1] * 1.9, r_baixo[1] * 2.6, 0.05), seg=(10, 6)), cor_pe, [nome + "_pe"], ruido=0.05)
+            for k in (-1, 0, 1):
+                base = chao + V(k * r_baixo[1] * 0.95, 0.15, 0.04)
+                c.parte(nome + "_garra", cone(base, base + V(k * 0.012, 0.08, -0.025), 0.016, lados=5), garras, [nome + "_pe"], ruido=0.02)
+
+
+def ao_longo(a, b, t):
+    return a + (b - a) * t
