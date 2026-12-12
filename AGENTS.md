@@ -45,6 +45,13 @@ proíbe repassar, ver `assets/3d/LICENCAS.txt`).
 - `interface/` HUD, ficha do Tab, aba Maestria, roda de habilidades, mapa. `npcs/` armeiro, comerciantes, `povo.gd`
   (moradores e conversa; morador novo = uma linha em `Povo.GENTE`). `missoes/missoes.gd` (missão nova = uma entrada
   em `Missoes.TODAS`). `nucleo/` entradas, save, som, efeitos; `vfx.gd` efeitos prontos (`assets/BinbunVFX*`, CC0): `Vfx.tocar/anexar/viajar/acerto`, galeria de teste `--vfx=`.
+- `mundo/masmorras/`: `masmorras.gd` registro D01 a D08 (só a D01 ativa; o resto é reserva sem coordenada), `d01_toca.gd` a Toca dos Lobos por dentro
+  (interior isolado em x=5000, entra pela passagem no fundo da toca do mundo, Lobisomem nv 25 só à noite), `transicao.gd` tela escura.
+- `dev/arena_dev.gd`: Arena DEV (`ARENA.bat` ou `-- --arena[=id,nivel,quantos] [--painel]`, F2 abre o painel; só em build de desenvolvimento, não grava save).
+- `nucleo/circulo_runico.gd`: círculo rúnico de aviso no chão (Decal; texturas de `tools/gerar_runas.py`). Os monstros usam nos golpes com raio ≥ 2,5 m.
+- `tools/blender/`: Blender 5.3 em linha de comando (`blender --background --python tools/blender/<gerador>.py`). `rpg_blender.py` é a biblioteca;
+  geradores `espada_aprendiz.py`, `adaga_aprendiz.py`, `cajado_aprendiz.py`, `arco_conceito.py`; `.blend` editáveis em `tools/blender/fontes/`;
+  GLB em `assets/3d/armas/` (`ArmasIniciais.MODELOS_DO_BLENDER` liga o arquivo à arma; esses modelos já têm textura e não passam pelo `Acabamento`).
 - `data/` dados. `assets/` modelos, texturas, sons. `tools/` geradores e auditoria. `tests/` testes. `docs/` ver abaixo.
 - Golpe de inimigo novo: uma entrada em `especies.gd` (o teste força todos, um por um).
 
@@ -76,6 +83,7 @@ proíbe repassar, ver `assets/3d/LICENCAS.txt`).
   segurar E perto de NPC/baú/fogueira interage, G monta e desce, Tab ficha, M mapa, H ajuda, F3 desempenho.
 
 ## Documentos (`docs/`)
+- **`v2/LEIA-ME.md` a grande atualização de 12/12 (Blender, bestiário de 49 inimigos, catálogo de 156 armas, dungeons): estado e próximos passos.**
 - `visao-do-jogo.md` palavras do José sobre o jogo · `direcao-armas-e-classes.md` armas, classes e equipamento ·
   `arvore-de-classes.md` subclasses e habilidades · `balanceamento-de-niveis.md` níveis dos inimigos.
 - `auditoria-e-plano.md` **o que falta e a ordem do que fazer** (marcar o que ficar pronto) ·

@@ -20,6 +20,7 @@ var _toques_feitos := 0
 var _feito := false
 var _relogio := 0.0
 var _avisos: Array[Node3D] = []
+var _circulo: CirculoRunico                  # o círculo rúnico dos golpes grandes (raio de 2,5 m ou mais)
 var _reposiciona := 0.0
 var _tonto := 0.0
 var _liquido := 0.0
@@ -385,9 +386,11 @@ func _mostrar_aviso(fracao: float) -> void:
 				var onde := de if _golpe.get("em_si", false) else _alvo_g
 				_novo_aviso(EfeitosMonstro.anel(mundo, onde, _golpe["raio"], cor))
 				_novo_aviso(EfeitosMonstro.disco(mundo, onde, _golpe["raio"], cor, 0.25))
+				_abrir_circulo(onde, cor)
 			"area", "fumaca":
 				_novo_aviso(EfeitosMonstro.anel(mundo, de, _golpe["raio"], cor))
 				_novo_aviso(EfeitosMonstro.disco(mundo, de, _golpe["raio"], cor, 0.25))
+				_abrir_circulo(de, cor)
 			_:
 				if _golpe.get("mira", false):
 					_novo_aviso(EfeitosMonstro.malha(mundo, MundoBase.caixa_mesh(Vector3(0.06, 0.02, 1.0)), Efeitos.material_luz(cor, 0.7), de))
@@ -414,6 +417,8 @@ func _mostrar_aviso(fracao: float) -> void:
 			_avisos[0].global_position = onde + Vector3.UP * 0.1
 			_avisos[1].global_position = onde + Vector3.UP * 0.05
 			_avisos[1].scale = Vector3(cheio, 1.0, cheio)
+			if is_instance_valid(_circulo):
+				_circulo.global_position = onde
 		"area", "fumaca":
 			_avisos[1].scale = Vector3(cheio, 1.0, cheio)
 		_:
@@ -422,6 +427,12 @@ func _mostrar_aviso(fracao: float) -> void:
 				_avisos[0].global_position = de + _rumo_g * comprimento * 0.5 + Vector3.UP * 0.12
 				_avisos[0].rotation.y = giro
 				_avisos[0].scale = Vector3(1.0 + fracao, 1.0, comprimento)
+
+
+## Golpe grande: além do anel e do disco, abre o círculo rúnico (dura o mesmo que o aviso).
+func _abrir_circulo(onde: Vector3, cor: Color) -> void:
+	if float(_golpe.get("raio", 0.0)) >= 2.5 and not is_instance_valid(_circulo):
+		_circulo = CirculoRunico.avisar(get_parent(), onde, _golpe["raio"], _duracao_carga, cor)
 
 
 func _leque(raio: float, abertura: float) -> ArrayMesh:
@@ -445,6 +456,9 @@ func _limpar_avisos() -> void:
 
 func _cancelar_golpe_do_monstro() -> void:
 	_limpar_avisos()
+	if is_instance_valid(_circulo):                 # golpe interrompido: o círculo some sem clarão
+		_circulo.cancelar()
+	_circulo = null
 	if _golpe.is_empty():
 		return
 	_golpe = {}

@@ -1,5 +1,12 @@
 # Guildas e masmorras (rascunho pra aprovar)
 
+> **Atualização (12/12, depois do pacote V2 do José):** as masmorras agora são as **D01 a D08** de `docs/v2/mapa-e-dungeons.md`
+> (Toca dos Lobos, Galeria de Mistwatch, Raízes dos Elfos Negros, Galerias da Cratera, Passagem da Geleira, Pedreira dos Ogros,
+> Galeria do Charco, Abóbada das Tempestades). Só a D01 está pronta (`scripts/mundo/masmorras/`); as outras são pontos reservados.
+> A entrada fica no mapa e o interior é uma cena isolada. **Ainda sem resposta dele:** os nomes das guildas e qual guilda cuida de qual
+> masmorra (o documento dele não fala de guildas), e se os guardas são poucos e fortes ou muitos e fracos. A regra "entrar sem licença
+> da guilda = ser caçado" só entra depois disso.
+
 Pedido do José (12/12): baú qualquer um abre (**já feito**: a licença de baú saiu). A licença passa a servir pra **masmorra**:
 - A masmorra é cuidada por uma **guilda**. Quem tem a licença daquela guilda entra em paz.
 - Quem não tem pode entrar, mas é **caçado** pelos guardas da guilda e pelos monstros.

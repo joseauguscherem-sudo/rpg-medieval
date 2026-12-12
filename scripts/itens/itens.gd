@@ -48,7 +48,7 @@ static func criar(espaco: String, raridade: int, nivel: int) -> Dictionary:
 	var bonus := {}
 	for chave in base[1]:
 		var v: float = base[1][chave] * escala * randf_range(0.85, 1.15)
-		bonus[chave] = roundf(v) if chave in ["vida", "vigor"] else snappedf(v, 0.005)
+		bonus[chave] = roundf(v) if chave in ["vida", "vigor"] else float("%.4f" % snappedf(v, 0.005))   # sem ruído de ponto flutuante (o save arredonda)
 	var nomes: Array = base[0]
 	var peca := {"espaco": espaco, "raridade": raridade, "nivel": nivel,
 		"nome": nomes.pick_random(), "bonus": bonus}

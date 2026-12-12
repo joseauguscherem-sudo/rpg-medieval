@@ -24,6 +24,10 @@ const DIST_BOTE := 3.4
 const AVISO := 0.45
 const DURACAO_BOTE := 0.34
 const RECUO := 0.7
+## O salto de garra (Bote de Flanco do Lobo Grandão, docs/v2/bestiario.json): avisa ~0,7 s de cabeça baixa, salta ~5 m e fica aberto ~0,9 s.
+const AVISO_DA_GARRA := 0.7
+const DURACAO_DA_GARRA := 0.40
+const RECUPERACAO_DA_GARRA := 0.9
 const ATACANTES_POR_VEZ := 2
 const DIST_DORMIR_IA := 80.0
 const TEMPO_CARCACA := 12.0
@@ -66,7 +70,7 @@ func _criar_modelo() -> Lobo3D:
 	return Lobo3D.new()
 
 func _nome_exibido() -> String:
-	var titulo := "Guardião da Toca" if guardiao else ("Alfa" if alfa else ("Lobo" if raridade.is_empty() else "Lobo " + raridade))
+	var titulo := "Guardião da Toca" if guardiao else ("Alfa" if alfa else (("Lobo Grandão" if nivel == 5 else "Lobo") if raridade.is_empty() else "Lobo " + raridade))
 	if not nome_lobo.is_empty():
 		titulo = nome_lobo + " · " + titulo
 	if not divindade.is_empty():
@@ -280,6 +284,7 @@ var _sentido := 1.0
 var _angulo_cerco := 0.0
 # habilidades
 var _habilidade := ""
+var _recuo := RECUO                  # quanto dura a recuperação atual (maior depois do salto de garra)
 var _duracao_carga := 1.0
 var _recarga_garra := 3.0
 var _recarga_uivo := 6.0
@@ -816,18 +821,20 @@ func _physics_process(delta: float) -> void:
 			if _t_poeira <= 0.0:
 				_t_poeira = 0.06
 				Efeitos.explosao(get_parent(), global_position + Vector3(0, 0.15, 0), Color(0.55, 0.45, 0.3), 5, 1.6, false)
-			if not _mordeu and distancia < 1.5 * _escala and absf(para.y) < 0.9:
+			if not _mordeu and distancia < 1.8 * _escala and absf(para.y) < 0.9:       # a pata alcança um pouco além do corpo
 				_mordeu = true
 				Efeitos.golpe_de_garra(get_parent(), jogador.global_position + Vector3(0, 1.05, 0), _dir_bote)
 				if not jogador.invulneravel:
 					_atingir(_dano_atual() * 1.6, _dano_atual() * 0.8 if nivel >= NIVEL_DO_SANGRAMENTO else 0.0)
-			if _t >= 0.5:
+			if _t >= DURACAO_DA_GARRA:
 				_folga = randf_range(1.0, 2.0)
+				_recuo = RECUPERACAO_DA_GARRA            # depois do salto ele fica aberto: é a hora de contra-atacar
 				_mudar(Estado.RECUANDO)
 		Estado.RECUANDO:
 			var de_lado := Vector3(-plano.z, 0, plano.x).normalized() * _sentido
 			desejada = (-plano.normalized() * 0.5 + de_lado).normalized() * VEL_CERCO * 1.3
-			if _t >= RECUO:
+			if _t >= _recuo:
+				_recuo = RECUO
 				_folga = maxf(_folga, randf_range(0.8, 1.8) if not alfa else randf_range(0.5, 1.2))
 				_mudar(Estado.CACANDO)
 		Estado.VOLTANDO:
@@ -909,7 +916,7 @@ func _cacar(delta: float, plano: Vector3, distancia: float) -> Vector3:
 		return Vector3.ZERO
 	if vez and absf(jogador.global_position.y - global_position.y) < 1.5:
 		if nivel >= NIVEL_DA_GARRA and _recarga_garra <= 0.0 and distancia > 3.0 and distancia < 7.5:
-			_preparar("garra", 1.0, plano)
+			_preparar("garra", AVISO_DA_GARRA, plano)
 			return Vector3.ZERO
 		for golpe: String in _golpes_do_lobo():
 			var perto: float = 3.2 if golpe in ["bote", "carga"] else 0.0
@@ -1097,7 +1104,7 @@ func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void
 		if distancia > 2.2 and not _mordeu:
 			nome = "Gallop_Jump"
 			ritmo = 1.7
-			altura = sin(clampf(_t / 0.5, 0.0, 1.0) * PI) * 0.7
+			altura = sin(clampf(_t / DURACAO_DA_GARRA, 0.0, 1.0) * PI) * 0.7
 		else:
 			nome = "Attack"
 			ritmo = 2.2

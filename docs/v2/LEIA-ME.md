@@ -32,10 +32,11 @@ Onde a V2 conflita com decisão antiga do `AGENTS.md`, o item está marcado "a c
 | Pipeline Blender → GLB → Godot, arma piloto **ESP-001 Espada do Aprendiz** (aço, ferro, couro com textura real) | feito, na mão do personagem |
 | Cores dos efeitos (material compartilhado pintava todas as cópias; corte estourava pra branco) | corrigido |
 | Primeira fatia, **D01 Toca dos Lobos** por dentro (túnel, antecâmara, passagem soterrada, câmara funda reservada), entrada pela toca do mundo, Lobisomem nível 25 só à noite | feito, testado (`d01_toca.gd`, `masmorras.gd`, `transicao.gd`) |
-| Primeira fatia, **Lobo Grandão** (nível 5: aviso 0,7 s, salto de ~5 m, recuperação 0,9 s) | a fazer |
+| Primeira fatia, **Lobo Grandão** (nível 5: aviso 0,7 s, salto de ~5 m, recuperação 0,9 s) | feito e medido em teste (aviso 0,68 s, salto 5,0 m, aberto 0,9 s) |
 | ESP-001, ADG-001 e CAJ-001 (espada, adagas e cajado do aprendiz) feitos no Blender, com textura | feito, na mão do personagem |
-| Arena DEV (cena isolada com boneco, spawn, reset) | a fazer |
-| **Arco novo** (conceito do arco precisa de aprovação dele antes de modelar) | a fazer |
+| Arena DEV (cena isolada, invocar qualquer inimigo nv 1–150, arma, vida infinita, cooldown zero, congelar IA, velocidade, hora, FPS, dano e DPS) | feito, testado (`ARENA.bat`) |
+| Círculo rúnico de aviso (Decal, estilo Retro Runic) nos golpes grandes dos monstros | feito (`circulo_runico.gd`), falta conferir em foto no ataque de um monstro e nos chefes |
+| **Arco novo**: duas propostas prontas (A "Caçador" recurvo, B "Carvalho" arco longo) em `screenshots/v2/arco_*.png` e `tools/blender/arco_conceito.py` | **aguardando o José escolher**; depois modela o definitivo e liga na mira de lado |
 | Troca das habilidades dos inimigos pelas 121 do bestiário, com aviso no chão | a fazer, por região |
 | Troca das habilidades das armas, efeitos grandes (círculos rúnicos, pilares) | a fazer |
 | Catálogo de 156 armas (geradores modulares) | depois dos pilotos |

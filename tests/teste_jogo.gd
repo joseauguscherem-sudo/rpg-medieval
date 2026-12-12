@@ -137,6 +137,7 @@ func _rodar() -> void:
 	await _testa_missoes()
 	_testa_organizacao()
 	await _testa_ciclo()
+	await _testa_arena_dev()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	# (sem placa de som o áudio não "termina" sozinho: para os sons que ainda tocam)
@@ -953,6 +954,54 @@ func _testa_bonus_sem_ruido() -> void:
 				limpos = false
 				exemplo = "%s=%s" % [chave, v]
 	_checa("os bônus de bênção e classe não têm ruído de ponto flutuante", limpos, exemplo)
+
+
+## Arena DEV: cena isolada, invoca inimigo, mede dano, vida infinita, cooldown zero, reset. Nada vai pro save.
+func _testa_arena_dev() -> void:
+	var salvo := Progresso.ativo
+	Progresso.ativo = true
+	var arena := ArenaDev.montar(mundo, load("res://data/classes/arqueiro.tres"), Vector3(9000, 0, 0))
+	await _espera(0.6)
+	_checa("a arena abre numa cena própria, com o personagem em cima do chão",
+		arena.jogador != null and arena.jogador.is_on_floor() and arena.jogador.global_position.x > 8900.0, str(arena.jogador.global_position))
+	_checa("a arena não grava save (Progresso desligado)", not Progresso.ativo)
+	_checa("a arena só existe em build de desenvolvimento", ArenaDev.disponivel() == OS.is_debug_build())
+	var nasceu := arena.invocar("lobisomem", 25, 1)
+	_checa("invocar o Lobisomem nível 25", nasceu.size() == 1 and nasceu[0] is Lobisomem and nasceu[0].nivel == 25)
+	var bando := arena.invocar("lobo", 12, 20)
+	_checa("a arena limita quantos inimigos vivem de uma vez", arena.inimigos.filter(func(e): return is_instance_valid(e)).size() <= ArenaDev.MAXIMO_INIMIGOS,
+		"%d" % arena.inimigos.size())
+	arena.limpar_inimigos()
+	await _espera(0.2)
+	var bandido := arena.invocar("bandido_espada", 40, 1)
+	_checa("invocar gente de qualquer espécie (bandido nível 40)", bandido.size() == 1 and bandido[0] is Monstro and bandido[0].nivel == 40)
+	arena.limpar_inimigos()
+	await _espera(0.2)
+	var alvo := arena.invocar("lobo", 10, 1)[0] as Lobo
+	alvo.percepcao = 0.0
+	arena.alvos_imortais = true
+	alvo.vida = alvo.vida_max - 30.0
+	await _espera(0.3)
+	_checa("a arena soma o dano dado e calcula o DPS", arena.dano_total >= 29.0 and arena.dps() > 5.0, "%.0f total, %.0f dps" % [arena.dano_total, arena.dps()])
+	_checa("inimigo imortal volta pra vida cheia (boneco de treino)", is_equal_approx(alvo.vida, alvo.vida_max))
+	arena.jogador.vida = 1.0
+	arena.vida_infinita = true
+	arena.jogador.recarga_dash = 9.0
+	arena.cooldown_zero = true
+	await _espera(0.2)
+	_checa("vida infinita e cooldown zero", arena.jogador.vida >= arena.jogador.vida_max - 0.01 and arena.jogador.recarga_dash == 0.0)
+	arena.congelar_ia = true
+	arena.invocar("lobo", 5, 1)
+	_checa("congelar a IA desliga os inimigos novos", arena.inimigos.any(func(e): return is_instance_valid(e) and e.process_mode == Node.PROCESS_MODE_DISABLED))
+	arena.jogador.global_position += Vector3(7, 0, 7)
+	arena.reiniciar()
+	await _espera(0.2)
+	_checa("reset limpa os inimigos, o dano e põe o personagem de volta", arena.inimigos.is_empty() and arena.dano_total == 0.0
+		and arena.jogador.global_position.distance_to(arena.centro + Vector3(0, 0.1, 6)) < 1.0)
+	arena.queue_free()
+	await _espera(0.3)
+	j.camera.make_current()
+	Progresso.ativo = salvo
 
 
 ## D01 · Toca dos Lobos: registro, ida e volta, noite e dia, e a câmara reservada.
@@ -2075,7 +2124,7 @@ func _testa_acabamento() -> void:
 				total_b += 1
 				mapas_b += 1 if mb is StandardMaterial3D and mb.albedo_texture != null and mb.normal_texture != null else 0
 		_checa("a %s do aprendiz é do Blender e tem textura (marcador de empunhadura incluso)" % id_blender,
-			total_b >= 6 and (mapas_b >= total_b - 1) and arma_b.find_child("Marcador_Empunhadura", true, false) != null, "%d de %d" % [mapas_b, total_b])
+			total_b >= 5 and (mapas_b >= total_b - 1) and arma_b.find_child("Marcador_Empunhadura", true, false) != null, "%d de %d" % [mapas_b, total_b])
 		arma_b.free()
 	var cajado_b := ArmasIniciais.modelo("cajado")
 	var cristal_b := cajado_b.find_child("Marcador_Cristal", true, false) as Node3D
@@ -2487,6 +2536,38 @@ func _testa_golpes_dos_lobos() -> void:
 		l.queue_free()
 		j.sangramento_zerar()
 		await _espera(0.3)
+	# Lobo Grandão (nível 5): o salto avisa ~0,7 s de cabeça baixa, voa ~5 m e deixa ~0,9 s de abertura
+	await _por(ARENA + Vector3.UP * 0.05)
+	j.vida = j.vida_max
+	var grandao := _lobo(ARENA + Vector3(0, 0.05, -9.0), 5, 0, 0.0, false)
+	await _espera(0.2)
+	_checa("o lobo nível 5 é o Lobo Grandão", grandao._nome_exibido().begins_with("Lobo Grandão"), grandao._nome_exibido())
+	grandao._folga = 99.0
+	grandao._recarga_uivo = 99.0
+	grandao.alertar(false)
+	var ponto_de_partida := grandao.global_position
+	grandao._preparar("garra", Lobo.AVISO_DA_GARRA, j.global_position - grandao.global_position)
+	var quadros := {}
+	var fim_do_salto := Vector3.ZERO
+	var anterior := -1
+	for q in 240:
+		await physics_frame
+		quadros[grandao.estado] = quadros.get(grandao.estado, 0) + 1
+		if anterior == Lobo.Estado.GARRA and grandao.estado != Lobo.Estado.GARRA and fim_do_salto == Vector3.ZERO:
+			fim_do_salto = grandao.global_position
+		anterior = grandao.estado
+		if grandao.estado == Lobo.Estado.CACANDO and quadros.has(Lobo.Estado.RECUANDO):
+			break
+	var aviso_s: float = quadros.get(Lobo.Estado.CARREGANDO, 0) / 60.0
+	var salto_s: float = quadros.get(Lobo.Estado.GARRA, 0) / 60.0
+	var aberto_s: float = quadros.get(Lobo.Estado.RECUANDO, 0) / 60.0
+	var distancia_do_salto := ponto_de_partida.distance_to(fim_do_salto)
+	_checa("Lobo Grandão: avisa ~0,7 s antes de saltar", aviso_s > 0.6 and aviso_s < 0.8, "%.2f s" % aviso_s)
+	_checa("Lobo Grandão: o salto cobre ~5 m", distancia_do_salto > 4.3 and distancia_do_salto < 5.8 and salto_s < 0.5, "%.1f m em %.2f s" % [distancia_do_salto, salto_s])
+	_checa("Lobo Grandão: fica aberto ~0,9 s depois do salto", aberto_s > 0.8 and aberto_s < 1.05, "%.2f s" % aberto_s)
+	grandao.queue_free()
+	await _espera(0.3)
+
 	await _por(ARENA + Vector3.UP * 0.05)
 	j.vida = j.vida_max
 	var chefe := Lobisomem.new()

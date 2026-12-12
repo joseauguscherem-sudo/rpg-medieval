@@ -29,6 +29,8 @@ extends Node3D
 ##   --mochila=14            enche a mochila com 14 peças sorteadas; --detalhe=capa mostra os detalhes dessa peça vestida (junto de --ficha)
 ##   --hora=14               hora do dia da foto (0 a 24; padrão 10). Nas fotos o relógio fica parado
 ##   --viajar=nome [--antes=quadros]   um efeito de magia cruzando a tela, da esquerda pra direita
+##   --arena[=id,nivel,quantos] [--painel]   abre a Arena DEV (cena isolada pra testar arma, habilidade e inimigo; F2 abre o painel; não grava save)
+##   --circulo=raio,aviso[,cor] [--antes=quadros]   solta um círculo rúnico de aviso na frente (a foto sai no meio do aviso)
 ##   --vfx=a,b,c [--vfx-em=x,y,z] [--vfx-rumo=x,y,z] [--antes=quadros]   toca esses efeitos (nomes de Vfx.CENAS) em fila, 2,2 m um do outro
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
@@ -45,6 +47,17 @@ func _ready() -> void:
 	if _args.has("captura") or _args.has("hora"):
 		Ciclo.parado = true
 		Ciclo.hora = float(_args.get("hora", "10")) if _args.get("hora", "") != "" else 10.0
+	if _args.has("arena") and ArenaDev.disponivel():          # ARENA.bat: cena isolada de testes (só em build de desenvolvimento)
+		var arena := ArenaDev.montar(self, ARQUEIRO)
+		jogador = arena.jogador
+		if ArmasIniciais.IDS.has(_args.get("arma", "")):
+			jogador.equipar(_args["arma"])
+		if _args["arena"] != "":                                 # --arena=lobisomem,25,2  (id, nível, quantos)
+			var p: PackedStringArray = _args["arena"].split(",")
+			arena.invocar(p[0], int(p[1]) if p.size() > 1 else 10, int(p[2]) if p.size() > 2 else 1)
+		if _args.has("painel"):
+			arena.alternar_painel()
+		return
 	var cidade := Cidade.new()
 	add_child(cidade)
 
@@ -234,6 +247,12 @@ func _process(_delta: float) -> void:
 				var r: PackedStringArray = _args["vfx-rumo"].split(",")
 				rumo = Vector3(float(r[0]), float(r[1]), float(r[2]))
 			Vfx.tocar(self, partes[0], base + Vector3((i - (nomes.size() - 1) / 2.0) * 2.2, 0, 0), cor, 1.0, 4.0, rumo)
+	if _args.has("circulo") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
+		var cp: PackedStringArray = _args["circulo"].split(",")       # --circulo=raio,aviso[,cor]
+		var cor_c := Color(cp[2]) if cp.size() > 2 else Color("#ff6a3a")
+		var frente_c := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
+		var onde_c := jogador.global_position + frente_c * float(cp[0]) * 0.9
+		CirculoRunico.avisar(self, Vector3(onde_c.x, Relevo.altura(onde_c.x, onde_c.z), onde_c.z), float(cp[0]), float(cp[1]), cor_c)
 	if _args.has("viajar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		Vfx.viajar(self, _args["viajar"], Vector3(-4, 1.3, -2), Vector3(4, 1.3, -2), 1.4)
 	if _args.has("montado") and _frames == 3:
