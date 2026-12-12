@@ -1,6 +1,8 @@
 # o motor e os arquivos que a Godot recria sozinha
 tools/godot-*/
 .godot/
-screenshots/
+# fotos de teste: a pasta fica (com o .gdignore, pra Godot não importar), o conteúdo não
+screenshots/*
+!screenshots/.gdignore
 __pycache__/
 tools/gh/

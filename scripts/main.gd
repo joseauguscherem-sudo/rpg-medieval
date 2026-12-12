@@ -32,6 +32,7 @@ var jogador: Jogador
 
 var _args := {}
 var _frames := 0
+var _abertura_ms := 0                 # quanto o jogo levou pra montar o mundo (a partir do início do programa)
 
 
 func _ready() -> void:
@@ -167,6 +168,7 @@ func _ready() -> void:
 
 	if not _args.has("captura") and not _args.has("armeiro"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_abertura_ms = Time.get_ticks_msec()
 
 
 func _preparar_forja() -> void:
@@ -231,6 +233,13 @@ func _process(_delta: float) -> void:
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 				Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+			print("RECURSOS abertura=%d ms  nos=%d  memoria=%.0f MB  video=%.0f MB  textura=%.0f MB  script=%.1f ms  fisica=%.1f ms" % [
+				_abertura_ms, Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+				Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+				Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 		get_viewport().get_texture().get_image().save_png(_args["captura"])
 		get_tree().quit()
 

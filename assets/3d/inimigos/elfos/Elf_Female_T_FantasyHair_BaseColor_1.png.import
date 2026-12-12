@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp400mdj1v1mn"
-path="res://.godot/imported/Elf_Female_T_FantasyHair_BaseColor_1.png-ef05937031a03c3a51eb29d488103418.ctex"
+path.bptc="res://.godot/imported/Elf_Female_T_FantasyHair_BaseColor_1.png-ef05937031a03c3a51eb29d488103418.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "41c93d7b037eb01d676fad1fe15e635d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/3d/inimigos/elfos/Elf_Female_T_FantasyHair_BaseColor_1.png"
-dest_files=["res://.godot/imported/Elf_Female_T_FantasyHair_BaseColor_1.png-ef05937031a03c3a51eb29d488103418.ctex"]
+dest_files=["res://.godot/imported/Elf_Female_T_FantasyHair_BaseColor_1.png-ef05937031a03c3a51eb29d488103418.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

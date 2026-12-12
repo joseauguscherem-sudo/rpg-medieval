@@ -47,7 +47,3 @@ O cajado inicial deve continuar fácil de ler: fogo causa dano em área, gelo pr
 ## Combate por arma
 
 Os scripts de cada arma estão em `scripts/armas/`. A classe base de combate cuida do input, do tempo do golpe e das consultas. Espada, adaga, arco e cajado têm retículos próprios, efeitos e ataques independentes. O giro da espada é uma rotação real do corpo. A espada causa impacto e recuo, o gelo do cajado mostra cristais e o efeito de raízes pertence ao arco.
-
-## Handoff
-
-Começar pela branch [codex/testes](https://github.com/joseauguscherem-sudo/rpg-medieval/tree/codex/testes), conferir o que já existe no código e alinhar antes de juntar na master. As ideias antigas em outros documentos precedem esta decisão e podem mencionar classes fixas, atalhos antigos ou outra ordem de implementação. Usar este arquivo para os controles, o vínculo entre arma e classe, a direção de equipamento e as propostas do assassino.

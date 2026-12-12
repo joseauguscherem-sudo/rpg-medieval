@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0xh8v7pal5b4"
-path="res://.godot/imported/Orc_Male_T_Orc_Male_Roughness.png-4f4dfc812a7e8f025c2a3f7a433c2b50.ctex"
+path.bptc="res://.godot/imported/Orc_Male_T_Orc_Male_Roughness.png-4f4dfc812a7e8f025c2a3f7a433c2b50.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cf49bc0bd5d65e69cae69c2a88b99c70"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/3d/inimigos/orcs/Orc_Male_T_Orc_Male_Roughness.png"
-dest_files=["res://.godot/imported/Orc_Male_T_Orc_Male_Roughness.png-4f4dfc812a7e8f025c2a3f7a433c2b50.ctex"]
+dest_files=["res://.godot/imported/Orc_Male_T_Orc_Male_Roughness.png-4f4dfc812a7e8f025c2a3f7a433c2b50.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

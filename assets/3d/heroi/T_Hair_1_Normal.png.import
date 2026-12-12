@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcv5x1j5wrda1"
-path.s3tc="res://.godot/imported/T_Hair_1_Normal.png-bcbc806e61c03b2886ed331e6e2bd21a.s3tc.ctex"
+path.bptc="res://.godot/imported/T_Hair_1_Normal.png-bcbc806e61c03b2886ed331e6e2bd21a.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/3d/heroi/T_Hair_1_Normal.png"
-dest_files=["res://.godot/imported/T_Hair_1_Normal.png-bcbc806e61c03b2886ed331e6e2bd21a.s3tc.ctex"]
+dest_files=["res://.godot/imported/T_Hair_1_Normal.png-bcbc806e61c03b2886ed331e6e2bd21a.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

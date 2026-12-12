@@ -46,6 +46,7 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 | Animações | UAL 2 já baixada: ligar as sem uso (vasculhar baú, beber poção, golpes de espada) | a fazer |
 | Textura de itens e armas | ver `docs/texturas-itens.md` (1º passo feito: textura por código em todos os modelos) | em andamento |
 | Textura da roupa do herói e dos NPCs | pacote Quaternius tem textura; as peças feitas por código ainda são lisas | a fazer |
+| Faxina e desempenho (12/12) | tirado o que não existe mais no jogo (assets de 952 para ~500 arquivos, sprites 2D, referências, docs velhos, ferramentas antigas); texturas comprimidas na placa de vídeo; checagem automática (`tools/auditar_projeto.py`, roda no `TESTAR.bat`) | feito, testado |
 | Inimigos com IA e habilidades diferentes | 7 jeitos de lutar por espécie (enfurece, chama reforço, foge, regenera, cura aliados, explode, esporos) + tamanho diferente em cada indivíduo (`inimigos/tracos.gd`). Falta: modelos novos e espécies novas | em andamento |
 
 ## Ordem sugerida
@@ -59,3 +60,11 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 
 ## Motor: Godot ou Unity
 Ver `docs/motor-godot-ou-unity.md`. Resumo: ficar no Godot.
+
+## Higiene do projeto (não deixar lixo acumular)
+- `python tools/auditar_projeto.py` — resumo do que ninguém usa mais (assets, scripts, funções mortas, duplicados). `--tudo` lista cada item. `--verificar` falha se achar referência quebrada, `.import` órfão, `class_name` repetido ou skills fora de sincronia (roda sozinho no `TESTAR.bat` e no teste `_testa_organizacao`).
+- `python tools/auditar_projeto.py --sincronizar` — copia `.agents/skills` para `.claude/skills`.
+- `python tools/otimizar_texturas.py` — texturas novas entram comprimidas (VRAM) e com mipmap; rodar depois de colocar PNG em `assets/` e reimportar (`--import`).
+- `--medir` no jogo imprime `RECURSOS` (tempo de abertura, nós, memória, textura, vídeo) para comparar antes/depois de qualquer mudança pesada.
+- Pastas `screenshots/`, `tools/` e `docs/` têm `.gdignore` (o Godot não importa nada delas). `screenshots/` não vai pro Git.
+- Regra: apagou uma ideia do jogo, apaga junto o código, o asset e o texto dela (o Git guarda o histórico).

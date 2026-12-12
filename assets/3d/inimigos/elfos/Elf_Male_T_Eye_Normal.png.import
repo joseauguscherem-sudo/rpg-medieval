@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cacgivcm0mh6n"
-path="res://.godot/imported/Elf_Male_T_Eye_Normal.png-f8ea1cfbc69f265bc90ec5fa36c9a749.ctex"
+path.bptc="res://.godot/imported/Elf_Male_T_Eye_Normal.png-f8ea1cfbc69f265bc90ec5fa36c9a749.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7ed2e7955e0e1302999bb8b15f56ecf6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/3d/inimigos/elfos/Elf_Male_T_Eye_Normal.png"
-dest_files=["res://.godot/imported/Elf_Male_T_Eye_Normal.png-f8ea1cfbc69f265bc90ec5fa36c9a749.ctex"]
+dest_files=["res://.godot/imported/Elf_Male_T_Eye_Normal.png-f8ea1cfbc69f265bc90ec5fa36c9a749.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

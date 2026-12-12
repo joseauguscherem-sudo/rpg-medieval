@@ -385,21 +385,6 @@ static func betula() -> ArrayMesh:
 		return _juntar([[tronco, material_casca("betula")], [folhas, material_folha(folhas_de_carvalho(), Color(1.5, 1.35, 0.6), 0.2, 3.4)]]))
 
 
-static func arvore_seca() -> ArrayMesh:
-	return _uma_vez("seca", func():
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 55
-		var st := _novo()
-		_tubo(st, Vector3.ZERO, Vector3(0.1, 3.6, 0), 0.34, 0.12)
-		for k in 5:
-			var base := Vector3(0.05, 1.6 + k * 0.5, 0)
-			var a := k * 2.3
-			var ponta := base + Vector3(cos(a) * 1.4, rng.randf_range(0.4, 1.1), sin(a) * 1.4)
-			_tubo(st, base, ponta, 0.11, 0.02, 5)
-			_tubo(st, base.lerp(ponta, 0.6), ponta + Vector3(0, 0.7, 0.3), 0.045, 0.01, 4)
-		return _juntar([[st, material_casca()]]))
-
-
 static func arbusto(variante: int) -> ArrayMesh:
 	return _uma_vez("arbusto%d" % variante, func():
 		var rng := RandomNumberGenerator.new()
@@ -437,21 +422,6 @@ static func samambaia() -> ArrayMesh:
 				st.set_uv2(Vector2(0.0 if i < 2 else 0.7, 0))
 				st.add_vertex(cantos[i])
 		return _juntar([[st, material_folha(fronde(), Color.WHITE, 0.05)]]))
-
-
-static func canteiro_de_flores(variante: int) -> ArrayMesh:
-	return _uma_vez("flores%d" % variante, func():
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 500 + variante
-		var st := _novo()
-		var talo := _novo()
-		for i in 7:
-			var base := Vector3(rng.randf_range(-0.45, 0.45), 0, rng.randf_range(-0.45, 0.45))
-			var altura := rng.randf_range(0.18, 0.38)
-			_carta(talo, base, Vector3(0, altura, 0), Vector3(0.09, 0, 0), Vector3.UP)
-			_carta(st, base + Vector3(0, altura, -0.08), Vector3(0, 0.03, 0.16), Vector3(0.08, 0, 0), Vector3.UP, false, 0.6, 0.6)
-		var tons := [Color(1.0, 0.95, 0.9), Color(1.0, 0.75, 0.25), Color(0.65, 0.55, 1.0)]
-		return _juntar([[talo, material_folha(tufo_de_capim(), Color.WHITE, 0.07)], [st, material_folha(flor(), tons[variante], 0.07)]]))
 
 
 static func pedregulho(variante: int) -> ArrayMesh:

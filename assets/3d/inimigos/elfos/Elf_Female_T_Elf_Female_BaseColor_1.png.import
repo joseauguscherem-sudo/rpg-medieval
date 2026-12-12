@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvl31al4seerg"
-path="res://.godot/imported/Elf_Female_T_Elf_Female_BaseColor_1.png-926a4ac9e6eada38c672f2eff1833947.ctex"
+path.bptc="res://.godot/imported/Elf_Female_T_Elf_Female_BaseColor_1.png-926a4ac9e6eada38c672f2eff1833947.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ad9f29cac8ce2f6a199eae3894a447d7"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/3d/inimigos/elfos/Elf_Female_T_Elf_Female_BaseColor_1.png"
-dest_files=["res://.godot/imported/Elf_Female_T_Elf_Female_BaseColor_1.png-926a4ac9e6eada38c672f2eff1833947.ctex"]
+dest_files=["res://.godot/imported/Elf_Female_T_Elf_Female_BaseColor_1.png-926a4ac9e6eada38c672f2eff1833947.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

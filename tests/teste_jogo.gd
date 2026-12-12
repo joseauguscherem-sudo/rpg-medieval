@@ -131,6 +131,7 @@ func _rodar() -> void:
 	await _testa_subclasses()
 	await _testa_moradores()
 	await _testa_missoes()
+	_testa_organizacao()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	mundo.queue_free()
@@ -1908,6 +1909,36 @@ func _testa_acabamento() -> void:
 	espada.free()
 	_checa("a mesma cor e o mesmo papel dividem o material", Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas") \
 		== Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas"))
+
+
+## Organização: todo caminho "res://..." escrito nos scripts aponta pra um arquivo que existe
+## (pega o que sobrou de referência a coisa apagada; o resto da faxina está em tools/auditar_projeto.py).
+func _testa_organizacao() -> void:
+	var rx := RegEx.new()
+	rx.compile("\"(res:/{2}[^\"%*{}]+\\.[A-Za-z0-9]+)\"")
+	var quebrados: Array[String] = []
+	var verificados := 0
+	var pilha: Array[String] = ["res://scripts"]
+	while not pilha.is_empty():
+		var pasta: String = pilha.pop_back()
+		for sub in DirAccess.get_directories_at(pasta):
+			pilha.append(pasta.path_join(sub))
+		for nome in DirAccess.get_files_at(pasta):
+			if not nome.ends_with(".gd"):
+				continue
+			var arq := FileAccess.open(pasta.path_join(nome), FileAccess.READ)
+			if arq == null:
+				continue
+			for ln in arq.get_as_text().split("\n"):
+				if ln.strip_edges().begins_with("#"):
+					continue
+				for r in rx.search_all(ln):
+					var caminho := r.get_string(1)
+					verificados += 1
+					if not (FileAccess.file_exists(caminho) or ResourceLoader.exists(caminho)):
+						quebrados.append("%s -> %s" % [nome, caminho])
+	_checa("nenhum script aponta pra arquivo que não existe", quebrados.is_empty(), "%d de %d: %s" % [quebrados.size(), verificados, ", ".join(quebrados.slice(0, 4))])
+	_checa("os scripts citam arquivos de verdade (o teste não está vazio)", verificados >= 20, "%d caminhos" % verificados)
 
 
 ## Montaria: compra com nível e moedas, G monta e desce, anda bem mais rápido, não luta montado.

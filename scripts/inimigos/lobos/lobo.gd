@@ -1021,15 +1021,6 @@ func _cancelar_habilidade() -> void:
 	_encerrar_poder()
 
 
-func _pintar_marca(onde: Vector3, raio: float, cor: Color) -> void:
-	_marca_alvo.visible = true
-	_marca_alvo.global_position = Vector3(onde.x, Relevo.altura(onde.x, onde.z) + 0.1, onde.z)
-	_marca_alvo.scale = Vector3.ONE * raio
-	var mat := _marca_alvo.material_override as StandardMaterial3D
-	if mat:
-		mat.albedo_color = Color(cor, 0.9)
-
-
 ## O alfa tem os dele; o comum ganha o bote no nível 2 e o arranhão duplo no 3.
 func _golpes_do_lobo() -> Array:
 	if alfa:

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7yl8id3ff8sg"
-path="res://.godot/imported/Orc_Male_T_Orc_Male_Normal.png-ad6889bcabeec71d65972f1f8461d2c3.ctex"
+path.bptc="res://.godot/imported/Orc_Male_T_Orc_Male_Normal.png-ad6889bcabeec71d65972f1f8461d2c3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "25487eee097bfb1747af13bc6c379db8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/3d/inimigos/orcs/Orc_Male_T_Orc_Male_Normal.png"
-dest_files=["res://.godot/imported/Orc_Male_T_Orc_Male_Normal.png-ad6889bcabeec71d65972f1f8461d2c3.ctex"]
+dest_files=["res://.godot/imported/Orc_Male_T_Orc_Male_Normal.png-ad6889bcabeec71d65972f1f8461d2c3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

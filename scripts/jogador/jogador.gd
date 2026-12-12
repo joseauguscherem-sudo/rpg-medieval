@@ -144,10 +144,6 @@ func impulsionar(dir: Vector3, distancia: float, duracao: float, protegido := fa
 		collision_mask = CAMADA_MUNDO | CAMADA_VEGETACAO
 
 
-func impulsionando() -> bool:
-	return _t_impulso > 0.0
-
-
 func _fim_do_impulso() -> void:
 	if _t_impulso > 0.0 or not is_zero_approx(_vel_impulso.length()):
 		_t_impulso = 0.0
@@ -156,10 +152,6 @@ func _fim_do_impulso() -> void:
 		velocity.x *= 0.2
 		velocity.z *= 0.2
 		collision_mask = CAMADA_MUNDO | CAMADA_VEGETACAO | CAMADA_INIMIGOS
-
-
-func nome_habilidade(tecla: String) -> String:
-	return nomes_habilidades()[LIBERA.keys().find(tecla)]
 
 
 ## Q, E, F, R e Shift do caminho atual.
@@ -815,7 +807,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		# na mira dá pra olhar mais pra baixo (o corpo nem aparece)
 		var baixo := -1.1 if mirando else PITCH_BAIXO
 		_pitch = clampf(_pitch - event.relative.y * SENSIBILIDADE * fator, baixo, PITCH_CIMA)
-
 
 
 ## Montado só dá pra andar: nada de arma, habilidade, dash nem mira.
@@ -1894,6 +1885,5 @@ func _atualizar_efeitos(_delta: float) -> void:
 	_luz_energia.global_position = onde
 	_luz_energia.light_color = cor
 	_luz_energia.light_energy = 0.6 + forca * 2.2
-
 
 

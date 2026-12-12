@@ -58,20 +58,12 @@ static func pedra() -> Material:
 	return material("Wall_UnevenBrick_Straight", "UnevenBrick")
 
 
-static func tijolo() -> Material:
-	return material("Floor_Brick", "Brick")
-
-
 static func madeira() -> Material:
 	return material("Corner_Exterior_Wood", "Wood")
 
 
 static func reboco() -> Material:
 	return material("Wall_Plaster_Straight", "Plaster")
-
-
-static func telha() -> Material:
-	return material("Roof_RoundTiles_6x8", "RoundTiles")
 
 
 func _tinta(m: Material) -> Material:

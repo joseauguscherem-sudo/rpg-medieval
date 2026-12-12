@@ -1,6 +1,6 @@
 class_name Especies
 ## Quem são os inimigos: corpo, números e golpes. Os golpes vêm do material do José
-## (docs/recebido/); cada um tem o próprio clipe, movimento de corpo e efeito.
+## (material que o José mandou em 10/12/2026); cada um tem o próprio clipe, movimento de corpo e efeito.
 ##
 ## Golpe: tipo (ver monstro.gd), min/max (distância), rec (recarga), carga (aviso), dano (× o do nível),
 ## clipe, ritmo, mov (movimento de corpo) e os campos de cada tipo.

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://t5wy5p4bpy73"
-path="res://.godot/imported/Orc_Male_T_FantasyHair_Roughness.png-45870cc3fb20b6f9e2b187a06692bdfc.ctex"
+path.bptc="res://.godot/imported/Orc_Male_T_FantasyHair_Roughness.png-45870cc3fb20b6f9e2b187a06692bdfc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7e4da7d8666ee483c307ccaebddbc6ea"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/3d/inimigos/orcs/Orc_Male_T_FantasyHair_Roughness.png"
-dest_files=["res://.godot/imported/Orc_Male_T_FantasyHair_Roughness.png-45870cc3fb20b6f9e2b187a06692bdfc.ctex"]
+dest_files=["res://.godot/imported/Orc_Male_T_FantasyHair_Roughness.png-45870cc3fb20b6f9e2b187a06692bdfc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

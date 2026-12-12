@@ -27,8 +27,8 @@ Depois cresce até a visão acima.
 
 ## Regras de trabalho
 - **Salvar no GitHub o estado atual a cada etapa** (reserva segura).
-- Usar o time de agentes (`docs/agentes.md`) e entregar o que eles recomendaram, mesmo o que ele não
-  perguntou. Objetivos.
+- Entregar o conjunto inteiro do que ele pede (ele cobra o que fica de fora) e dizer com objetividade o que
+  ficou simples.
 
 ## Classes e maestria (retorno do José, 10/12/2026, depois de jogar o Mago Glacial)
 - **Mago é de média e longa distância.** Nada de poder de perto: a ideia é derreter os caras de longe.

@@ -3,27 +3,28 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmofrd2rk4fqt"
-path="res://.godot/imported/Grass.png-56436f2b9b3c1855d314f053f334bcc4.ctex"
+path.bptc="res://.godot/imported/Grass.png-56436f2b9b3c1855d314f053f334bcc4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/natureza/Grass.png"
-dest_files=["res://.godot/imported/Grass.png-56436f2b9b3c1855d314f053f334bcc4.ctex"]
+dest_files=["res://.godot/imported/Grass.png-56436f2b9b3c1855d314f053f334bcc4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

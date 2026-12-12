@@ -1,7 +1,7 @@
 class_name ClassData
 extends Resource
 ## Uma classe do jogo (Arqueiro, Cavaleiro...). Fica em data/classes/*.tres.
-## Todos os atributos vão de 1 a 10 (ver docs/superpowers/specs/2026-12-10-rpg-coop-design.md).
+## Todos os atributos vão de 1 a 10.
 
 @export var nome: String = ""
 @export var descricao: String = ""
