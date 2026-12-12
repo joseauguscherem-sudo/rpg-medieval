@@ -26,6 +26,8 @@ extends Node3D
 ##   --acessorios            já veste anel, brincos, acessório e capa (foto dos dons)
 ##   --montado=cavalo        já nasce montado (cavalo ou zebra)
 ##   --terreno=campos        já é dono desse terreno (campos, vale ou brejo)
+##   --viajar=nome [--antes=quadros]   um efeito de magia cruzando a tela, da esquerda pra direita
+##   --vfx=a,b,c [--vfx-em=x,y,z] [--antes=quadros]   toca esses efeitos (nomes de Vfx.CENAS) em fila, 2,2 m um do outro
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -213,6 +215,16 @@ func _process(_delta: float) -> void:
 	if _args.has("usar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		jogador.foco = 1.0
 		Input.action_press(_args["usar"])
+	if _args.has("vfx") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
+		var base := Vector3(0, 0.3, -2)
+		if _args.has("vfx-em"):
+			var v: PackedStringArray = _args["vfx-em"].split(",")
+			base = Vector3(float(v[0]), float(v[1]), float(v[2]))
+		var nomes: PackedStringArray = _args["vfx"].split(",")
+		for i in nomes.size():
+			Vfx.tocar(self, nomes[i], base + Vector3((i - (nomes.size() - 1) / 2.0) * 2.2, 0, 0), Color(0, 0, 0, 0), 1.0, 4.0)
+	if _args.has("viajar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
+		Vfx.viajar(self, _args["viajar"], Vector3(-4, 1.3, -2), Vector3(4, 1.3, -2), 1.4)
 	if _args.has("montado") and _frames == 3:
 		jogador.montarias[_args["montado"]] = true
 		jogador.montaria_ativa = _args["montado"]

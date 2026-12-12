@@ -58,6 +58,7 @@ func _pesado() -> void:
 	var onde := jogador.global_position + frente * 1.7
 	Efeitos.onda(jogador.get_parent(), onde + Vector3.UP * 0.1, Vector3.UP, BRASA, 1.9 * evolucao, 0.3)
 	Efeitos.explosao(jogador.get_parent(), onde + Vector3.UP * 0.15, Color("#b9925f"), 16, 3.0, false)
+	Vfx.tocar(jogador.get_parent(), "impacto2", onde + Vector3.UP * 0.3, BRASA, 0.9 * evolucao)
 	_corte(3.35 * evolucao, 28.0, 0.60, 0.11)
 
 

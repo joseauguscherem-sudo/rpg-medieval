@@ -5,10 +5,10 @@ class_name Itens
 const ESPACOS := ["capacete", "colete", "luvas", "capa", "botas", "anel", "brinco", "escudo", "acessorio"]
 const NOMES_ESPACO := {"capacete": "Capacete", "colete": "Colete", "luvas": "Luvas", "capa": "Capa", "acessorio": "Acessório",
 	"botas": "Botas", "anel": "Anel", "brinco": "Brincos", "escudo": "Escudo"}
-const RARIDADES := ["Comum", "Incomum", "Raro", "Épico", "Lendário"]
-const CORES: Array[Color] = [Color("#d8d8d0"), Color("#7fd46a"), Color("#5aa6f5"), Color("#c084f5"), Color("#ffae3b")]
-const PESOS := [62.0, 25.0, 9.0, 3.2, 0.8]
-const FORCA_DA_RARIDADE := [1.0, 1.5, 2.1, 2.9, 4.0]
+const RARIDADES := ["Comum", "Incomum", "Raro", "Épico", "Lendário", "Mítico"]
+const CORES: Array[Color] = [Color("#d8d8d0"), Color("#7fd46a"), Color("#5aa6f5"), Color("#c084f5"), Color("#ffae3b"), Color("#ff4d6d")]
+const PESOS := [62.0, 25.0, 9.0, 3.2, 0.8, 0.12]
+const FORCA_DA_RARIDADE := [1.0, 1.5, 2.1, 2.9, 4.0, 5.5]
 
 ## espaço → [nomes possíveis], {bônus de base}
 const BASES := {
@@ -52,7 +52,7 @@ static func criar(espaco: String, raridade: int, nivel: int) -> Dictionary:
 	var nomes: Array = base[0]
 	var peca := {"espaco": espaco, "raridade": raridade, "nivel": nivel,
 		"nome": nomes.pick_random(), "bonus": bonus}
-	Dons.dar(peca)                                          # anel, brincos, acessório e capa: dom único e, às vezes, bênção ou maldição
+	Dons.dar(peca)                                          # dom único (acessórios, de Épico pra cima) e classe divina ou amaldiçoada (qualquer peça, de Épico pra cima)
 	return peca
 
 
@@ -79,7 +79,8 @@ static func poder(item: Dictionary) -> float:
 	var b: Dictionary = item.get("bonus", {})
 	return b.get("vida", 0.0) / 10.0 + b.get("vigor", 0.0) / 14.0 + b.get("dano", 0.0) * 30.0 \
 		+ b.get("defesa", 0.0) * 35.0 + b.get("critico", 0.0) * 25.0 + b.get("velocidade", 0.0) * 30.0 + b.get("recarga", 0.0) * 25.0 \
-		+ (4.0 if item.has("dom") else 0.0)
+		+ b.get("alcance", 0.0) * 25.0 + b.get("tamanho", 0.0) * 20.0 \
+		+ (4.0 if not Dons.da_peca(item).is_empty() else 0.0)
 
 
 static func preco_de_venda(item: Dictionary) -> int:
@@ -118,6 +119,10 @@ static func resumo(item: Dictionary) -> String:
 		partes.append("%s%% velocidade" % _pct(b["velocidade"]))
 	if b.has("recarga"):
 		partes.append("%s%% recarga" % _pct(b["recarga"]))
+	if b.has("alcance"):
+		partes.append("%s%% alcance dos ataques" % _pct(b["alcance"]))
+	if b.has("tamanho"):
+		partes.append("%s%% tamanho dos ataques" % _pct(b["tamanho"]))
 	var dom := Dons.resumo(item)
 	if not dom.is_empty():
 		partes.append(dom)

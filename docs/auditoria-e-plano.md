@@ -46,6 +46,10 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 | Animações | UAL 2 já baixada: ligar as sem uso (vasculhar baú, beber poção, golpes de espada) | a fazer |
 | Textura de itens e armas | ver `docs/texturas-itens.md` (1º passo feito: textura por código em todos os modelos) | em andamento |
 | Textura da roupa do herói e dos NPCs | pacote Quaternius tem textura; as peças feitas por código ainda são lisas | a fazer |
+| Arco visto de lado | na mira a câmera vai por cima do ombro direito (2,5 m, FOV 56) e mostra o personagem puxando o arco; a flecha sai do arco e vai pro centro da mira (`jogador.gd`: `DIST_CAMERA_MIRA`, `OMBRO_MIRA`, `FOV_MIRA`) | feito, falta ele sentir jogando |
+| Efeitos de ataque e magia | pacotes grátis CC0 do Binbun3D (`assets/BinbunVFX*`, `scripts/nucleo/vfx.gd`): faísca em todo acerto, bola de fogo com luz e explosão, tiros de magia do cajado, raios da tempestade | mago feito; espada, adaga e arco por fazer |
+| Raridades e poderes | 6 raridades (entra o Mítico); poder só de Épico pra cima; classe divina e amaldiçoada aumentam alcance e tamanho dos ataques. Ver `docs/raridades-e-poderes.md` | feito, testado |
+| Onde conseguir assets | pesquisa de sites grátis e pagos baratos em `docs/onde-conseguir-assets.md` | feito, falta ele escolher se compra algo |
 | Faxina e desempenho (12/12) | tirado o que não existe mais no jogo (assets de 952 para ~500 arquivos, sprites 2D, referências, docs velhos, ferramentas antigas); texturas comprimidas na placa de vídeo; checagem automática (`tools/auditar_projeto.py`, roda no `TESTAR.bat`) | feito, testado |
 | Inimigos com IA e habilidades diferentes | 7 jeitos de lutar por espécie (enfurece, chama reforço, foge, regenera, cura aliados, explode, esporos) + tamanho diferente em cada indivíduo (`inimigos/tracos.gd`). Falta: modelos novos e espécies novas | em andamento |
 

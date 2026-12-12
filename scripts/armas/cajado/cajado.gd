@@ -45,7 +45,7 @@ func _onda(onde: Vector3, raio: float) -> void:
 func _magia(tipo: String, dano: float, gesto := "") -> void:
 	# o primeiro clique e o orbe de fogo saem da mão esquerda; o resto, da pedra do cajado
 	var origem := jogador.boneco.origem_magia(gesto == "raio" or tipo == "fogo")
-	var vetor := (jogador.ponto_mirado() - origem).limit_length(29.0)
+	var vetor := (jogador.ponto_mirado() - origem).limit_length(29.0 * jogador.alcance_mult())
 	if vetor.length() < 0.5:
 		return
 	if tipo == "fogo":
@@ -66,17 +66,15 @@ func _magia(tipo: String, dano: float, gesto := "") -> void:
 		fim = batida.position
 		if batida.collider is Acerto and batida.collider.dono is Lobo:
 			alvo_direto = batida.collider.dono
-	var feixe := MeshInstance3D.new()
-	feixe.mesh = MundoBase.cilindro_mesh(0.025, 0.045, origem.distance_to(fim), 6)
-	feixe.material_override = MundoBase.cor(CORES["cajado"], true)
-	feixe.position = (origem + fim) * 0.5
-	feixe.quaternion = Quaternion(Vector3.UP, (fim - origem).normalized())
-	jogador.get_parent().add_child(feixe)
-	var t := feixe.create_tween()
-	t.tween_property(feixe, "transparency", 1.0, 0.19)
-	t.tween_callback(feixe.queue_free)
+	# o tiro de verdade é instantâneo; o desenho é uma magia que cruza o caminho em um instante
+	var mundo := jogador.get_parent()
+	var visual: Array = {"raio": ["orbe2", 0.7, Color(0, 0, 0, 0)], "raio_ponta": ["lanca2", 0.8, Color(0, 0, 0, 0)],
+		"raio_varre": ["onda2", 0.9, Color(0, 0, 0, 0)], "gelo": ["orbe2", 1.1, Color(0.45, 0.8, 1.0)],
+		"tempestade": ["orbe3", 1.3, Color(0, 0, 0, 0)]}.get(gesto if tipo == "raio" else tipo, ["orbe2", 0.8, Color(0, 0, 0, 0)])
+	Vfx.viajar(mundo, visual[0], origem, fim, clampf(origem.distance_to(fim) / 60.0, 0.06, 0.4), visual[2], visual[1])
 	if tipo == "gelo":
 		_cristais(fim, raio)
+		Vfx.tocar(mundo, "estilhaco", fim, Color(0.55, 0.85, 1.0), 1.4)
 	elif tipo == "tempestade":
 		for n in 5:
 			var angulo := TAU * n / 5.0

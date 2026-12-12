@@ -214,10 +214,19 @@ func liberada(tecla: String) -> bool:
 	return tudo_liberado or trilha[arma] >= LIBERA[tecla]
 
 
-## Golpes e áreas crescem nos níveis 10 e 20 da arma.
+## Golpes e áreas crescem nos níveis 10 e 20 da arma e com o tamanho das peças de classe.
 func evolucao() -> float:
 	var n := nivel_arma()
-	return 1.0 + (0.2 if n >= 10 else 0.0) + (0.2 if n >= 20 else 0.0)
+	return (1.0 + (0.2 if n >= 10 else 0.0) + (0.2 if n >= 20 else 0.0)) * tamanho_mult()
+
+
+## Peças de classe divina ou amaldiçoada: o quanto os ataques chegam mais longe e ficam maiores (1,0 = sem peça).
+func alcance_mult() -> float:
+	return 1.0 + clampf(bonus("alcance"), 0.0, 0.6)
+
+
+func tamanho_mult() -> float:
+	return 1.0 + clampf(bonus("tamanho"), 0.0, 0.8)
 
 
 ## Soma de um bônus em todas as peças equipadas.
@@ -361,6 +370,9 @@ const ALTURA_OMBRO := 1.55
 const ALTURA_CABECA := 1.64
 const DIST_CAMERA_NORMAL := 3.5
 const OMBRO_NORMAL := 0.75
+const DIST_CAMERA_MIRA := 2.5          # na mira do arco a câmera chega perto, por cima do ombro direito
+const OMBRO_MIRA := 0.8
+const FOV_MIRA := 56.0
 const SUAVIDADE_CAMERA := 14.0
 # --- arco ---
 const TIRO_PUXAR := 0.4          # do clique até a flecha sair
@@ -804,9 +816,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and alvo_em_foco() == null:
 		var fator := 1.0
 		_yaw -= event.relative.x * SENSIBILIDADE * fator
-		# na mira dá pra olhar mais pra baixo (o corpo nem aparece)
-		var baixo := -1.1 if mirando else PITCH_BAIXO
-		_pitch = clampf(_pitch - event.relative.y * SENSIBILIDADE * fator, baixo, PITCH_CIMA)
+		_pitch = clampf(_pitch - event.relative.y * SENSIBILIDADE * fator, PITCH_BAIXO, PITCH_CIMA)
 
 
 ## Montado só dá pra andar: nada de arma, habilidade, dash nem mira.
@@ -1658,7 +1668,7 @@ func _escolher_area(i: Dictionary, _delta: float) -> void:
 		area_mira = "" if area_mira == pedido else pedido
 		_marca.visible = false
 		if area_mira != "":
-			var raio := VENENO_RAIO if area_mira == "veneno" else CHUVA_RAIO
+			var raio := (VENENO_RAIO if area_mira == "veneno" else CHUVA_RAIO) * tamanho_mult()
 			_marca.scale = Vector3.ONE * raio
 	if area_mira == "":
 		_marca.visible = false
@@ -1666,7 +1676,7 @@ func _escolher_area(i: Dictionary, _delta: float) -> void:
 
 	var onde := ponto_mirado()
 	var longe := Vector3(onde.x - global_position.x, 0, onde.z - global_position.z)
-	longe = longe.limit_length(ALCANCE_AREA)
+	longe = longe.limit_length(ALCANCE_AREA * alcance_mult())
 	onde = Vector3(global_position.x + longe.x, 0.12, global_position.z + longe.z)
 	_marca.visible = true
 	_marca.global_position = onde
@@ -1686,12 +1696,12 @@ func _lancar_area(onde: Vector3) -> void:
 	area.tipo = area_mira
 	var base := DANO_FLECHA * multiplicador_dano()
 	if area_mira == "veneno":
-		area.raio = VENENO_RAIO
+		area.raio = VENENO_RAIO * tamanho_mult()
 		area.dano = base * 0.2
 		recarga_veneno = VENENO_RECARGA
 		Som.tocar(self, "arco_soltar", -4.0)
 	else:
-		area.raio = CHUVA_RAIO
+		area.raio = CHUVA_RAIO * tamanho_mult()
 		area.duracao = 4.0
 		area.intervalo = 0.4
 		area.dano = base * 0.55
@@ -1706,10 +1716,7 @@ func _disparar(c: float, prende := false) -> void:
 	var frente := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	var direita := Basis(Vector3.UP, _yaw) * Vector3.RIGHT
 	var saida := global_position + Vector3(0, 1.35, 0) + frente * 0.55 + direita * 0.12
-	if mirando:
-		# sai da flecha que está na mão, bem perto da linha da mira
-		saida = camera.global_transform * Vector3(-0.05, -0.12, -0.75)
-	var vel: float = VEL_FLECHA * (1.0 + c * 0.45) * (1.0 + 0.04 * atributos["mira"])
+	var vel: float = VEL_FLECHA * (1.0 + c * 0.45) * (1.0 + 0.04 * atributos["mira"]) * alcance_mult()
 	var gravidade := Flecha.GRAVIDADE_SUPER if c >= 1.0 else Flecha.GRAVIDADE
 	var direcao := direcao_de_tiro(saida, ponto_mirado(), vel, gravidade)
 
@@ -1749,12 +1756,14 @@ func _process(delta: float) -> void:
 	if dando_dash:
 		fov_alvo = FOV_NORMAL + 8.0
 	elif carregando:
-		fov_alvo = FOV_NORMAL - carga * 11.0    # a visão vai "abrindo o alvo"
+		fov_alvo = (FOV_MIRA if mirando else FOV_NORMAL) - carga * 11.0    # a visão vai "abrindo o alvo"
+	elif mirando:
+		fov_alvo = FOV_MIRA
 	elif combate_arma.zoom() > 0.0 and not sem_arma:
 		fov_alvo = combate_arma.zoom()
 	_soco = move_toward(_soco, 0.0, 30.0 * delta)
 	camera.fov = lerpf(camera.fov, fov_alvo + _soco, t)
-	var distancia := 0.0 if mirando else DIST_CAMERA_NORMAL
+	var distancia := DIST_CAMERA_MIRA if mirando else DIST_CAMERA_NORMAL
 	var altura_camera := ALTURA_CABECA if mirando else ALTURA_OMBRO
 	if _montaria != null and not morto:            # a cavalo a câmera sobe e se afasta um pouco
 		distancia += 1.4
@@ -1765,12 +1774,11 @@ func _process(delta: float) -> void:
 		_pitch = lerpf(_pitch, -0.7, minf(1.0, 1.4 * delta))
 		_yaw += 0.22 * delta
 	braco.spring_length = lerpf(braco.spring_length, distancia, minf(1.0, (1.6 if morto else SUAVIDADE_CAMERA) * delta))
-	camera.h_offset = lerpf(camera.h_offset, 0.0 if (mirando or morto) else OMBRO_NORMAL, t)
+	camera.h_offset = lerpf(camera.h_offset, 0.0 if morto else (OMBRO_MIRA if mirando else OMBRO_NORMAL), t)
 	pivo.position.y = lerpf(pivo.position.y, altura_camera - (0.48 if agachado else 0.0), t)
 	_tremor = move_toward(_tremor, 0.0, delta * 0.45)
 	camera.v_offset = randf_range(-_tremor, _tremor) * 0.5
-	if not mirando:
-		_pitch = maxf(_pitch, PITCH_BAIXO)
+	_pitch = maxf(_pitch, PITCH_BAIXO)
 	pivo.rotation = Vector3(_pitch, _yaw, 0.0)
 	var no_pe := global_position.y if is_on_floor() else Relevo.altura(global_position.x, global_position.z)
 	sombra.global_position = Vector3(global_position.x, no_pe + 0.06, global_position.z)
@@ -1838,15 +1846,15 @@ func _atualizar_desenho(delta: float) -> void:
 		_montaria.atualizar(Vector2(velocity.x, velocity.z).length(), no_ar)
 	var com_arco := (atirando or carregando) and not morto
 	var local := visual.global_basis.inverse() * velocity
-	var puxada := carga * 2.0 if carregando else curva_de_puxada(_t_tiro) if _t_tiro >= 0.0 else 1.0
+	var puxada := carga * 2.0 if carregando else curva_de_puxada(_t_tiro) if _t_tiro >= 0.0 else (0.12 if mirando else 1.0)
 	boneco.em_combate = _combate > 0.0
 	boneco.agachar((agachado or _t_patins > 0.0) and not morto)
-	boneco.atualizar(delta, nome, Vector2(local.x, -local.z), com_arco, _soltando > 0.0, puxada)
+	boneco.atualizar(delta, nome, Vector2(local.x, -local.z), com_arco or (mirando and not morto), _soltando > 0.0, puxada)
 	animacao_atual = "atirar" if com_arco else nome
 	boneco.piscar(_sem_dano < 0.18 and not morto)
 
-	# na mira (ou com a câmera colada) o corpo some
-	_corpo_escondido = mirando or braco.get_hit_length() < 0.9
+	# com a câmera colada (parede, galho) o corpo some pra não tapar a tela
+	_corpo_escondido = braco.get_hit_length() < 0.9
 	boneco.esconder(_corpo_escondido)
 
 
@@ -1859,6 +1867,8 @@ func _atualizar_efeitos(_delta: float) -> void:
 	var cam := camera.global_transform.basis
 	var frente := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	var onde := global_position + Vector3(0, 1.25, 0) + cam.x * 0.55 + frente * 0.15
+	if mirando and not _corpo_escondido:        # a câmera vê o personagem de lado: a energia fica na flecha, à frente do arco
+		onde = global_position + Vector3(0, 1.4, 0) + frente * 0.75
 
 	if forca >= 1.0 and _carga_antes < 1.0:
 		Efeitos.explosao(get_parent(), onde, cor, 24, 3.5)
@@ -1881,7 +1891,7 @@ func _atualizar_efeitos(_delta: float) -> void:
 	_sugando.global_position = onde
 	_nucleo.global_position = onde
 	var pulso := 1.0 + sin(Time.get_ticks_msec() * 0.025) * 0.22
-	_nucleo.scale = Vector3.ONE * pulso * (1.7 if forca >= 1.0 else 1.0)
+	_nucleo.scale = Vector3.ONE * pulso * (1.7 if forca >= 1.0 else 1.0) * (0.4 if mirando else 1.0)
 	_luz_energia.global_position = onde
 	_luz_energia.light_color = cor
 	_luz_energia.light_energy = 0.6 + forca * 2.2

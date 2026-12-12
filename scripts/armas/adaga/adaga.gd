@@ -70,6 +70,7 @@ func _emboscada(alvo: Lobo) -> void:
 	jogador.tremer(0.06)
 	if critico:
 		Efeitos.numero(jogador.get_parent(), alvo.global_position + Vector3.UP * 1.65, "CRÍTICO", Color("#f7d491"))
+		Vfx.tocar(jogador.get_parent(), "explosao2", alvo.global_position + Vector3.UP * 1.1, LAMINA, 1.0)
 	jogador.foco = minf(1.0, jogador.foco + 0.12)
 
 
@@ -111,6 +112,7 @@ func _trilha(cor: Color, raio: float, rolagem: float, atraso := 0.0) -> void:
 
 func _puff(onde: Vector3) -> void:
 	Efeitos.explosao(jogador.get_parent(), onde + Vector3.UP * 0.55, SOMBRA, 14, 1.55, false)
+	Vfx.tocar(jogador.get_parent(), "impacto", onde + Vector3.UP * 0.8, SOMBRA, 1.1)
 
 
 func _lancar_adagas() -> void:

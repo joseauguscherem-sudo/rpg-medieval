@@ -203,6 +203,7 @@ func alvos_perto(alcance: float, cone: float) -> Array[Lobo]:
 	var origem := jogador.global_position
 	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
 	var alvos: Array[Lobo] = []
+	alcance *= jogador.alcance_mult()          # peça de classe divina ou amaldiçoada: o golpe alcança mais longe
 	for alvo: Lobo in Alvos.perto(jogador.get_parent(), origem, alcance):
 		var plano := alvo.global_position - origem
 		if absf(plano.y) > (8.0 if jogador.nuvem != null else 1.6):      # da nuvem alcança o chão
@@ -230,6 +231,7 @@ func acertar(alvo: Lobo, base: float, cor: Color, pausa := 0.05) -> void:
 func ferir_treino(centro: Vector3, alcance: float, cone: float, base: float) -> int:
 	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
 	var quantos := 0
+	alcance *= jogador.alcance_mult()
 	for alvo: Alvo in jogador.get_tree().get_nodes_in_group("treino"):
 		var plano := alvo.global_position - centro
 		plano.y = 0.0

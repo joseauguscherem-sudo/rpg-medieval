@@ -524,6 +524,7 @@ func receber_impacto(quanto: float, ponto: Vector3) -> void:
 	_atordoado = 0.08 if alfa else 0.2
 	_tranco_visual()
 	Efeitos.numero(get_parent(), ponto + Vector3(0, 0.3, 0), str(roundi(quanto)), Color(1.0, 0.9, 0.35))
+	Vfx.acerto(get_parent(), ponto, quanto)
 	Som.no_mundo(get_parent(), "acerto", ponto, 2.0)
 	if vida <= 0.0:
 		_morrer()
@@ -576,6 +577,7 @@ func dano_area(quanto: float, cor: Color, tranco := false) -> void:
 		_tranco_visual()
 		var meio := global_position + Vector3.UP * 0.65 * _escala
 		Efeitos.explosao(get_parent(), meio, Color(1.0, 0.86, 0.62), 9, 2.8, false)
+		Vfx.acerto(get_parent(), meio, quanto, cor if cor.s > 0.45 else Color(0, 0, 0, 0))
 		Som.no_mundo(get_parent(), "acerto", meio, 2.0)
 	Efeitos.numero(get_parent(), global_position + Vector3(randf_range(-0.3, 0.3), 1.2, 0), str(maxi(1, roundi(quanto))), cor)
 	if vida <= 0.0:

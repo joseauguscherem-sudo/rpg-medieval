@@ -40,11 +40,11 @@ proíbe repassar, ver `assets/3d/LICENCAS.txt`).
   `bicho.gd` animais; `mundo_aberto.gd` junta tudo; `atmosfera.gd` clima; `shaders/`.
   **Tudo que anda ou nasce usa `Relevo.altura(x, z)` / `Relevo.no_chao(x, z)` pra y.** Cache do relevo e das cores em
   `%APPDATA%\Godot\app_userdata\RPG Medieval\` (refaz sozinho se o código mudar).
-- `itens/`: `itens.gd` raridades e bônus; `dons.gd` dom único passivo dos acessórios + bênção/maldição; `baus.gd`/`bau.gd`
+- `itens/`: `itens.gd` 6 raridades (Comum a Mítico) e bônus; `dons.gd` poderes por raridade: dom único passivo (Épico pra cima, só acessórios) e classe divina/amaldiçoada (alcance e tamanho dos ataques; `docs/raridades-e-poderes.md`); `baus.gd`/`bau.gd`
   baús e "vasculhar"; `licencas.gd` Guilda; `acabamento.gd` textura de itens e armas (`docs/texturas-itens.md`); `forja.gd`.
 - `interface/` HUD, ficha do Tab, aba Maestria, roda de habilidades, mapa. `npcs/` armeiro, comerciantes, `povo.gd`
   (moradores e conversa; morador novo = uma linha em `Povo.GENTE`). `missoes/missoes.gd` (missão nova = uma entrada
-  em `Missoes.TODAS`). `nucleo/` entradas, save, som, efeitos.
+  em `Missoes.TODAS`). `nucleo/` entradas, save, som, efeitos; `vfx.gd` efeitos prontos (`assets/BinbunVFX*`, CC0): `Vfx.tocar/anexar/viajar/acerto`, galeria de teste `--vfx=`.
 - `data/` dados. `assets/` modelos, texturas, sons. `tools/` geradores e auditoria. `tests/` testes. `docs/` ver abaixo.
 - Golpe de inimigo novo: uma entrada em `especies.gd` (o teste força todos, um por um).
 
@@ -80,4 +80,4 @@ proíbe repassar, ver `assets/3d/LICENCAS.txt`).
   `arvore-de-classes.md` subclasses e habilidades · `balanceamento-de-niveis.md` níveis dos inimigos.
 - `auditoria-e-plano.md` **o que falta e a ordem do que fazer** (marcar o que ficar pronto) ·
   `mapa-novo.md` planta do mundo · `texturas-itens.md` · `modelos-de-inimigos.md` · `forja-playtest.md` ·
-  `motor-godot-ou-unity.md` por que ficar no Godot.
+  `motor-godot-ou-unity.md` por que ficar no Godot · `raridades-e-poderes.md` · `onde-conseguir-assets.md` sites grátis e pagos de assets.

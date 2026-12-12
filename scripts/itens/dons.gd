@@ -1,38 +1,43 @@
 class_name Dons
-## Dom único dos acessórios (anel, brincos, acessório e capa). Vale sozinho, assim que a peça é vestida:
-## não tem tecla nem recarga. Além do dom, a peça pode ser abençoada ou amaldiçoada por uma das 6
-## divindades: a bênção dá um bônus extra; a maldição dá um bônus maior, mas cobra um preço.
+## Poderes das peças. Peça Comum, Incomum e Rara é só número (vida, dano...). O poder aparece de Épico pra cima:
+##  - Dom único (só anel, brincos, acessório e capa): vale sozinho ao vestir, sem tecla nem recarga.
+##    Chance por raridade em CHANCE_DO_DOM: Épico alguns (e fraquinho), Lendário quase todos, Mítico alguns (e forte).
+##  - Classe divina ou amaldiçoada (qualquer peça): abençoada por uma das 6 divindades, dá bônus e aumenta o
+##    alcance e o tamanho dos ataques; a amaldiçoada dá mais, mas cobra um preço. Chance em CHANCE_DE_CLASSE.
 
 const ESPACOS := ["anel", "brinco", "acessorio", "capa"]
-const FORCA := [1.0, 1.3, 1.7, 2.2, 3.0]               # por raridade
-const CHANCE_DIVINA := 0.30
+const FORCA := [1.0, 1.0, 1.0, 1.2, 2.0, 3.0]          # quanto a raridade reforça o dom: Épico fraquinho, Mítico forte
+const CHANCE_DO_DOM := [0.0, 0.0, 0.0, 0.35, 0.80, 0.50]    # Comum, Incomum, Raro, Épico, Lendário, Mítico
+const CHANCE_DE_CLASSE := [0.0, 0.0, 0.0, 0.06, 0.18, 0.40]
 const CHANCE_DE_MALDICAO := 0.38
+## Bônus de alcance e de tamanho dos ataques de cada classe (crescem com a raridade e o nível da peça).
+const CLASSES := {"divina": {"alcance": 0.05, "tamanho": 0.07}, "amaldicoada": {"alcance": 0.10, "tamanho": 0.14}}
 
 ## id → nome, espaço, raridade mínima, o que faz (o {n} vira o número, conforme a força da peça)
 const TODOS := {
-	"dash_infinito": {"nome": "Pés de vento", "espaco": "anel", "min": 2,
+	"dash_infinito": {"nome": "Pés de vento", "espaco": "anel", "min": 4,
 		"texto": "O dash não gasta fôlego e não tem espera: tu pode usar quantas vezes quiser."},
-	"olho_certeiro": {"nome": "Olho certeiro", "espaco": "anel", "min": 0,
+	"olho_certeiro": {"nome": "Olho certeiro", "espaco": "anel", "min": 3,
 		"texto": "+{n}% de chance de golpe crítico."},
-	"sede_de_sangue": {"nome": "Sede de sangue", "espaco": "anel", "min": 0,
+	"sede_de_sangue": {"nome": "Sede de sangue", "espaco": "anel", "min": 3,
 		"texto": "Cada inimigo derrotado te cura {n}% da vida."},
-	"folego_infinito": {"nome": "Fôlego de dragão", "espaco": "brinco", "min": 2,
+	"folego_infinito": {"nome": "Fôlego de dragão", "espaco": "brinco", "min": 4,
 		"texto": "Correr e esquivar não gastam fôlego."},
-	"regeneracao": {"nome": "Regeneração", "espaco": "brinco", "min": 0,
+	"regeneracao": {"nome": "Regeneração", "espaco": "brinco", "min": 3,
 		"texto": "Recupera {n}% da vida por segundo (bem menos durante a luta)."},
-	"fortuna": {"nome": "Fortuna", "espaco": "brinco", "min": 0,
+	"fortuna": {"nome": "Fortuna", "espaco": "brinco", "min": 3,
 		"texto": "+{n}% de moedas e +{m}% de experiência ao derrotar inimigos."},
-	"pele_de_pedra": {"nome": "Pele de pedra", "espaco": "acessorio", "min": 0,
+	"pele_de_pedra": {"nome": "Pele de pedra", "espaco": "acessorio", "min": 3,
 		"texto": "Tu leva {n}% menos dano."},
-	"salto_duplo": {"nome": "Salto duplo", "espaco": "acessorio", "min": 1,
+	"salto_duplo": {"nome": "Salto duplo", "espaco": "acessorio", "min": 3,
 		"texto": "Dá pra pular uma segunda vez no ar."},
-	"segunda_chance": {"nome": "Segunda chance", "espaco": "acessorio", "min": 2,
+	"segunda_chance": {"nome": "Segunda chance", "espaco": "acessorio", "min": 4,
 		"texto": "Um golpe que te mataria te deixa com {n}% da vida. Volta a funcionar depois de {m} s."},
-	"passo_de_vento": {"nome": "Passo de vento", "espaco": "capa", "min": 0,
+	"passo_de_vento": {"nome": "Passo de vento", "espaco": "capa", "min": 3,
 		"texto": "+{n}% de velocidade."},
-	"sombra": {"nome": "Sombra", "espaco": "capa", "min": 0,
+	"sombra": {"nome": "Sombra", "espaco": "capa", "min": 3,
 		"texto": "Os inimigos te percebem {n}% mais perto."},
-	"olhos_do_cacador": {"nome": "Olhos do caçador", "espaco": "capa", "min": 0,
+	"olhos_do_cacador": {"nome": "Olhos do caçador", "espaco": "capa", "min": 3,
 		"texto": "Vasculha baús {n}% mais rápido e pega itens do chão de mais longe."},
 }
 
@@ -55,14 +60,14 @@ static func sortear(espaco: String, raridade: int) -> String:
 	return do_espaco(espaco, raridade).pick_random()
 
 
-## Chamado quando a peça nasce: o dom e, às vezes, a bênção ou a maldição.
+## Chamado quando a peça nasce: o dom (se a raridade der) e, às vezes, a classe divina ou amaldiçoada.
 static func dar(peca: Dictionary) -> void:
-	if not ESPACOS.has(peca["espaco"]):
-		return
-	peca["dom"] = sortear(peca["espaco"], peca["raridade"])
-	if randf() < CHANCE_DIVINA:
-		var id: String = DIVINDADES.keys().pick_random()
-		aplicar_divindade(peca, id, randf() < CHANCE_DE_MALDICAO)
+	var r: int = peca["raridade"]
+	peca["dom"] = ""
+	if ESPACOS.has(peca["espaco"]) and randf() < CHANCE_DO_DOM[r]:
+		peca["dom"] = sortear(peca["espaco"], r)
+	if randf() < CHANCE_DE_CLASSE[r]:
+		aplicar_divindade(peca, DIVINDADES.keys().pick_random(), randf() < CHANCE_DE_MALDICAO)
 
 
 static func aplicar_divindade(peca: Dictionary, id: String, amaldicoado: bool) -> void:
@@ -76,19 +81,27 @@ static func aplicar_divindade(peca: Dictionary, id: String, amaldicoado: bool) -
 	if amaldicoado:
 		for chave: String in dados[2]:
 			bonus[chave] = bonus.get(chave, 0.0) + _arredondar(chave, dados[2][chave] * escala)
+	var classe: Dictionary = CLASSES["amaldicoada" if amaldicoado else "divina"]
+	for chave: String in classe:
+		bonus[chave] = bonus.get(chave, 0.0) + snappedf(minf(chave_teto(chave), classe[chave] * escala), 0.005)
 	peca["bonus"] = bonus
+
+
+## Teto do bônus de classe de uma só peça (várias peças somam, e o jogador limita o total).
+static func chave_teto(chave: String) -> float:
+	return 0.30 if chave == "alcance" else 0.45
 
 
 static func _arredondar(chave: String, v: float) -> float:
 	return roundf(v) if chave in ["vida", "vigor"] else snappedf(v, 0.002)
 
 
-## O dom da peça. Peça de antes dos dons ganha o dela na primeira vez que alguém pergunta.
+## O dom da peça ("" se não tem). Peça de antes dos dons que não é de Épico pra cima perde o dom antigo.
 static func da_peca(peca: Dictionary) -> String:
 	if not peca.has("espaco") or not ESPACOS.has(peca["espaco"]):
 		return ""
-	if not peca.has("dom") or not TODOS.has(peca["dom"]):
-		peca["dom"] = sortear(peca["espaco"], peca["raridade"])
+	if not peca.has("dom") or not TODOS.has(peca["dom"]) or int(peca.get("raridade", 0)) < 3:
+		peca["dom"] = ""
 	return peca["dom"]
 
 
@@ -103,7 +116,7 @@ static func forca(peca: Dictionary) -> float:
 static func rotulo_divino(peca: Dictionary) -> String:
 	if not peca.has("divindade"):
 		return ""
-	return Divindades.rotulo(peca["divindade"], peca.get("amaldicoado", false))
+	return "Classe %s · %s" % ["amaldiçoada" if peca.get("amaldicoado", false) else "divina", Divindades.rotulo(peca["divindade"], peca.get("amaldicoado", false))]
 
 
 static func cor_divina(peca: Dictionary) -> Color:
@@ -149,21 +162,21 @@ static func texto_do_dom(peca: Dictionary) -> String:
 ## Uma linha curta pra lista: "Dom: Pés de vento · Bênção de Solon".
 static func resumo(peca: Dictionary) -> String:
 	var id := da_peca(peca)
-	if id.is_empty():
-		return ""
-	var s: String = "Dom: " + TODOS[id]["nome"]
+	var s := ""
+	if not id.is_empty():
+		s = "Dom: " + TODOS[id]["nome"]
 	if peca.has("divindade"):
-		s += " · " + rotulo_divino(peca)
+		s += (" · " if not s.is_empty() else "") + rotulo_divino(peca)
 	return s
 
 
 ## Descrição completa (dica da peça).
 static func descricao(peca: Dictionary) -> String:
 	var id := da_peca(peca)
-	if id.is_empty():
-		return ""
-	var s := "Dom único — %s: %s" % [TODOS[id]["nome"], texto_do_dom(peca)]
+	var s := ""
+	if not id.is_empty():
+		s = "Dom único — %s: %s" % [TODOS[id]["nome"], texto_do_dom(peca)]
 	if peca.has("divindade"):
 		var maldita: bool = peca.get("amaldicoado", false)
-		s += "\n%s%s" % [rotulo_divino(peca), "  (dá um bônus maior, mas cobra um preço)" if maldita else "  (bônus extra)"]
+		s += "%s%s%s" % ["\n" if not s.is_empty() else "", rotulo_divino(peca), "  (alcance e tamanho maiores, mas cobra um preço)" if maldita else "  (alcance e tamanho dos ataques maiores)"]
 	return s

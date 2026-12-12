@@ -7,7 +7,7 @@ extends Node3D
 ## tipo "ruina": lugar de inspeção (Licença de Explorador): carroça abandonada, restos de aventureiro.
 
 const MODELOS := {"bau": "res://assets/3d/aderecos/Chest_Wood.gltf", "ruina": "res://assets/3d/aderecos/Crate_Wooden.gltf"}
-const TEMPO_DO_ITEM := [0.9, 1.3, 2.0, 3.0, 4.5]      # segundos de busca por raridade
+const TEMPO_DO_ITEM := [0.9, 1.3, 2.0, 3.0, 4.5, 6.5]      # segundos de busca por raridade
 const COR_DO_TIER := [Color(1.7, 1.2, 0.72), Color(0.62, 0.68, 0.85), Color(0.9, 0.62, 1.0)]
 const RENOVA := 1800.0                                  # em 30 min de relógio o baú enche de novo
 
@@ -128,7 +128,7 @@ func encher(sorte: int) -> void:
 				minimo = 2
 	for i in quantos:
 		var peca := Itens.sortear(nivel, sorte, minimo)
-		if i == 0 and id.begins_with("oak_"):            # os baús da vila dão logo um acessório com habilidade
+		if i == 0 and id.begins_with("oak_"):            # os baús da vila dão logo um acessório (comum, ainda sem dom: isso só vem de Épico pra cima)
 			peca = Itens.criar(Dons.ESPACOS.pick_random(), 0, nivel)
 		conteudo.append({"item": peca})
 	conteudo.append({"moedas": roundi(nivel * randf_range(4.0, 8.0) * (1 + tier + (1 if tipo == "ruina" else 0)))})

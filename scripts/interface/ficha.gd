@@ -142,7 +142,7 @@ func _listar_itens() -> void:
 			linha.add_theme_constant_override("icon_max_width", 24)
 			linha.pressed.connect(jogador.tirar.bind(espaco))
 		_vestidos.add_child(linha)
-		if not peca.is_empty() and Dons.ESPACOS.has(espaco):
+		if not peca.is_empty() and not Dons.descricao(peca).is_empty():
 			var dom := Label.new()                          # o dom único e a bênção/maldição, logo abaixo da peça
 			dom.text = "      " + Dons.descricao(peca).replace("\n", "\n      ")
 			dom.add_theme_font_size_override("font_size", 12)

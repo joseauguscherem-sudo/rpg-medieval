@@ -21,3 +21,5 @@ construcao/ - Quaternius, Medieval Village MegaKit (Standard), CC0.
 natureza/ - Quaternius, Stylized Nature MegaKit (Standard), CC0.
 
 animais/ - Quaternius, LowPoly Animated Animals (Farm Animals Animated), CC0 (quaternius.itch.io/lowpoly-animated-animals).
+
+../BinbunVFX/ e ../BinbunVFX_Vol2/ - Binbun3D (binbun3d.itch.io), efeitos 3D: Hit FX, Magic Projectiles, Elemental/Dark Magic, Electric, Status e Battle FX (versoes gratis), CC0 (licenca em cada pasta).

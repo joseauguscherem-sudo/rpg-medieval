@@ -226,7 +226,7 @@ func _testa_tiros() -> void:
 			Input.action_press("mirar")
 			await _espera(0.6)
 		var alvo := Alvo.new()
-		alvo.position = CAMPO + Vector3(0.0 if mirando else 0.75, 0, -dist)
+		alvo.position = CAMPO + Vector3(Jogador.OMBRO_MIRA if mirando else Jogador.OMBRO_NORMAL, 0, -dist)   # a câmera fica no ombro direito
 		mundo.add_child(alvo)
 		await _espera(0.2)
 		var mira := j.ponto_mirado()
@@ -236,7 +236,9 @@ func _testa_tiros() -> void:
 		_checa("%s a %.0f m a flecha cai onde a mira aponta" % [modo, dist], um.distance_to(mira) < 0.12, "erro %.0f cm" % (um.distance_to(mira) * 100.0))
 		_checa("%s a %.0f m duas flechas vão no mesmo lugar" % [modo, dist], um.distance_to(dois) < 0.03, "%.1f cm entre elas" % (um.distance_to(dois) * 100.0))
 		if mirando:
-			_checa("na mira aparecem as mãos e o arco", j.maos.visible)
+			_checa("na mira a câmera vai por cima do ombro e mostra o personagem puxando o arco", not j.maos.visible and j.boneco.visible
+				and j.braco.spring_length > 2.0 and j.camera.h_offset > 0.5 and j.camera.fov < Jogador.FOV_NORMAL - 5.0,
+				"distância %.1f, ombro %.2f, fov %.0f" % [j.braco.spring_length, j.camera.h_offset, j.camera.fov])
 			Input.action_release("mirar")
 		alvo.queue_free()
 		for f in _flechas():
@@ -1647,7 +1649,7 @@ func _testa_dons() -> void:
 	j.invulneravel = false
 	j.durabilidade_de_teste = false
 	var equipado_antes: Dictionary = j.equipamento.duplicate(true)
-	var vestir := func(id: String, raridade := 3, nivel := 10, divindade := "", maldito := false) -> Dictionary:
+	var vestir := func(id: String, raridade := 4, nivel := 10, divindade := "", maldito := false) -> Dictionary:
 		var espaco: String = Dons.TODOS[id]["espaco"]
 		var peca := Itens.criar(espaco, raridade, nivel)
 		peca.erase("divindade")
@@ -1736,13 +1738,13 @@ func _testa_dons() -> void:
 	j.vida = j.vida_max
 	j.receber_dano(20.0, false)
 	var dano_sem: float = pele_sem - j.vida
-	vestir.call("pele_de_pedra", 4, 20)
+	vestir.call("pele_de_pedra", 5, 20)
 	j.vida = j.vida_max
 	j.receber_dano(20.0, false)
 	_checa("Pele de pedra: leva menos dano", pele_sem - j.vida < dano_sem * 0.9, "%.1f contra %.1f" % [pele_sem - j.vida, dano_sem])
 
 	# Regeneração
-	vestir.call("regeneracao", 3, 10)
+	vestir.call("regeneracao", 4, 10)
 	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
 	j.vida = j.vida_max * 0.3
 	j._combate = 0.0
@@ -1751,7 +1753,7 @@ func _testa_dons() -> void:
 	_checa("Regeneração: a vida volta sozinha", j.vida > antes + 1.0, "%.1f -> %.1f" % [antes, j.vida])
 
 	# Sede de sangue e Fortuna: ao derrotar
-	vestir.call("sede_de_sangue", 3, 10)
+	vestir.call("sede_de_sangue", 4, 10)
 	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
 	j.vida = j.vida_max * 0.3
 	var presa := _lobo(ARENA + Vector3(0, 0.05, -8.0), 8, 0, 0.0)
@@ -1786,7 +1788,7 @@ func _testa_dons() -> void:
 	await _toque("pular")
 	await physics_frame
 	var sem_duplo := j.velocity.y
-	vestir.call("salto_duplo", 3, 10)
+	vestir.call("salto_duplo", 4, 10)
 	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
 	await _toque("pular")
 	await _espera(0.55)
@@ -1796,7 +1798,7 @@ func _testa_dons() -> void:
 	await _espera(1.5)
 
 	# Segunda chance
-	vestir.call("segunda_chance", 3, 10)
+	vestir.call("segunda_chance", 4, 10)
 	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
 	j._segunda_chance = 0.0
 	j.vida = 5.0
@@ -1825,43 +1827,83 @@ func _testa_dons() -> void:
 	oculto.queue_free()
 
 	# Olhos do caçador
-	vestir.call("olhos_do_cacador", 3, 10)
+	vestir.call("olhos_do_cacador", 4, 10)
 	_checa("Olhos do caçador: vasculha mais rápido e pega de mais longe", j.velocidade_de_busca() > 1.1 and j.alcance_de_pegar() > 1.1)
 	j.equipamento = {}
 
-	# bênção e maldição
+	# raridades e poderes: Comum, Incomum e Raro sem poder; Épico alguns (fracos); Lendário a maioria; Mítico alguns (fortes)
+	_checa("são 6 raridades, do Comum ao Mítico", Itens.RARIDADES.size() == 6 and Itens.RARIDADES[5] == "Mítico" and Itens.CORES.size() == 6
+		and Itens.PESOS.size() == 6 and Itens.FORCA_DA_RARIDADE.size() == 6 and Dons.FORCA.size() == 6)
+	var dom_por_raridade := [0, 0, 0, 0, 0, 0]
+	var classe_por_raridade := [0, 0, 0, 0, 0, 0]
+	var dom_coerente := true
+	for r in 6:
+		for n in 300:
+			var a := Itens.criar(Dons.ESPACOS.pick_random(), r, 1 + randi() % 30)
+			if Dons.da_peca(a) != "":
+				dom_por_raridade[r] += 1
+				dom_coerente = dom_coerente and Dons.TODOS[a["dom"]]["espaco"] == a["espaco"] and Dons.TODOS[a["dom"]]["min"] <= r
+			if a.has("divindade"):
+				classe_por_raridade[r] += 1
+	_checa("Comum, Incomum e Raro não têm poder nenhum", dom_por_raridade[0] + dom_por_raridade[1] + dom_por_raridade[2] + classe_por_raridade[0] + classe_por_raridade[1] + classe_por_raridade[2] == 0,
+		"dons %s, classes %s" % [dom_por_raridade, classe_por_raridade])
+	_checa("Épico: alguns têm dom", dom_por_raridade[3] > 60 and dom_por_raridade[3] < 170, "%d de 300" % dom_por_raridade[3])
+	_checa("Lendário: a maioria tem dom", dom_por_raridade[4] > 200, "%d de 300" % dom_por_raridade[4])
+	_checa("Mítico: alguns têm dom", dom_por_raridade[5] > 90 and dom_por_raridade[5] < 210, "%d de 300" % dom_por_raridade[5])
+	_checa("o dom é do espaço certo e da raridade certa", dom_coerente)
+	_checa("o dom do Épico é mais fraco que o do Lendário e o do Mítico", Dons.FORCA[3] < Dons.FORCA[4] and Dons.FORCA[4] < Dons.FORCA[5])
+	_checa("só o Lendário e o Mítico dão dash infinito, fôlego infinito e segunda chance",
+		Dons.do_espaco("anel", 3).find("dash_infinito") == -1 and Dons.do_espaco("anel", 4).has("dash_infinito")
+		and Dons.do_espaco("acessorio", 3).find("segunda_chance") == -1 and Dons.do_espaco("brinco", 5).has("folego_infinito"))
+	# classe divina e amaldiçoada: de Épico pra cima, em qualquer peça
+	var classe_nas_outras := 0
+	var classe_ok := true
+	var sem_dom_nas_outras := true
 	var abencoadas := 0
 	var amaldicoadas := 0
-	var coerentes := true
-	for n in 400:
-		var a := Itens.criar(Dons.ESPACOS.pick_random(), randi() % 5, 1 + randi() % 30)
-		coerentes = coerentes and a.has("dom") and Dons.TODOS[a["dom"]]["espaco"] == a["espaco"] and Dons.TODOS[a["dom"]]["min"] <= a["raridade"]
-		if a.has("divindade"):
-			if a["amaldicoado"]:
+	for n in 600:
+		var o := Itens.criar(["capacete", "colete", "luvas", "botas", "escudo"].pick_random(), 5, 20)
+		if o.has("divindade"):
+			classe_nas_outras += 1
+			if o["amaldicoado"]:
 				amaldicoadas += 1
 			else:
 				abencoadas += 1
-	_checa("os acessórios nascem com dom do espaço certo (e da raridade certa)", coerentes)
-	_checa("alguns nascem abençoados e outros amaldiçoados", abencoadas > 40 and amaldicoadas > 20 and abencoadas > amaldicoadas, "%d e %d de 400" % [abencoadas, amaldicoadas])
-	var sem_dom_nas_outras := true
-	for n in 60:
-		var o := Itens.criar(["capacete", "colete", "luvas", "botas", "escudo"].pick_random(), 2, 8)
-		sem_dom_nas_outras = sem_dom_nas_outras and not o.has("dom") and not o.has("divindade")
+			classe_ok = classe_ok and o["bonus"].get("alcance", 0.0) > 0.0 and o["bonus"].get("tamanho", 0.0) > 0.0
+		sem_dom_nas_outras = sem_dom_nas_outras and Dons.da_peca(o) == ""
 	_checa("capacete, colete, luvas, botas e escudo não têm dom", sem_dom_nas_outras)
-	var base := Itens.criar("anel", 2, 10)
-	base.erase("divindade")
-	var abencoada := base.duplicate(true)
+	_checa("toda peça de classe dá alcance e tamanho dos ataques", classe_ok)
+	_checa("peça de qualquer espaço pode ter classe (Mítico)", classe_nas_outras > 120 and abencoadas > amaldicoadas and amaldicoadas > 30,
+		"%d de 600 (%d divinas, %d amaldiçoadas)" % [classe_nas_outras, abencoadas, amaldicoadas])
+	var peca_base := Itens.criar("anel", 4, 10)
+	peca_base.erase("divindade")
+	peca_base["dom"] = "olho_certeiro"
+	peca_base["bonus"] = {"critico": 0.02}
+	var abencoada := peca_base.duplicate(true)
 	Dons.aplicar_divindade(abencoada, "korgar", false)
-	var maldita := base.duplicate(true)
+	var maldita := peca_base.duplicate(true)
 	Dons.aplicar_divindade(maldita, "korgar", true)
-	_checa("bênção dá bônus extra e a maldição dá mais, mas cobra",
-		abencoada["bonus"].get("dano", 0.0) > base["bonus"].get("dano", 0.0) and maldita["bonus"]["dano"] > abencoada["bonus"]["dano"]
-		and maldita["bonus"].get("vida", 0.0) < base["bonus"].get("vida", 0.0))
-	_checa("o nome mostra bênção ou maldição", Itens.titulo(abencoada).contains("Bênção de Korgar") and Itens.titulo(maldita).contains("Maldição de Korgar"))
-	_checa("o dom é maior numa peça maldita", Dons.forca(maldita) > Dons.forca(abencoada) and Dons.forca(abencoada) > Dons.forca(base))
-	var velha := {"espaco": "anel", "raridade": 1, "nivel": 3, "nome": "Anel velho", "bonus": {"critico": 0.01}, "poder": "nova_de_brasa"}
-	_checa("peça de antes dos dons ganha o dela", Dons.da_peca(velha) != "" and Dons.TODOS.has(velha["dom"]))
-	_checa("a descrição aparece na dica", Forja.descricao(abencoada).contains("Dom único"))
+	_checa("a classe divina dá um bônus extra e a amaldiçoada dá mais, mas cobra",
+		abencoada["bonus"].get("dano", 0.0) > peca_base["bonus"].get("dano", 0.0) and maldita["bonus"]["dano"] > abencoada["bonus"]["dano"]
+		and maldita["bonus"].get("vida", 0.0) < peca_base["bonus"].get("vida", 0.0))
+	_checa("a classe amaldiçoada alcança e cresce mais que a divina", maldita["bonus"]["alcance"] > abencoada["bonus"]["alcance"] and maldita["bonus"]["tamanho"] > abencoada["bonus"]["tamanho"]
+		and abencoada["bonus"]["alcance"] > 0.0)
+	_checa("o nome mostra a classe", Itens.titulo(abencoada).contains("Classe divina") and Itens.titulo(abencoada).contains("Bênção de Korgar")
+		and Itens.titulo(maldita).contains("Classe amaldiçoada") and Itens.titulo(maldita).contains("Maldição de Korgar"))
+	_checa("o resumo mostra alcance e tamanho", Itens.resumo(maldita).contains("alcance dos ataques") and Itens.resumo(maldita).contains("tamanho dos ataques"))
+	_checa("o dom é maior numa peça maldita", Dons.forca(maldita) > Dons.forca(abencoada) and Dons.forca(abencoada) > Dons.forca(peca_base))
+	# o alcance e o tamanho chegam nos ataques
+	j.equipamento = {}
+	var alcance_base := j.alcance_mult()
+	var tamanho_base := j.tamanho_mult()
+	var evolucao_base := j.evolucao()
+	j.equipamento = {"anel": maldita}
+	_checa("peça de classe aumenta o alcance e o tamanho dos ataques", j.alcance_mult() > alcance_base + 0.04 and j.tamanho_mult() > tamanho_base + 0.05
+		and j.evolucao() > evolucao_base + 0.05, "alcance x%.2f, tamanho x%.2f" % [j.alcance_mult(), j.tamanho_mult()])
+	j.equipamento = {}
+	var peca_velha := {"espaco": "anel", "raridade": 1, "nivel": 3, "nome": "Anel velho", "bonus": {"critico": 0.01}, "dom": "olho_certeiro"}
+	_checa("peça antiga de raridade baixa perde o dom (só vale de Épico pra cima)", Dons.da_peca(peca_velha) == "")
+	_checa("a descrição do dom aparece na dica", Forja.descricao(abencoada).contains("Dom único") and Forja.descricao(abencoada).contains("Classe divina"))
 
 	j.equipamento = equipado_antes
 	j._aplicar_nivel()

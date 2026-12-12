@@ -10,6 +10,12 @@ var _restante := 30.0
 
 
 func _ready() -> void:
+	# a bola de fogo pronta (luz, cauda e fagulhas); se o efeito faltar, cai na bolinha simples
+	var fogo := Vfx.anexar(self, "fogo_bola", Vector3.ZERO, Color(0, 0, 0, 0), 0.9)
+	if fogo != null:
+		if direcao.length() > 0.1:
+			look_at(global_position + direcao, Vector3.RIGHT if absf(direcao.normalized().y) > 0.97 else Vector3.UP)
+		return
 	var esfera := MeshInstance3D.new()
 	var malha := SphereMesh.new()
 	malha.radius = 0.19
@@ -45,6 +51,8 @@ func _explodir(onde: Vector3) -> void:
 	var mundo := get_parent()
 	Efeitos.explosao(mundo, onde, COR, 24, 3.6, false)
 	Efeitos.onda(mundo, onde, Vector3.UP, COR, 2.7, 0.45)
+	Vfx.tocar(mundo, "explosao2", onde + Vector3.UP * 0.4, Color(1.0, 0.55, 0.2), 1.5)
+	Vfx.tocar(mundo, "fogo_area", Vector3(onde.x, onde.y + 0.05, onde.z), Color(0, 0, 0, 0), 0.75, 1.3)
 	for alvo: Lobo in Alvos.perto(mundo, onde, 2.7):
 		alvo.dano_area(dano, COR, true)
 		if is_instance_valid(jogador) and jogador.arma == "cajado":

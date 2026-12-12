@@ -270,7 +270,7 @@ func _process(delta: float) -> void:
 	var dons := ""
 	for espaco: String in Dons.ESPACOS:
 		var peca: Dictionary = jogador.equipamento.get(espaco, {})
-		if not peca.is_empty():
+		if not peca.is_empty() and not Dons.da_peca(peca).is_empty():
 			dons += "◆ %s%s\n" % [Dons.TODOS[Dons.da_peca(peca)]["nome"], "  (maldito)" if peca.get("amaldicoado", false) else ""]
 	if dons != _dons_visto:
 		_dons_visto = dons
