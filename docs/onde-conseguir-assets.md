@@ -31,9 +31,23 @@ Regra do projeto: o repositório é privado e só entra o que a licença deixa u
 
 Nada disso é comprado sem ele dizer sim.
 
+## Links que o José mandou em 12/12 (ainda sem comprar nada)
+- **ParticleFX Studio** (https://particlefx.studio/pt/effects): biblioteca de **efeitos 2D** (folhas de sprites/flipbooks). Há um plugin dele na
+  biblioteca do Godot (asset 5543) que navega 650+ efeitos grátis dentro do editor; precisa de conta grátis e de uma **chave de API** que quem usa cola
+  no próprio editor (a chave nunca vai pro projeto). A página diz que dá pra usar em jogo comercial, mas **não achei o texto da licença dos efeitos**:
+  conferir os termos do site antes de entregar o jogo. Uso possível: flipbook em quadro (billboard) no 3D, pra fumaça, faíscas, runas no chão.
+  Não substitui os efeitos 3D do Binbun (corte, explosão), que já estão no jogo.
+- **Meshy** (https://www.meshy.ai/pt-BR/tags/weapon): gerador de modelo 3D por IA. Plano grátis: ~100 créditos por mês, licença **CC BY 4.0**
+  (pode usar em jogo vendido, mas **tem de dar crédito ao Meshy**), downloads limitados; o Pro custa ~US$ 20 por mês e tira a exigência do crédito.
+  Exporta GLB. Armas de IA costumam vir com malha bagunçada e textura com a luz "assada", e cada uma sai com estilo diferente: serve pra peça única
+  (relíquia, chefe), não pro catálogo modular de 156 armas, que sai melhor dos geradores do Blender (`tools/blender/`). Decisão: ficar com o Blender
+  e só usar o Meshy, se o José quiser pagar um mês, nas peças únicas.
+
 ## Fontes
 - https://binbun3d.itch.io (licença CC0 dentro de cada pacote)
 - https://syntystore.com/community/faq
 - https://dev.epicgames.com/documentation/fab/licenses-and-pricing-in-fab
 - https://docs.meshy.ai/webapp/pricing
 - https://www.tripo3d.ai/blog/commercial-use-ai-3d-models
+- https://godotengine.org/asset-library/asset/5543 (plugin ParticleFX Studio)
+- https://intercom.help/meshy/en/articles/16102098-can-i-use-meshy-assets-commercially

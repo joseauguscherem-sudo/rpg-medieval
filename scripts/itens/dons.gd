@@ -77,19 +77,25 @@ static func aplicar_divindade(peca: Dictionary, id: String, amaldicoado: bool) -
 	var dados: Array = DIVINDADES[id]
 	var bonus: Dictionary = peca["bonus"]
 	for chave: String in dados[1 if amaldicoado else 0]:
-		bonus[chave] = bonus.get(chave, 0.0) + _arredondar(chave, dados[1 if amaldicoado else 0][chave] * escala)
+		_somar(bonus, chave, _arredondar(chave, dados[1 if amaldicoado else 0][chave] * escala))
 	if amaldicoado:
 		for chave: String in dados[2]:
-			bonus[chave] = bonus.get(chave, 0.0) + _arredondar(chave, dados[2][chave] * escala)
+			_somar(bonus, chave, _arredondar(chave, dados[2][chave] * escala))
 	var classe: Dictionary = CLASSES["amaldicoada" if amaldicoado else "divina"]
 	for chave: String in classe:
-		bonus[chave] = bonus.get(chave, 0.0) + snappedf(minf(chave_teto(chave), classe[chave] * escala), 0.005)
+		_somar(bonus, chave, snappedf(minf(chave_teto(chave), classe[chave] * escala), 0.005))
 	peca["bonus"] = bonus
 
 
 ## Teto do bônus de classe de uma só peça (várias peças somam, e o jogador limita o total).
 static func chave_teto(chave: String) -> float:
 	return 0.30 if chave == "alcance" else 0.45
+
+
+## Soma um bônus sem deixar ruído de ponto flutuante (0,30000000000000004): o arquivo de save arredonda
+## e a peça carregada deixava de ser igual à que foi salva.
+static func _somar(bonus: Dictionary, chave: String, v: float) -> void:
+	bonus[chave] = float("%.4f" % (bonus.get(chave, 0.0) + v))
 
 
 static func _arredondar(chave: String, v: float) -> float:

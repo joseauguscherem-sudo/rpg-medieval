@@ -499,6 +499,7 @@ var _folhas_dash: CPUParticles3D
 
 func _ready() -> void:
 	combate_arma.jogador = self
+	add_to_group("jogador")
 	collision_layer = CAMADA_JOGADOR
 	collision_mask = CAMADA_MUNDO | CAMADA_VEGETACAO | CAMADA_INIMIGOS
 	floor_snap_length = 0.55            # gruda no chão descendo morro

@@ -12,12 +12,17 @@ const TRILHA := [Vector2(0, -52), Vector2(-6, -92), Vector2(6, -132), Vector2(-4
 static var toca_descoberta := false
 
 var _rng := RandomNumberGenerator.new()
+## A Toca dos Lobos por dentro (D01): a passagem no fundo da toca leva pra ela.
+var d01: D01Toca
 
 
 func _ready() -> void:
 	Relevo.preparar()
 	_rng.seed = 21
 	_montar_caverna()
+	d01 = D01Toca.new()
+	d01.floresta = self
+	add_child(d01)
 	_montar_troncos()
 	_montar_placas()
 

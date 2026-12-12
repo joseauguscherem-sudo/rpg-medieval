@@ -112,6 +112,7 @@ func _rodar() -> void:
 	await _testa_habilidades_todas()
 	await _testa_evolucao_e_itens()
 	await _testa_chefe()
+	await _testa_masmorra()
 	await _testa_agachado()
 	await _testa_glacial_e_roupa()
 	await _testa_forja()
@@ -124,6 +125,7 @@ func _rodar() -> void:
 	await _testa_ecologia()
 	await _testa_baus()
 	await _testa_dons()
+	_testa_bonus_sem_ruido()
 	_testa_acabamento()
 	await _testa_montaria()
 	await _testa_terrenos()
@@ -938,6 +940,100 @@ func _testa_evolucao_e_itens() -> void:
 	j.lento = 0.0
 
 
+## Bônus de bênção e classe não carregam ruído de ponto flutuante (o save arredonda e a peça deixava de ser igual).
+func _testa_bonus_sem_ruido() -> void:
+	var limpos := true
+	var exemplo := ""
+	for i in 60:
+		var peca := Itens.criar("colete", 3 + i % 3, 5 + i)
+		Dons.aplicar_divindade(peca, Dons.DIVINDADES.keys()[i % Dons.DIVINDADES.size()], i % 2 == 0)
+		for chave: String in peca["bonus"]:
+			var v: float = peca["bonus"][chave]
+			if float("%.4f" % v) != v:
+				limpos = false
+				exemplo = "%s=%s" % [chave, v]
+	_checa("os bônus de bênção e classe não têm ruído de ponto flutuante", limpos, exemplo)
+
+
+## D01 · Toca dos Lobos: registro, ida e volta, noite e dia, e a câmara reservada.
+func _testa_masmorra() -> void:
+	var d01 := floresta.d01
+	_checa("a D01 (Toca dos Lobos) é a única masmorra ativa", d01 != null and Masmorras.ativas() == ["d01"])
+	_checa("D02 a D08 e E01 a E04 ficam só reservadas, sem coordenada", Masmorras.TODAS.size() == 8 and Masmorras.EXPANSOES.size() == 4
+		and Masmorras.TODAS.keys().all(func(id): return not Masmorras.TODAS[id].has("posicao") and (id == "d01" or not Masmorras.TODAS[id]["ativa"])))
+	_checa("o interior fica longe do mapa e a entrada dele não está no mundo", Masmorras.dentro(d01.origem) and not Masmorras.dentro(Floresta.CAVERNA)
+		and d01.origem.x >= Masmorras.INTERIOR_X)
+	_checa("a câmara funda existe mas está reservada: sem gatilho, nada nasce lá",
+		d01.reservado_chefe_secreto != null and d01.reservado_chefe_secreto.get_meta("gatilho") == "indefinido")
+	Ciclo.parado = true
+	Ciclo.hora = 12.0
+	var casa := j.global_position
+	# ida: pisar na passagem do fundo da toca leva pra dentro (com tela escura)
+	Floresta.toca_descoberta = false
+	j.global_position = d01.entrada_area.global_position
+	await _espera(0.25)
+	_checa("pisar na passagem começa a transição", Transicao.em_andamento)
+	await _espera(1.4)
+	_checa("a passagem leva pra dentro da toca", Masmorras.dentro(j.global_position) and not Transicao.em_andamento
+		and j.global_position.distance_to(d01.origem + D01Toca.CHEGADA) < 2.0, str(j.global_position))
+	await _espera(0.4)
+	_checa("o chão da toca segura o personagem", j.is_on_floor() and absf(j.global_position.y - d01.origem.y) < 0.4, "y=%.2f" % j.global_position.y)
+	_checa("de dia a antecâmara está vazia", not is_instance_valid(d01.chefe))
+	# as paredes seguram: segurar a esquerda por 2 s não atravessa a rocha
+	j.global_position = d01.origem + Vector3(0, 0.3, -8.0)
+	Input.action_press("esquerda")
+	await _espera(2.0)
+	Input.action_release("esquerda")
+	var local := j.global_position - d01.origem
+	_checa("as paredes da toca seguram o personagem", Geometry2D.is_point_in_polygon(Vector2(local.x, local.z), PackedVector2Array(D01Toca.CONTORNO)) and local.x > -10.6,
+		"x=%.1f" % local.x)
+	# noite: o Lobisomem da Toca nasce na antecâmara, nível 25
+	Ciclo.hora = 23.0
+	d01._checar_noite()
+	_checa("à noite o Lobisomem da Toca nasce (nível 25) no meio da antecâmara", is_instance_valid(d01.chefe) and d01.chefe.nivel == 25
+		and d01.chefe.position.distance_to(d01.origem + D01Toca.CHEFE_NASCE) < 0.5)
+	_checa("o chefe secreto não nasce: nada na câmara funda", d01.get_children().filter(func(n): return n is Lobo and n.global_position.z < d01.origem.z - 25.0).is_empty())
+	# amanheceu sem luta: ele some
+	Ciclo.hora = 8.0
+	d01._checar_noite()
+	await _espera(0.2)
+	_checa("de dia, sem luta, o lobisomem some", not is_instance_valid(d01.chefe))
+	# amanhece no meio da luta: ele continua até a luta acabar
+	Ciclo.hora = 23.0
+	d01._checar_noite()
+	var em_luta := d01.chefe
+	em_luta.alertar()
+	Ciclo.hora = 8.0
+	d01._checar_noite()
+	_checa("amanheceu no meio da luta: ele não some no meio do golpe", is_instance_valid(em_luta) and D01Toca.em_luta(em_luta))
+	em_luta.estado = Lobo.Estado.VOLTANDO
+	d01._checar_noite()
+	await _espera(0.2)
+	_checa("terminada a luta, ele some", not is_instance_valid(d01.chefe))
+	# morreu na noite: não volta na mesma noite, volta na seguinte
+	Ciclo.hora = 23.0
+	d01._checar_noite()
+	d01.chefe.dano_area(99999.0, Color.WHITE, true)
+	d01._checar_noite()
+	d01._dispensar_chefe()
+	d01._checar_noite()
+	_checa("depois de morto ele não renasce na mesma noite", not is_instance_valid(d01.chefe))
+	Ciclo.hora = 8.0
+	d01._checar_noite()
+	Ciclo.hora = 23.0
+	d01._checar_noite()
+	_checa("na noite seguinte ele volta", is_instance_valid(d01.chefe))
+	d01._dispensar_chefe()
+	Ciclo.hora = 12.0
+	# volta: pisar na saída leva de volta pra boca da toca
+	j.global_position = d01.saida_area.global_position
+	await _espera(0.25)
+	await _espera(1.4)
+	_checa("a saída leva de volta pra boca da toca", not Masmorras.dentro(j.global_position)
+		and j.global_position.distance_to(Floresta.CAVERNA) < 8.0, str(j.global_position))
+	await _por(casa, Vector3.FORWARD, 0.0)
+
+
 func _testa_chefe() -> void:
 	var base := ARENA + Vector3(0, 0.05, 0)
 	j.equipar("espada")
@@ -948,7 +1044,7 @@ func _testa_chefe() -> void:
 	chefe.percepcao = 40.0
 	mundo.add_child(chefe)
 	await _espera(0.2)
-	_checa("o lobisomem é o chefe de nível 15", chefe.nivel == 15 and chefe.vida_max >= 1000.0)
+	_checa("o lobisomem é o minichefe de nível 25", chefe.nivel == 25 and chefe.vida_max >= 1000.0)
 	j.durabilidade_de_teste = true
 	var golpes := {}
 	var apanhou := false
@@ -1949,11 +2045,11 @@ func _testa_acabamento() -> void:
 			no_cajado += 1 if mat is StandardMaterial3D and mat.albedo_texture != null else 0
 	_checa("o cajado de gelo ganha textura", no_cajado >= 3, "%d partes" % no_cajado)
 	cajado.free()
-	var adaga := ArmasIniciais.modelo("adaga")
+	var adaga := ArmasIniciais.modelo("adaga_veneno")
 	var por_codigo := 0
 	for malha: MeshInstance3D in adaga.find_children("*", "MeshInstance3D", true, false):
 		por_codigo += 1 if malha.material_override is StandardMaterial3D and (malha.material_override as StandardMaterial3D).albedo_texture != null else 0
-	_checa("a adaga feita por código também ganha textura", por_codigo >= 3, "%d partes" % por_codigo)
+	_checa("a adaga feita por código (a de veneno) também ganha textura", por_codigo >= 3, "%d partes" % por_codigo)
 	adaga.free()
 	# a espada do aprendiz vem do Blender (assets/3d/armas): textura própria de cor, relevo e metal+rugosidade, 1 material só
 	var espada := ArmasIniciais.modelo("espada")
@@ -1969,6 +2065,22 @@ func _testa_acabamento() -> void:
 			materiais[mat] = true
 	_checa("a espada do aprendiz é o modelo do Blender (7 partes, mapas de cor, relevo, rugosidade e metal)", partes_blender == 7 and com_mapas == 7, "%d partes, %d com mapas" % [partes_blender, com_mapas])
 	_checa("a espada do aprendiz divide um material só", materiais.size() == 1, "%d materiais" % materiais.size())
+	for id_blender in ["adaga", "cajado"]:
+		var arma_b := ArmasIniciais.modelo(id_blender)
+		var mapas_b := 0
+		var total_b := 0
+		for malha_b: MeshInstance3D in arma_b.find_children("*", "MeshInstance3D", true, false):
+			for sb in malha_b.mesh.get_surface_count():
+				var mb := malha_b.mesh.surface_get_material(sb)
+				total_b += 1
+				mapas_b += 1 if mb is StandardMaterial3D and mb.albedo_texture != null and mb.normal_texture != null else 0
+		_checa("a %s do aprendiz é do Blender e tem textura (marcador de empunhadura incluso)" % id_blender,
+			total_b >= 6 and (mapas_b >= total_b - 1) and arma_b.find_child("Marcador_Empunhadura", true, false) != null, "%d de %d" % [mapas_b, total_b])
+		arma_b.free()
+	var cajado_b := ArmasIniciais.modelo("cajado")
+	var cristal_b := cajado_b.find_child("Marcador_Cristal", true, false) as Node3D
+	_checa("o cajado do Blender diz onde está o cristal (a magia sai dali)", cristal_b != null and cristal_b.position.y > 0.4 and cristal_b.position.y < 0.7)
+	cajado_b.free()
 	_checa("a espada tem marcadores de empunhadura e ponta (ponta a 1,14 m)",
 		espada.find_child("Marcador_Empunhadura", true, false) != null and espada.find_child("Marcador_Ponta", true, false) != null
 		and is_equal_approx((espada.find_child("Marcador_Ponta", true, false) as Node3D).position.y, 1.14))

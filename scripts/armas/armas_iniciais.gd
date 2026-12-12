@@ -73,7 +73,7 @@ static var _modelos := {}
 
 ## Armas feitas no Blender (`tools/blender/`): já vêm com textura de verdade (cor, metal+rugosidade, relevo),
 ## então não passam pelo acabamento. id da arma -> arquivo em assets/3d/armas/.
-const MODELOS_DO_BLENDER := {"espada": "espada_aprendiz"}
+const MODELOS_DO_BLENDER := {"espada": "espada_aprendiz", "adaga": "adaga_aprendiz", "cajado": "cajado_aprendiz"}
 
 static func modelo(id: String) -> Node3D:
 	if MODELOS_DO_BLENDER.has(id):

@@ -31,9 +31,11 @@ Onde a V2 conflita com decisão antiga do `AGENTS.md`, o item está marcado "a c
 | --- | --- |
 | Pipeline Blender → GLB → Godot, arma piloto **ESP-001 Espada do Aprendiz** (aço, ferro, couro com textura real) | feito, na mão do personagem |
 | Cores dos efeitos (material compartilhado pintava todas as cópias; corte estourava pra branco) | corrigido |
-| Primeira fatia: **D01 Toca dos Lobos** + **Lobo Grandão** (nível 5, Bote de Flanco) + Lobisomem nível 25 só à noite | em andamento |
+| Primeira fatia, **D01 Toca dos Lobos** por dentro (túnel, antecâmara, passagem soterrada, câmara funda reservada), entrada pela toca do mundo, Lobisomem nível 25 só à noite | feito, testado (`d01_toca.gd`, `masmorras.gd`, `transicao.gd`) |
+| Primeira fatia, **Lobo Grandão** (nível 5: aviso 0,7 s, salto de ~5 m, recuperação 0,9 s) | a fazer |
+| ESP-001, ADG-001 e CAJ-001 (espada, adagas e cajado do aprendiz) feitos no Blender, com textura | feito, na mão do personagem |
 | Arena DEV (cena isolada com boneco, spawn, reset) | a fazer |
-| Adagas, cajado e **arco novo** (conceito do arco precisa de aprovação dele antes de modelar) | a fazer |
+| **Arco novo** (conceito do arco precisa de aprovação dele antes de modelar) | a fazer |
 | Troca das habilidades dos inimigos pelas 121 do bestiário, com aviso no chão | a fazer, por região |
 | Troca das habilidades das armas, efeitos grandes (círculos rúnicos, pilares) | a fazer |
 | Catálogo de 156 armas (geradores modulares) | depois dos pilotos |

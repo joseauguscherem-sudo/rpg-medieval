@@ -281,6 +281,9 @@ func origem_magia(pela_mao_esquerda := false) -> Vector3:
 	if pela_mao_esquerda and _esqueleto:
 		return _osso_no_mundo("hand_l")
 	if is_instance_valid(_arma_visual):
+		var cristal := _arma_visual.find_child("Marcador_Cristal", true, false) as Node3D     # armas do Blender dizem onde sai a magia
+		if cristal:
+			return cristal.global_position
 		return _arma_visual.to_global(Vector3(0, 0.48, 0))
 	return global_position + Vector3.UP * 1.10
 

@@ -56,14 +56,6 @@ static func povoar(pai: Node, jogador: Jogador, floresta: Floresta) -> void:
 					Divindades.sortear(lobo, false, 0.12)
 	bando += 1
 	for t in TOCA:
-		if t[1] == 12:                      # o lugar do dono da toca é do chefe
-			var chefe := Lobisomem.new()
-			chefe.jogador = jogador
-			chefe.position = Floresta.CAVERNA + t[0]
-			chefe.percepcao = 16.0
-			chefe.floresta = floresta
-			pai.add_child(chefe)
-			continue
 		var lobo := _novo(jogador, Floresta.CAVERNA + t[0], t[1], t[2], bando)
 		lobo.percepcao = 15.0
 		lobo.dorme = t[2]

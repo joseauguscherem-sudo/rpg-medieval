@@ -1,6 +1,6 @@
 class_name Lobisomem
 extends Lobo
-## O chefe da toca (nível 15). Todo golpe avisa no chão antes de acertar.
+## O Lobisomem da Toca (nível 25), minichefe da antecâmara da D01: só nasce à noite. Todo golpe avisa no chão antes de acertar.
 ##   GARRA DUPLA   de perto: dois cortes seguidos num leque à frente
 ##   SALTO         de longe: pula no ponto marcado
 ##   PEDRA         prende o jogador no chão e deixa ele vulnerável
@@ -28,7 +28,7 @@ var _direcao_golpe := Vector3.FORWARD
 
 
 func _init() -> void:
-	nivel = 15
+	nivel = 25
 	guardiao = true
 	renasce_em = 240.0
 

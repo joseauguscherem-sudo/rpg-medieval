@@ -21,6 +21,8 @@ const CLIMAS := {
 	"fogo": [Color(0.08, 0.02, 0.03), Color(0.62, 0.2, 0.07), Color(0.32, 0.1, 0.06), 30.0, 420.0, 0.9, Color(1.0, 0.5, 0.28), 0.9, 0.9],
 	"gelo": [Color(0.12, 0.3, 0.55), Color(0.82, 0.9, 1.0), Color(0.74, 0.84, 0.97), 25.0, 380.0, 0.92, Color(0.82, 0.9, 1.0), 1.2, 0.85],
 	"tempestade": [Color(0.07, 0.08, 0.14), Color(0.32, 0.36, 0.48), Color(0.25, 0.28, 0.38), 25.0, 330.0, 0.93, Color(0.72, 0.76, 0.95), 0.8, 0.9],
+	# dentro de uma masmorra: sem sol, sem hora do dia, névoa curta e escura
+	"caverna": [Color(0.01, 0.01, 0.02), Color(0.04, 0.04, 0.06), Color(0.03, 0.035, 0.05), 6.0, 46.0, 0.94, Color(0.5, 0.55, 0.8), 0.0, 1.5],
 	"veneno": [Color(0.07, 0.12, 0.08), Color(0.42, 0.55, 0.2), Color(0.26, 0.37, 0.12), 12.0, 210.0, 0.93, Color(0.8, 0.95, 0.55), 0.9, 1.0],
 }
 
@@ -52,6 +54,8 @@ func _ready() -> void:
 
 func _qual() -> String:
 	var p := jogador.global_position
+	if Masmorras.dentro(p):
+		return "caverna"
 	if Vector2(p.x, p.z).distance_to(Relevo.TOCA) < 85.0:
 		return "mata_funda"
 	var id := Relevo.bioma(p.x, p.z)
@@ -72,8 +76,12 @@ func _process(delta: float) -> void:
 		_relogio = 0.0
 		var novo := _qual()
 		if novo != _clima:
+			var de_masmorra := novo == "caverna" or _clima == "caverna"
 			_clima = novo
 			_falta = 3.5
+			if de_masmorra:                    # entrar e sair da masmorra troca o clima na hora
+				_base = CLIMAS[novo].duplicate()
+				_falta = 0.0
 	if _falta > 0.0:
 		_falta -= delta
 		_misturar(CLIMAS[_clima], minf(1.0, delta * 1.6) if _falta > 0.0 else 1.0)
@@ -89,9 +97,10 @@ func _misturar(c: Array, peso: float) -> void:
 func _escrever() -> void:
 	if ambiente == null or sol == null:
 		return
-	var claridade := Ciclo.claridade()
+	var dentro := _clima == "caverna"              # lá dentro não existe hora do dia
+	var claridade := 1.0 if dentro else Ciclo.claridade()
 	var noite := 1.0 - claridade
-	var calor := Ciclo.calor()
+	var calor := 0.0 if dentro else Ciclo.calor()
 	var ceu := ambiente.sky.sky_material as ProceduralSkyMaterial
 	var horizonte: Color = (_base[1] as Color).lerp(NOITE_HORIZONTE, noite).lerp(QUENTE_HORIZONTE, calor * 0.62)
 	ceu.sky_top_color = (_base[0] as Color).lerp(NOITE_CEU, noite)
