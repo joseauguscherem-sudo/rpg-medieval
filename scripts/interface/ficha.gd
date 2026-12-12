@@ -10,13 +10,14 @@ var _titulo: Label
 var _aviso: Label
 var _boneco: Boneco3D
 var _linhas := {}
-var _armas: VBoxContainer
 var _lista_de_missoes: VBoxContainer
 var _col_esq: VBoxContainer          # espaços do lado esquerdo do boneco
 var _col_dir: VBoxContainer
 var _mochila: GridContainer
-var _detalhe: RichTextLabel          # o que mostra a peça sobre a qual o mouse está
-var _detalhes: Array[RichTextLabel] = []   # o painel da aba Personagem e o da aba Inventário mostram o mesmo texto
+var _barra: HBoxContainer            # habilidades e passivas equipadas (embaixo do personagem)
+var _capacidade: ProgressBar
+var _filtro := "todos"
+var _ordem := "poder"
 var _stats: RichTextLabel            # atributos do personagem (aba Personagem)
 var _rotulo_mochila: Label
 var _visto := ""                 # pra só redesenhar a lista quando mudar
@@ -54,10 +55,6 @@ func _ready() -> void:
 	_montar_personagem(abas)
 	_montar_inventario(abas)
 	_montar_evolucao(abas)
-	_armas = VBoxContainer.new()
-	_armas.name = "Habilidades"
-	_armas.add_theme_constant_override("separation", 8)
-	abas.add_child(_armas)
 	_maestria = AbaMaestria.new()
 	_maestria.jogador = jogador
 	_maestria.mudou.connect(_redesenhar)
@@ -77,16 +74,17 @@ const LADO_SLOT := 62.0
 const LADO_MOCHILA := 52.0
 const COLUNA_ESQ := ["capacete", "colete", "luvas", "botas", "escudo"]
 const COLUNA_DIR := ["capa", "anel", "brinco", "acessorio"]
-const DICA := "Passa o mouse numa peça pra ver os detalhes.\nClique numa peça vestida pra guardar, ou numa da mochila pra vestir.\n\n[color=#9ed6ff]◆[/color] tem dom único    [color=#ffd86a]✦[/color] classe divina ou amaldiçoada    [color=#7fe08a]▲[/color] melhor que a vestida"
 
 
 func _montar_personagem(abas: TabContainer) -> void:
 	var pagina := VBoxContainer.new()
 	pagina.name = "Personagem"
-	pagina.add_theme_constant_override("separation", 6)
+	pagina.add_theme_constant_override("separation", 8)
 	abas.add_child(pagina)
 	var topo := HBoxContainer.new()
-	topo.add_theme_constant_override("separation", 10)
+	topo.add_theme_constant_override("separation", 12)
+	topo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	topo.alignment = BoxContainer.ALIGNMENT_CENTER
 	pagina.add_child(topo)
 
 	_col_esq = VBoxContainer.new()
@@ -95,7 +93,7 @@ func _montar_personagem(abas: TabContainer) -> void:
 
 	var quadro := SubViewportContainer.new()
 	quadro.stretch = true
-	quadro.custom_minimum_size = Vector2(300, 470)
+	quadro.custom_minimum_size = Vector2(330, 420)
 	topo.add_child(quadro)
 	var tela := SubViewport.new()
 	tela.own_world_3d = true
@@ -118,59 +116,85 @@ func _montar_personagem(abas: TabContainer) -> void:
 	_col_dir.add_theme_constant_override("separation", 6)
 	topo.add_child(_col_dir)
 
-	var direita := VBoxContainer.new()                  # atributos em cima, detalhe da peça embaixo
-	direita.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	direita.add_theme_constant_override("separation", 8)
-	topo.add_child(direita)
-	var painel_stats := PanelContainer.new()
-	painel_stats.custom_minimum_size = Vector2(0, 285)
-	direita.add_child(painel_stats)
+	var painel_stats := PanelContainer.new()                 # atributos compactos, ocupando o resto da largura
+	painel_stats.custom_minimum_size = Vector2(360, 0)
+	topo.add_child(painel_stats)
 	_stats = RichTextLabel.new()
 	_stats.bbcode_enabled = true
 	_stats.scroll_active = false
 	_stats.add_theme_font_size_override("normal_font_size", 15)
 	painel_stats.add_child(_stats)
-	var painel := PanelContainer.new()
-	painel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	direita.add_child(painel)
-	_detalhe = _texto_de_detalhe()
-	painel.add_child(_detalhe)
+
+	_barra = HBoxContainer.new()                             # habilidades e passivas equipadas, embaixo
+	_barra.alignment = BoxContainer.ALIGNMENT_CENTER
+	_barra.add_theme_constant_override("separation", 22)
+	pagina.add_child(_barra)
 
 
-func _texto_de_detalhe() -> RichTextLabel:
-	var r := RichTextLabel.new()
-	r.bbcode_enabled = true
-	r.scroll_active = true
-	r.add_theme_font_size_override("normal_font_size", 14)
-	r.add_theme_font_size_override("bold_font_size", 16)
-	_detalhes.append(r)
-	return r
 
 
-## Aba Inventário: a mochila numa grade e, ao lado, o detalhe da peça sobre a qual o mouse está.
+
+const FILTROS := {"todos": ["Todas", []], "armaduras": ["Armaduras", ["capacete", "colete", "luvas", "botas", "escudo"]],
+	"acessorios": ["Acessórios", ["capa", "anel", "brinco", "acessorio"]]}
+const ORDENS := {"poder": "Poder", "raridade": "Raridade", "nivel": "Nível", "recente": "Chegada"}
+
+
+## Aba Inventário: grade de peças com filtro por categoria, ordenação e a capacidade da mochila (cresce com mochilas e terrenos).
+## Nada de texto fixo: o detalhe de cada peça e a comparação com a vestida aparecem no tooltip.
 func _montar_inventario(abas: TabContainer) -> void:
-	var pagina := HBoxContainer.new()
+	var pagina := VBoxContainer.new()
 	pagina.name = "Inventário"
-	pagina.add_theme_constant_override("separation", 14)
+	pagina.add_theme_constant_override("separation", 8)
 	abas.add_child(pagina)
-	var esquerda := VBoxContainer.new()
-	esquerda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pagina.add_child(esquerda)
+	var cima := HBoxContainer.new()
+	cima.add_theme_constant_override("separation", 6)
+	pagina.add_child(cima)
 	_rotulo_mochila = TemaRpg.titulo("Mochila", 22)
-	esquerda.add_child(_rotulo_mochila)
+	cima.add_child(_rotulo_mochila)
+	_capacidade = ProgressBar.new()
+	_capacidade.custom_minimum_size = Vector2(190, 16)
+	_capacidade.show_percentage = false
+	_capacidade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_capacidade.add_theme_stylebox_override("background", TemaRpg.caixa(TemaRpg.ARDOSIA_FUNDA, TemaRpg.ACO, 1, 3, 0))
+	_capacidade.add_theme_stylebox_override("fill", TemaRpg.caixa(TemaRpg.OURO_ESCURO, TemaRpg.OURO_ESCURO, 0, 3, 0))
+	cima.add_child(_capacidade)
+	var vao := Control.new()
+	vao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cima.add_child(vao)
+	var grupo_filtro := ButtonGroup.new()
+	for chave: String in FILTROS:
+		cima.add_child(_botao_de_escolha(FILTROS[chave][0], chave == _filtro, grupo_filtro, func() -> void:
+			_filtro = chave
+			_listar_itens()))
+	var barra := VSeparator.new()
+	cima.add_child(barra)
+	var grupo_ordem := ButtonGroup.new()
+	for chave: String in ORDENS:
+		cima.add_child(_botao_de_escolha(ORDENS[chave], chave == _ordem, grupo_ordem, func() -> void:
+			_ordem = chave
+			_listar_itens()))
 	var rolagem := ScrollContainer.new()
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	esquerda.add_child(rolagem)
+	pagina.add_child(rolagem)
 	_mochila = GridContainer.new()
-	_mochila.columns = 9
+	_mochila.columns = 15
 	_mochila.add_theme_constant_override("h_separation", 6)
 	_mochila.add_theme_constant_override("v_separation", 6)
 	rolagem.add_child(_mochila)
-	var painel := PanelContainer.new()
-	painel.custom_minimum_size = Vector2(430, 0)
-	pagina.add_child(painel)
-	painel.add_child(_texto_de_detalhe())
+
+
+func _botao_de_escolha(texto: String, ligado: bool, grupo: ButtonGroup, ao_escolher: Callable) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.toggle_mode = true
+	b.button_group = grupo
+	b.button_pressed = ligado
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_stylebox_override("pressed", TemaRpg.caixa(Color(0.17, 0.15, 0.1), TemaRpg.OURO, 1, 3, 8))
+	b.add_theme_color_override("font_pressed_color", TemaRpg.OURO)
+	b.pressed.connect(ao_escolher)
+	return b
 
 
 ## Um quadrado de equipamento: ícone pintado pela raridade, moldura da cor da raridade, marcas de dom e de classe.
@@ -226,43 +250,63 @@ func _listar_itens() -> void:
 		for filho in caixa.get_children():
 			caixa.remove_child(filho)
 			filho.queue_free()
+	TooltipRpg.esconder()
 	for par in [[_col_esq, COLUNA_ESQ], [_col_dir, COLUNA_DIR]]:
 		for espaco: String in par[1]:
 			var peca: Dictionary = jogador.equipamento.get(espaco, {})
 			var botao := _slot(peca, espaco, LADO_SLOT)
-			botao.mouse_entered.connect(_mostrar_peca.bind(peca, espaco, false))
-			botao.mouse_exited.connect(_mostrar_dica)
+			TooltipRpg.ligar(botao, func() -> Dictionary: return DadosTooltip.de_peca(jogador, peca, espaco, false))
 			if not peca.is_empty():
 				botao.pressed.connect(jogador.tirar.bind(espaco))
 			par[0].add_child(botao)
+	# a mochila: [posição na mochila, peça], filtrada por categoria e ordenada
+	var lista: Array = []
+	var permitidos: Array = FILTROS[_filtro][1]
 	for i in jogador.inventario.size():
 		var peca: Dictionary = jogador.inventario[i]
+		if permitidos.is_empty() or peca["espaco"] in permitidos:
+			lista.append([i, peca])
+	match _ordem:
+		"poder":
+			lista.sort_custom(func(a, b): return Itens.poder(a[1]) > Itens.poder(b[1]))
+		"raridade":
+			lista.sort_custom(func(a, b): return a[1]["raridade"] > b[1]["raridade"] or (a[1]["raridade"] == b[1]["raridade"] and Itens.poder(a[1]) > Itens.poder(b[1])))
+		"nivel":
+			lista.sort_custom(func(a, b): return a[1]["nivel"] > b[1]["nivel"])
+	for par: Array in lista:
+		var i: int = par[0]
+		var peca: Dictionary = par[1]
 		var atual: Dictionary = jogador.equipamento.get(peca["espaco"], {})
 		var melhor := atual.is_empty() or Itens.poder(peca) > Itens.poder(atual)
 		var bloqueio := Forja.impedimento(jogador, peca)
 		var botao := _slot(peca, peca["espaco"], LADO_MOCHILA, melhor and bloqueio.is_empty(), not bloqueio.is_empty())
-		botao.mouse_entered.connect(_mostrar_peca.bind(peca, peca["espaco"], true))
-		botao.mouse_exited.connect(_mostrar_dica)
+		TooltipRpg.ligar(botao, func() -> Dictionary: return DadosTooltip.de_peca(jogador, peca, peca["espaco"], true))
 		botao.disabled = not bloqueio.is_empty()
 		botao.pressed.connect(jogador.vestir.bind(i))
 		_mochila.add_child(botao)
 	_rotulo_mochila.text = "Mochila   %d / %d" % [jogador.inventario.size(), jogador.mochila_max()]
-	_atualizar_stats()
-	if jogador.inventario.is_empty():
+	_capacidade.max_value = jogador.mochila_max()
+	_capacidade.value = jogador.inventario.size()
+	if _filtro == "todos":                                  # as casas que ainda estão vazias: a mochila lê como uma grade
+		for i in maxi(0, jogador.mochila_max() - jogador.inventario.size()):
+			var vazia := Panel.new()
+			vazia.custom_minimum_size = Vector2(LADO_MOCHILA, LADO_MOCHILA)
+			vazia.add_theme_stylebox_override("panel", TemaRpg.caixa(Color(0.03, 0.04, 0.06, 0.8), Color(TemaRpg.ACO, 0.45), 1, 4, 0))
+			vazia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_mochila.add_child(vazia)
+	if lista.is_empty():
 		var nada := Label.new()
-		nada.text = "Nada ainda. Os monstros e os baús deixam cair peças."
-		nada.modulate = Color(0.6, 0.6, 0.6)
+		nada.text = "Nada aqui. Os monstros e os baús deixam cair peças." if jogador.inventario.is_empty() else "Nenhuma peça dessa categoria."
+		nada.modulate = TemaRpg.MARFIM_FRACO
 		_mochila.add_child(nada)
-	_mostrar_dica()
+	_atualizar_stats()
+	_atualizar_barra()
 
 
-func _mostrar_dica() -> void:
-	_escrever(DICA)
 
 
-func _escrever(texto: String) -> void:
-	for r in _detalhes:
-		r.text = texto
+
+
 
 
 ## Os números do personagem, como na prancha: vida, vigor, dano, defesa, crítico, velocidade, alcance e tamanho.
@@ -284,39 +328,120 @@ func _atualizar_stats() -> void:
 	_stats.text = t + "[/table]"
 
 
-## O texto de uma peça no painel da direita (e, se veio da mochila, o que está vestido no lugar).
+## Mostra o tooltip da peça num ponto fixo (pras fotos do Tab: --detalhe=capa).
+func mostrar_tooltip_de_teste(qual: String) -> void:
+	var dados := {}
+	if qual.begins_with("hab"):
+		dados = DadosTooltip.de_habilidade(jogador, int(qual.substr(3)))
+	elif qual == "passiva":
+		dados = DadosTooltip.de_passiva_da_trilha(jogador, 1)
+	elif qual.begins_with("mochila"):
+		var peca: Dictionary = jogador.inventario[int(qual.substr(7))]
+		dados = DadosTooltip.de_peca(jogador, peca, peca["espaco"], true)
+	elif jogador.equipamento.has(qual):
+		dados = DadosTooltip.de_peca(jogador, jogador.equipamento[qual], qual, false)
+	if not dados.is_empty():
+		TooltipRpg.obter(self).mostrar(dados, Vector2(420, 250) if qual.begins_with("hab") or qual == "passiva" else Vector2(300, 170))
+
+
 func _mostrar_peca(peca: Dictionary, espaco: String, da_mochila: bool) -> void:
-	if peca.is_empty():
-		_escrever("[color=#8a8f8a][b]%s[/b][/color]\nEspaço vazio." % Itens.NOMES_ESPACO[espaco])
+	TooltipRpg.obter(self).mostrar(DadosTooltip.de_peca(jogador, peca, espaco, da_mochila), Vector2(720, 140))
+
+
+## Embaixo do personagem: as habilidades de arma (ativas, suprema, mobilidade) e as passivas (trilha e dons das peças).
+## São ícones; o nome, a descrição e o que falta pra liberar aparecem no tooltip.
+func _atualizar_barra() -> void:
+	for filho in _barra.get_children():
+		_barra.remove_child(filho)
+		filho.queue_free()
+	if jogador.sem_arma:
+		var aviso := Label.new()
+		aviso.text = "Vai até o armeiro pra escolher a primeira arma: as habilidades aparecem aqui."
+		aviso.modulate = TemaRpg.MARFIM_FRACO
+		_barra.add_child(aviso)
 		return
-	var cor := (Itens.CORES[peca["raridade"]] as Color).to_html(false)
-	var t := "[font_size=21][color=#%s][b]%s[/b][/color][/font_size]\n" % [cor, peca["nome"]]
-	t += "[color=#%s]%s[/color]  ·  %s  ·  nível %d\n\n" % [cor, Itens.RARIDADES[peca["raridade"]], Itens.NOMES_ESPACO[espaco], peca["nivel"]]
-	for linha in Itens.linhas(peca):
-		t += "[color=#e9e4cf]•  %s[/color]\n" % linha
-	var dom := Dons.da_peca(peca)
-	if not dom.is_empty():
-		t += "\n[color=#9ed6ff][b]◆ Dom: %s[/b][/color]\n[color=#bfe3f7]%s[/color]\n" % [Dons.TODOS[dom]["nome"], Dons.texto_do_dom(peca)]
-	if peca.has("divindade"):
-		var maldita: bool = peca.get("amaldicoado", false)
-		var cor_divina := Dons.cor_divina(peca).lerp(Color.WHITE, 0.3).to_html(false)
-		t += "\n[color=#%s][b]✦ %s[/b][/color]\n[color=#%s]%s[/color]\n" % [cor_divina, Dons.rotulo_divino(peca), cor_divina,
-			"Alcance e tamanho dos ataques maiores, mas cobra um preço." if maldita else "Alcance e tamanho dos ataques maiores."]
-	var bloqueio := Forja.impedimento(jogador, peca)
-	if not bloqueio.is_empty():
-		t += "\n[color=#e59a7a]%s[/color]\n" % bloqueio
-	if da_mochila:
-		var atual: Dictionary = jogador.equipamento.get(espaco, {})
-		if atual.is_empty():
-			t += "\n[color=#7fe08a]Nada vestido nesse espaço.[/color]"
-		else:
-			var diferenca := Itens.poder(peca) - Itens.poder(atual)
-			t += "\n[color=#8a8f8a]Vestido agora:[/color] [color=#%s]%s[/color]  [color=%s]%s[/color]" % [
-				(Itens.CORES[atual["raridade"]] as Color).to_html(false), atual["nome"], "#7fe08a" if diferenca > 0.0 else "#e59a7a",
-				"(esta é melhor)" if diferenca > 0.0 else "(esta é pior)"]
-	else:
-		t += "\n[color=#8a8f8a]Clique pra guardar na mochila.[/color]"
-	_escrever(t)
+	var tem_arte := not jogador.arco_classico()
+	var grupos: Array = [["ATIVAS", [0, 1, 2]], ["SUPREMA", [3]], ["MOBILIDADE", [4]]]
+	for g: Array in grupos:
+		var caixa := _grupo_da_barra(g[0])
+		for n: int in g[1]:
+			var tecla: String = Jogador.LIBERA.keys()[n] if n < 4 else ""
+			var travada := n < 4 and not jogador.liberada(tecla)
+			var cor := TemaRpg.VIOLETA if n == 3 else TemaRpg.AZUL
+			var casa := _casa_da_barra(56.0, cor, travada)
+			if tem_arte:
+				casa.add_child(_arte(jogador.icone_habilidade(n)))
+			else:
+				var letra := TemaRpg.titulo(DadosTooltip.ROTULO_DA_TECLA[n], 22)
+				letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				casa.add_child(letra)
+			TooltipRpg.ligar(casa, func() -> Dictionary: return DadosTooltip.de_habilidade(jogador, n))
+			var coluna := VBoxContainer.new()
+			coluna.add_theme_constant_override("separation", 1)
+			coluna.add_child(casa)
+			var rotulo := Label.new()
+			rotulo.text = DadosTooltip.ROTULO_DA_TECLA[n]
+			rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			rotulo.add_theme_font_size_override("font_size", 12)
+			rotulo.add_theme_color_override("font_color", TemaRpg.MARFIM_FRACO)
+			coluna.add_child(rotulo)
+			caixa.get_child(1).add_child(coluna)
+		_barra.add_child(caixa)
+	var passivas := _grupo_da_barra("PASSIVAS")
+	for indice in [1, 3]:                                    # os dois passos da trilha que dão bônus
+		var liberada: bool = jogador.trilha[jogador.arma] > indice
+		var casa := _casa_da_barra(56.0, TemaRpg.VERDE, not liberada)
+		var marca := TemaRpg.titulo("◆", 24)
+		marca.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		marca.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		marca.add_theme_color_override("font_color", TemaRpg.VERDE)
+		casa.add_child(marca)
+		TooltipRpg.ligar(casa, func() -> Dictionary: return DadosTooltip.de_passiva_da_trilha(jogador, indice))
+		passivas.get_child(1).add_child(casa)
+	for espaco: String in Dons.ESPACOS:                      # o dom único de cada acessório vestido
+		var peca: Dictionary = jogador.equipamento.get(espaco, {})
+		if peca.is_empty() or Dons.da_peca(peca).is_empty():
+			continue
+		var casa := _casa_da_barra(56.0, Itens.CORES[peca["raridade"]], false)
+		casa.add_child(_arte(Itens.icone(peca)))
+		TooltipRpg.ligar(casa, func() -> Dictionary: return DadosTooltip.de_dom(peca))
+		passivas.get_child(1).add_child(casa)
+	_barra.add_child(passivas)
+
+
+func _grupo_da_barra(titulo: String) -> VBoxContainer:
+	var g := VBoxContainer.new()
+	g.add_theme_constant_override("separation", 3)
+	var t := Label.new()
+	t.text = titulo
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 11)
+	t.add_theme_color_override("font_color", TemaRpg.MARFIM_FRACO)
+	g.add_child(t)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 6)
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	g.add_child(linha)
+	return g
+
+
+func _casa_da_barra(lado: float, cor: Color, apagada: bool) -> PanelContainer:
+	var c := PanelContainer.new()
+	c.custom_minimum_size = Vector2(lado, lado)
+	c.add_theme_stylebox_override("panel", TemaRpg.caixa(Color(0.035, 0.045, 0.07, 0.96), Color(cor, 0.9), 2, 4, 3))
+	if apagada:
+		c.modulate = Color(0.5, 0.52, 0.58, 0.9)
+	return c
+
+
+func _arte(textura: Texture2D) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = textura
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
 
 
 func _montar_evolucao(abas: TabContainer) -> void:
@@ -367,49 +492,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _listar_habilidades() -> void:
-	for filho in _armas.get_children():
-		_armas.remove_child(filho)
-		filho.queue_free()
-	var titulo := Label.new()
-	titulo.add_theme_font_size_override("font_size", 21)
-	_armas.add_child(titulo)
-	if jogador.sem_arma:
-		titulo.text = "Vai até o armeiro para escolher tua primeira arma."
-		return
-	var id := jogador.arma
-	var nomes := jogador.nomes_habilidades()
-	var m: Array = jogador.maestria[id]
-	titulo.text = "%s  ·  nível %d   (+%d%% de dano)" % [jogador.nome_da_arma(), m[0], roundi((m[0] - 1) * Jogador.DANO_POR_NIVEL_DE_ARMA * 100.0)]
-	var dica := Label.new()
-	dica.text = "A arma sobe derrotando inimigos: cada nível dá 1 ponto na aba Maestria. Nos níveis 10 e 20 os golpes ficam maiores."
-	dica.modulate = Color(0.75, 0.8, 0.72)
-	_armas.add_child(dica)
-	for n in 5:
-		var linha := HBoxContainer.new()
-		linha.add_theme_constant_override("separation", 11)
-		_armas.add_child(linha)
-		if not jogador.arco_classico():
-			var arte := TextureRect.new()
-			arte.texture = jogador.icone_habilidade(n)
-			arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			arte.custom_minimum_size = Vector2(49, 49)
-			linha.add_child(arte)
-		var rotulo := Label.new()
-		var trava := ""
-		if n < 4:
-			var tecla: String = Jogador.LIBERA.keys()[n]
-			if not jogador.liberada(tecla):
-				trava = "   (travado: aba Maestria)"
-				linha.modulate = Color(0.55, 0.55, 0.55)
-		rotulo.text = "%s  ·  %s%s\n%s" % [["Q", "E", "F", "R", "Shift"][n], nomes[n], trava, jogador.descricoes_habilidades()[n]]
-		linha.add_child(rotulo)
 
 
-## Depois de gastar ponto ou trocar de arma na Maestria, o resto da ficha acompanha.
+
 func _redesenhar() -> void:
-	_listar_habilidades()
 	_listar_itens()
 	_boneco.equipar("" if jogador.sem_arma else jogador.arma, jogador.modelo_da_arma())
 
@@ -465,6 +551,7 @@ func abrir(sim: bool) -> void:
 		_redesenhar()
 		_listar_missoes()
 	_fundo.visible = sim
+	TooltipRpg.esconder()
 	jogador.em_menu = sim
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if sim else Input.MOUSE_MODE_CAPTURED
 

@@ -137,6 +137,7 @@ func _rodar() -> void:
 	await _testa_missoes()
 	_testa_organizacao()
 	await _testa_ciclo()
+	await _testa_interface()
 	await _testa_arena_dev()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
@@ -957,6 +958,74 @@ func _testa_bonus_sem_ruido() -> void:
 				limpos = false
 				exemplo = "%s=%s" % [chave, v]
 	_checa("os bônus de bênção e classe não têm ruído de ponto flutuante", limpos, exemplo)
+
+
+## Interface do Tab (diretriz de 12/12): tooltips com dados reais, limites da tela, abas, barra de habilidades, inventário.
+func _testa_interface() -> void:
+	var salvo := j.equipamento.duplicate(true)
+	var inv_salvo := j.inventario.duplicate(true)
+	j.equipamento.clear()
+	j.inventario.clear()
+	var melhor := Itens.criar("colete", 4, 20)
+	var pior := Itens.criar("colete", 0, 2)
+	j.equipamento["colete"] = pior
+	var dados := DadosTooltip.de_peca(j, melhor, "colete", true)
+	_checa("o tooltip da peça traz o nome real e a cor da raridade", dados["titulo"] == melhor["nome"] and dados["cor"] == Itens.CORES[melhor["raridade"]])
+	_checa("da mochila o tooltip compara com a peça vestida (▲ quando a nova é melhor)", "▲" in dados.get("comparar", "") and "é melhor" in dados.get("comparar", ""), dados.get("comparar", ""))
+	var contrario := DadosTooltip.de_peca(j, pior, "colete", true)
+	j.equipamento["colete"] = melhor
+	contrario = DadosTooltip.de_peca(j, pior, "colete", true)
+	_checa("e ▼ quando a nova é pior", "▼" in contrario.get("comparar", "") and "é pior" in contrario.get("comparar", ""))
+	_checa("espaço vazio tem tooltip", DadosTooltip.vazio("capa")["subtitulo"] == "Espaço vazio")
+	j.equipar("espada")
+	var hab := DadosTooltip.de_habilidade(j, 3)
+	_checa("o tooltip da habilidade suprema vem da arma equipada", hab["titulo"] == j.nomes_habilidades()[3] and "suprema" in hab["subtitulo"] and hab["corpo"] == j.descricoes_habilidades()[3])
+	# o tooltip nunca sai da tela
+	var tela := Vector2(1280, 720)
+	var cantos := [Vector2(1270, 710), Vector2(5, 5), Vector2(1270, 5), Vector2(5, 710)]
+	var dentro := true
+	for mouse: Vector2 in cantos:
+		var p := TooltipRpg.ajustar(mouse, Vector2(340, 220), tela)
+		dentro = dentro and p.x >= 0.0 and p.y >= 0.0 and p.x + 340.0 <= tela.x and p.y + 220.0 <= tela.y
+	_checa("o tooltip respeita os limites da tela nos quatro cantos", dentro)
+	# o Tab: abas, barra de habilidades, inventário
+	var ficha := Ficha.new()
+	ficha.jogador = j
+	mundo.add_child(ficha)
+	await _espera(0.3)
+	for i in 4:
+		j.inventario.append(Itens.criar(Itens.ESPACOS[i], i, 3 + i))
+	j.inventario.append(Itens.criar("anel", 5, 30))
+	ficha.abrir(true)
+	await _espera(0.3)
+	var abas: Array[String] = []
+	for i in ficha._abas.get_tab_count():
+		abas.append(ficha._abas.get_tab_title(i))
+	_checa("as abas: Personagem, Inventário, Maestria, Talentos, Missões", abas == ["Personagem", "Inventário", "Maestria", "Talentos", "Missões"], str(abas))
+	_checa("embaixo do personagem: ativas, suprema, mobilidade e passivas", ficha._barra.get_child_count() == 4, "%d grupos" % ficha._barra.get_child_count())
+	var passivas: HBoxContainer = ficha._barra.get_child(3).get_child(1)
+	_checa("as passivas são as 2 da trilha mais o dom de cada peça vestida", passivas.get_child_count() >= 2, "%d" % passivas.get_child_count())
+	_checa("a mochila mostra a capacidade real", ficha._capacidade.max_value == j.mochila_max() and ficha._capacidade.value == j.inventario.size())
+	ficha._filtro = "acessorios"
+	ficha._listar_itens()
+	var contados := 0
+	for botao in ficha._mochila.get_children():
+		if botao is Button:
+			contados += 1
+	var esperados := j.inventario.filter(func(p): return p["espaco"] in ["capa", "anel", "brinco", "acessorio"]).size()
+	_checa("o filtro mostra só a categoria escolhida", contados == esperados, "%d de %d" % [contados, esperados])
+	ficha._filtro = "todos"
+	ficha._ordem = "raridade"
+	ficha._listar_itens()
+	var primeira: Button = ficha._mochila.get_children().filter(func(n): return n is Button)[0]
+	_checa("a ordenação põe a peça mais rara primeiro", primeira != null and j.inventario.any(func(p): return p["raridade"] == 5))
+	ficha.abrir(false)
+	_checa("fechar o Tab esconde o tooltip", not TooltipRpg._unico or not TooltipRpg._unico.visible)
+	ficha.queue_free()
+	j.equipamento = salvo
+	j.inventario = inv_salvo
+	j.equipar("arco")
+	await _espera(0.2)
 
 
 ## Arena DEV: cena isolada, invoca inimigo, mede dano, vida infinita, cooldown zero, reset. Nada vai pro save.

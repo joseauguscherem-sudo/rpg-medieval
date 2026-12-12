@@ -26,7 +26,7 @@ extends Node3D
 ##   --acessorios            já veste anel, brincos, acessório e capa (foto dos dons)
 ##   --montado=cavalo        já nasce montado (cavalo ou zebra)
 ##   --terreno=campos        já é dono desse terreno (campos, vale ou brejo)
-##   --mochila=14            enche a mochila com 14 peças sorteadas; --detalhe=capa mostra os detalhes dessa peça vestida (junto de --ficha)
+##   --mochila=14            enche a mochila com 14 peças sorteadas; --detalhe=capa|hab3|passiva|mochila0 mostra o tooltip disso (junto de --ficha)
 ##   --hora=14               hora do dia da foto (0 a 24; padrão 10). Nas fotos o relógio fica parado
 ##   --viajar=nome [--antes=quadros]   um efeito de magia cruzando a tela, da esquerda pra direita
 ##   --arena[=id,nivel,quantos] [--painel]   abre a Arena DEV (cena isolada pra testar arma, habilidade e inimigo; F2 abre o painel; não grava save)
@@ -266,8 +266,8 @@ func _process(_delta: float) -> void:
 			jogador.inventario.append(Itens.sortear(14, 6, 1 + n % 5))
 	if _args.has("detalhe") and _args.has("ficha") and _frames == 9:
 		for no in find_children("*", "", true, false):
-			if no is Ficha and jogador.equipamento.has(_args["detalhe"]):
-				no._mostrar_peca(jogador.equipamento[_args["detalhe"]], _args["detalhe"], false)
+			if no is Ficha:
+				no.mostrar_tooltip_de_teste(_args["detalhe"])        # capa, hab3, passiva, mochila0...
 	if _args.has("acessorios") and _frames == 2:
 		for espaco: String in Dons.ESPACOS:
 			jogador.equipamento[espaco] = Itens.criar(espaco, 3, 10)
