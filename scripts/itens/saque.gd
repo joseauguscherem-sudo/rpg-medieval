@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	if _t < 0.5 or jogador.morto:
 		return
 	var d := jogador.global_position - global_position
-	if Vector2(d.x, d.z).length() < ALCANCE and absf(d.y) < 2.0:
+	if Vector2(d.x, d.z).length() < ALCANCE * jogador.alcance_de_pegar() and absf(d.y) < 2.0:
 		jogador.pegar_item(item)
 		Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.6, Itens.CORES[item["raridade"]], 18, 2.6, false)
 		Som.tocar(jogador, "carga_pronta", -8.0, 0.1)

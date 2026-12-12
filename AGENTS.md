@@ -36,7 +36,7 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
   em `%APPDATA%\Godot\app_userdata\RPG Medieval\` (`relevo.cache`, `cores.cache`; refaz sozinho se o código mudar).
 - Novos em 12/12: `inimigos/ecologia.gd` (bichos soltos em volta do jogador, nível pela distância da vila);
   `itens/baus.gd` + `bau.gd` (32 baús e lugares de inspeção, janela de "vasculhar" segurando E; baú pede licença);
-  `itens/licencas.gd` (Guilda de Oakhaven, NPC Iara); `itens/poderes.gd` (habilidade nos anéis, acessórios e capas: teclas Z X V).
+  `itens/licencas.gd` (Guilda de Oakhaven, NPC Iara); `itens/dons.gd` (dom único passivo nos anéis, brincos, acessórios e capas, e bênção/maldição das divindades; sem tecla).
 - `scripts/interface/` HUD, ficha do Tab, aba Maestria, roda, mapa. `scripts/itens/` itens, saque e Forja.
 - `scripts/npcs/` armeiro, comerciantes (ferreiro, alquimista), `povo.gd` (moradores das 4 cidades e a conversa) e
   `morador.gd` (corpo e passeio). `scripts/missoes/missoes.gd` as missões e regras (morador novo = uma linha em

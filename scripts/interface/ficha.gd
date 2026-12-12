@@ -142,6 +142,13 @@ func _listar_itens() -> void:
 			linha.add_theme_constant_override("icon_max_width", 24)
 			linha.pressed.connect(jogador.tirar.bind(espaco))
 		_vestidos.add_child(linha)
+		if not peca.is_empty() and Dons.ESPACOS.has(espaco):
+			var dom := Label.new()                          # o dom único e a bênção/maldição, logo abaixo da peça
+			dom.text = "      " + Dons.descricao(peca).replace("\n", "\n      ")
+			dom.add_theme_font_size_override("font_size", 12)
+			dom.add_theme_color_override("font_color", Dons.cor_divina(peca).lerp(Color.WHITE, 0.35) if peca.has("divindade") else Color("#9ed6ff"))
+			dom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_vestidos.add_child(dom)
 	if jogador.inventario.is_empty():
 		var nada := Label.new()
 		nada.text = "Nada ainda. Os monstros deixam cair peças."

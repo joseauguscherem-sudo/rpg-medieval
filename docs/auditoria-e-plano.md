@@ -36,8 +36,8 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 | Mundo vivo, spawn de monstros | `Ecologia` | feito, testado |
 | Morte sem ver o personagem torto | câmera de morte + fade | feito |
 | Ver embaixo do chão | rede de segurança no jogador (volta pra cima do relevo) | feito |
-| Mais de 8 habilidades | 5 da arma + 3 de acessórios (anel Z, acessório X, capa V), cada peça com 1 habilidade própria (9 no total, `itens/poderes.gd`) | feito, testado |
-| Acessórios com habilidade | peças novas nascem com poder; baús da vila dão logo um; casas Z X V na barra | feito (falta mostrar a descrição na ficha do Tab) |
+| Habilidade única nos acessórios | refeito a pedido dele: sem tecla, vale ao vestir. 12 dons (`itens/dons.gd`): dash infinito, fôlego infinito, salto duplo, segunda chance, regeneração, sede de sangue, fortuna, pele de pedra, passo de vento, sombra, olho certeiro, olhos do caçador. Peça pode vir abençoada ou amaldiçoada por uma divindade | feito, testado |
+| Mostrar os dons | Tab mostra dom e bênção/maldição abaixo de cada peça; HUD lista os dons ativos; aviso ao pegar | feito |
 | Montarias | cavalo comprado no estábulo; corre mais, não luta; chama com tecla | a fazer |
 | Baús e "vasculhar" | segurar E: quadradinhos enchem e revelam item por item (`itens/baus.gd`, 32 baús no mapa) | feito, testado |
 | Licenças | Arrombador (120), Explorador (260), Mestre (900), vendidas pela Iara, escrivã da Guilda em Oakhaven | feito, testado |

@@ -649,7 +649,7 @@ func _morrer() -> void:
 	_encerrar_poder()
 	velocity = Vector3.ZERO
 	_soltar_saque()
-	var moedas := maxi(1, nivel / 2) + (2 if alfa or not raridade.is_empty() else 0)
+	var moedas := jogador.com_fortuna(maxi(1, nivel / 2) + (2 if alfa or not raridade.is_empty() else 0))
 	jogador.moedas += moedas
 	jogador.abateu.emit(_nome_exibido())
 	Missoes.contar(jogador, etiquetas())
@@ -764,10 +764,10 @@ func _physics_process(delta: float) -> void:
 
 	match estado:
 		Estado.DORMINDO:
-			if presa and distancia < percepcao * 0.5:
+			if presa and distancia < percepcao * jogador.furtividade() * 0.5:
 				alertar()
 		Estado.VAGANDO:
-			if presa and distancia < percepcao:
+			if presa and distancia < percepcao * jogador.furtividade():
 				alertar()
 			else:
 				_espera -= delta
@@ -830,7 +830,7 @@ func _physics_process(delta: float) -> void:
 				_mudar(Estado.CACANDO)
 		Estado.VOLTANDO:
 			var volta := Vector3(casa.x - global_position.x, 0, casa.z - global_position.z)
-			if presa and distancia < percepcao and volta.length() < 30.0:
+			if presa and distancia < percepcao * jogador.furtividade() and volta.length() < 30.0:
 				alertar(false)
 			elif volta.length() < 1.2:
 				vida = vida_max

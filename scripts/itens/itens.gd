@@ -52,8 +52,7 @@ static func criar(espaco: String, raridade: int, nivel: int) -> Dictionary:
 	var nomes: Array = base[0]
 	var peca := {"espaco": espaco, "raridade": raridade, "nivel": nivel,
 		"nome": nomes.pick_random(), "bonus": bonus}
-	if Poderes.ESPACOS.has(espaco):
-		peca["poder"] = Poderes.sortear(espaco)             # anel, acessório e capa trazem uma habilidade
+	Dons.dar(peca)                                          # anel, brincos, acessório e capa: dom único e, às vezes, bênção ou maldição
 	return peca
 
 
@@ -79,7 +78,8 @@ static func melhorar(item: Dictionary) -> void:
 static func poder(item: Dictionary) -> float:
 	var b: Dictionary = item.get("bonus", {})
 	return b.get("vida", 0.0) / 10.0 + b.get("vigor", 0.0) / 14.0 + b.get("dano", 0.0) * 30.0 \
-		+ b.get("defesa", 0.0) * 35.0 + b.get("critico", 0.0) * 25.0
+		+ b.get("defesa", 0.0) * 35.0 + b.get("critico", 0.0) * 25.0 + b.get("velocidade", 0.0) * 30.0 + b.get("recarga", 0.0) * 25.0 \
+		+ (4.0 if item.has("dom") else 0.0)
 
 
 static func preco_de_venda(item: Dictionary) -> int:
@@ -87,26 +87,38 @@ static func preco_de_venda(item: Dictionary) -> int:
 
 
 static func titulo(item: Dictionary) -> String:
-	return "%s  (%s, nv %d)" % [item["nome"], RARIDADES[item["raridade"]].to_lower(), item["nivel"]]
+	var nome: String = item["nome"]
+	if item.has("divindade"):
+		nome += " · " + Dons.rotulo_divino(item)
+	return "%s  (%s, nv %d)" % [nome, RARIDADES[item["raridade"]].to_lower(), item["nivel"]]
+
+
+## 0.042 → "+4,2" (com sinal e vírgula).
+static func _pct(v: float) -> String:
+	return ("%+.1f" % (v * 100.0)).replace(".", ",").trim_suffix(",0")
 
 
 static func resumo(item: Dictionary) -> String:
 	var partes := []
 	var b: Dictionary = item["bonus"]
 	if b.has("vida"):
-		partes.append("+%d vida" % b["vida"])
+		partes.append("%+d vida" % b["vida"])
 	if b.has("vigor"):
-		partes.append("+%d vigor" % b["vigor"])
+		partes.append("%+d fôlego" % b["vigor"])
 	if b.has("dano"):
-		partes.append("+%s%% dano" % String.num(b["dano"] * 100.0, 1))
+		partes.append("%s%% dano" % _pct(b["dano"]))
 	if b.has("defesa"):
-		partes.append("+%s%% defesa" % String.num(b["defesa"] * 100.0, 1))
+		partes.append("%s%% defesa" % _pct(b["defesa"]))
 	if b.has("critico"):
-		partes.append("+%s%% crítico" % String.num(b["critico"] * 100.0, 1))
+		partes.append("%s%% crítico" % _pct(b["critico"]))
 	if b.has("passo"):
 		var passo := roundi(b["passo"] * 100.0)
 		partes.append("%+d%% movimento" % passo)
-	if Poderes.ESPACOS.has(item["espaco"]):
-		var id := Poderes.da_peca(item)
-		partes.append("[%s] %s" % [Poderes.TECLAS[Poderes.ESPACOS.find(item["espaco"])], Poderes.TODOS[id]["nome"]])
+	if b.has("velocidade"):
+		partes.append("%s%% velocidade" % _pct(b["velocidade"]))
+	if b.has("recarga"):
+		partes.append("%s%% recarga" % _pct(b["recarga"]))
+	var dom := Dons.resumo(item)
+	if not dom.is_empty():
+		partes.append(dom)
 	return " · ".join(partes)

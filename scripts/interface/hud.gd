@@ -13,6 +13,8 @@ var _barra_xp: ProgressBar
 var _barra_carga: ProgressBar
 var _barra_arma: ProgressBar
 var _txt_arma: Label
+var _txt_dons: Label                 # os dons dos acessórios vestidos
+var _dons_visto := ""
 var _noticias: VBoxContainer
 var _historico: VBoxContainer     # quem tu matou e quem te matou
 var _bolsa: Label                 # poções e minério
@@ -68,6 +70,8 @@ func _ready() -> void:
 	_txt_classe.position = Vector2(24, 16)
 	_txt_arma = _rotulo(14, Estilo.FRACO)
 	_txt_arma.position = Vector2(24, 42)
+	_txt_dons = _rotulo(13, Color("#9ed6ff"))
+	_txt_dons.position = Vector2(24, 74)
 	_barra_arma = Estilo.barra(Estilo.DESTAQUE, 1)
 	_barra_arma.position = Vector2(24, 62)
 	_barra_arma.custom_minimum_size = Vector2(180, 4)
@@ -263,6 +267,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	var nome: String = "Aventureiro" if jogador.sem_arma else ArmasIniciais.DADOS[jogador.arma][0]
 	_txt_classe.text = "Nível %d    ·    %d moedas" % [jogador.nivel, jogador.moedas]
+	var dons := ""
+	for espaco: String in Dons.ESPACOS:
+		var peca: Dictionary = jogador.equipamento.get(espaco, {})
+		if not peca.is_empty():
+			dons += "◆ %s%s\n" % [Dons.TODOS[Dons.da_peca(peca)]["nome"], "  (maldito)" if peca.get("amaldicoado", false) else ""]
+	if dons != _dons_visto:
+		_dons_visto = dons
+		_txt_dons.text = dons
 	_barra_vida.max_value = jogador.vida_max
 	_barra_vida.value = jogador.vida
 	_txt_vida.text = "%d / %d" % [ceili(jogador.vida), ceili(jogador.vida_max)]
@@ -402,7 +414,7 @@ func _montar_habilidades() -> void:
 	_roda = roda
 	roda.jogador = jogador
 	roda.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ancorar(roda, Control.PRESET_CENTER_BOTTOM, Rect2(-226, -80, 452, 68))
+	_ancorar(roda, Control.PRESET_CENTER_BOTTOM, Rect2(-146, -80, 292, 68))
 	add_child(roda)
 
 

@@ -129,7 +129,7 @@ func encher(sorte: int) -> void:
 	for i in quantos:
 		var peca := Itens.sortear(nivel, sorte, minimo)
 		if i == 0 and id.begins_with("oak_"):            # os baús da vila dão logo um acessório com habilidade
-			peca = Itens.criar(Poderes.ESPACOS.pick_random(), 0, nivel)
+			peca = Itens.criar(Dons.ESPACOS.pick_random(), 0, nivel)
 		conteudo.append({"item": peca})
 	conteudo.append({"moedas": roundi(nivel * randf_range(4.0, 8.0) * (1 + tier + (1 if tipo == "ruina" else 0)))})
 	conteudo.shuffle()

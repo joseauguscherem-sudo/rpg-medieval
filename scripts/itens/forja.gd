@@ -62,6 +62,9 @@ static func descricao(peca: Dictionary) -> String:
 	var poder: String = peca.get("descricao", "")
 	if not poder.is_empty():
 		info += "\n" + poder
+	var dom := Dons.descricao(peca)
+	if not dom.is_empty():
+		info += "\n" + dom
 	return info
 
 

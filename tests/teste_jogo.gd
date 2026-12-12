@@ -121,7 +121,7 @@ func _rodar() -> void:
 	await _testa_relevo()
 	await _testa_ecologia()
 	await _testa_baus()
-	await _testa_poderes()
+	await _testa_dons()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
@@ -1626,74 +1626,228 @@ func _testa_baus() -> void:
 	j.moedas = 0
 
 
-## Cada habilidade de acessório faz o que promete, usando a tecla certa e respeitando a recarga.
-func _testa_poderes() -> void:
+## Dons dos acessórios: valem sozinhos ao vestir (sem tecla), cada um faz o que diz; peças podem ser abençoadas ou amaldiçoadas.
+func _testa_dons() -> void:
 	j.invulneravel = false
-	j.durabilidade_de_teste = true
-	var equipado_antes: Dictionary = j.equipamento.duplicate(true)
-	_checa("passa de 8 habilidades: 5 da arma + 3 de acessório", Poderes.ESPACOS.size() + 5 >= 8)
-	var feitos := 0
-	for id: String in Poderes.TODOS:
-		var espaco: String = Poderes.TODOS[id]["espaco"]
-		var k := Poderes.ESPACOS.find(espaco)
-		var peca := Itens.criar(espaco, 2, 10)
-		peca["poder"] = id
-		j.equipamento = {espaco: peca}
-		j.recarga_poder = [0.0, 0.0, 0.0]
-		j.furia = 0.0
-		j.escudo_de_luz = 0.0
-		j.vento = 0.0
-		await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
-		j.vida = 30.0
-		var alvo := _lobo(ARENA + Vector3(0, 0.05, -3.0), 8, 0, 0.0)
-		alvo.preso = 0.0
-		await _espera(0.2)
-		var vida_antes := alvo.vida
-		var dano_antes := j.multiplicador_dano()
-		await _toque("poder_%d" % (k + 1))
-		await _espera(0.15)
-		var ok := false
-		match id:
-			"nova_de_brasa", "geada_do_anel", "raios_do_anel", "manto_de_espinhos":
-				ok = alvo.vida < vida_antes
-				if id in ["geada_do_anel", "manto_de_espinhos"]:
-					ok = ok and alvo.lento > 0.0
-			"luz_curativa":
-				ok = j.vida > 30.0
-			"escudo_de_luz":
-				ok = j.escudo_de_luz > 0.0
-			"furia":
-				ok = j.furia > 0.0 and j.multiplicador_dano() > dano_antes * 1.2
-			"vento_leve":
-				ok = j.vento > 0.0
-			"veu_de_neblina":
-				ok = alvo.preso > 0.0
-		_checa("poder %s (%s) funciona" % [Poderes.TODOS[id]["nome"], Poderes.TECLAS[k]], ok)
-		feitos += ok as int
-		_checa("  e entra em recarga", j.recarga_poder[k] > 0.0, "%.0f s" % j.recarga_poder[k])
-		var recarga_antes: float = j.recarga_poder[k]
-		await _toque("poder_%d" % (k + 1))
-		_checa("  e não dispara de novo durante a recarga", j.recarga_poder[k] <= recarga_antes)
-		alvo.queue_free()
-		await _espera(0.2)
-	_checa("todos os poderes dos acessórios funcionam", feitos == Poderes.TODOS.size(), "%d de %d" % [feitos, Poderes.TODOS.size()])
-	# acessório novo sempre tem poder; o baú da vila dá um
-	var com_poder := 0
-	for n in 60:
-		var a := Itens.sortear(10, 0)
-		if Poderes.ESPACOS.has(a["espaco"]):
-			com_poder += 1 if a.has("poder") and Poderes.TODOS.has(a["poder"]) and Poderes.TODOS[a["poder"]]["espaco"] == a["espaco"] else 0
-		else:
-			com_poder += 1 if not a.has("poder") else 0
-	_checa("anel, acessório e capa nascem com poder do espaço certo; o resto, sem", com_poder == 60, "%d de 60" % com_poder)
-	var velha := {"espaco": "anel", "raridade": 1, "nivel": 3, "nome": "Anel velho", "bonus": {"critico": 0.01}}
-	_checa("peça de antes dos poderes ganha o dela", Poderes.da_peca(velha) != "" and velha.has("poder"))
-	j.equipamento = equipado_antes
-	j.recarga_poder = [0.0, 0.0, 0.0]
-	j.furia = 0.0
-	j.escudo_de_luz = 0.0
-	j.vento = 0.0
 	j.durabilidade_de_teste = false
+	var equipado_antes: Dictionary = j.equipamento.duplicate(true)
+	var vestir := func(id: String, raridade := 3, nivel := 10, divindade := "", maldito := false) -> Dictionary:
+		var espaco: String = Dons.TODOS[id]["espaco"]
+		var peca := Itens.criar(espaco, raridade, nivel)
+		peca.erase("divindade")
+		peca["dom"] = id
+		if divindade != "":
+			Dons.aplicar_divindade(peca, divindade, maldito)
+		j.equipamento = {espaco: peca}
+		return peca
+	_checa("são 12 dons e nenhum precisa de tecla", Dons.TODOS.size() == 12 and not InputMap.has_action("poder_1"))
+
+	# Pés de vento: dash sem custo e sem espera
+	vestir.call("dash_infinito")
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j.vigor = j.vigor_max
+	var gasto := false
+	var esperou := false
+	for n in 3:
+		await _toque("dash")
+		await _espera(0.9)
+		gasto = gasto or j.vigor < j.vigor_max - 1.0
+		esperou = esperou or j.recarga_dash > 0.0
+	_checa("Pés de vento: dash três vezes seguidas sem gastar fôlego nem esperar", not gasto and not esperou)
+	vestir.call("folego_infinito")
+	_checa("Fôlego de dragão: o dash não custa nada", j._custo_dash(30.0) == 0.0)
+	j.equipamento = {}
+	_checa("sem o dom o dash custa", j._custo_dash(30.0) == 30.0)
+
+	# Fôlego de dragão: correr não cansa
+	vestir.call("folego_infinito")
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j.vigor = j.vigor_max
+	j._combate = 5.0
+	Input.action_press("frente")
+	Input.action_press("correr")
+	await _espera(2.0)
+	Input.action_release("frente")
+	Input.action_release("correr")
+	_checa("Fôlego de dragão: correr na luta não gasta fôlego", j.vigor >= j.vigor_max - 1.0, "%.0f / %.0f" % [j.vigor, j.vigor_max])
+	j.equipamento = {}
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j.vigor = j.vigor_max
+	j._combate = 5.0
+	Input.action_press("frente")
+	Input.action_press("correr")
+	await _espera(2.0)
+	Input.action_release("frente")
+	Input.action_release("correr")
+	_checa("(sem o dom, correr na luta cansa)", j.vigor < j.vigor_max - 5.0, "%.0f" % j.vigor)
+
+	# bônus que entram no cálculo
+	j.equipamento = {}
+	var critico_base := j.bonus("critico")
+	var defesa_base := j.bonus("defesa")
+	var velocidade_base := j.bonus("velocidade")
+	vestir.call("olho_certeiro")
+	_checa("Olho certeiro aumenta o crítico", j.bonus("critico") > critico_base + 0.05)
+	vestir.call("pele_de_pedra")
+	_checa("Pele de pedra aumenta a defesa", j.bonus("defesa") > defesa_base + 0.03)
+	vestir.call("passo_de_vento")
+	_checa("Passo de vento aumenta a velocidade", j.bonus("velocidade") > velocidade_base + 0.04)
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j.equipamento = {}
+	await _espera(0.3)
+	var ini := j.global_position
+	Input.action_press("frente")
+	Input.action_press("correr")
+	await _espera(1.0)
+	Input.action_release("frente")
+	Input.action_release("correr")
+	var sem_dom := ini.distance_to(j.global_position)
+	vestir.call("passo_de_vento", 4, 20)
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	ini = j.global_position
+	Input.action_press("frente")
+	Input.action_press("correr")
+	await _espera(1.0)
+	Input.action_release("frente")
+	Input.action_release("correr")
+	var com_dom := ini.distance_to(j.global_position)
+	_checa("Passo de vento: anda mais longe no mesmo tempo", com_dom > sem_dom * 1.08, "%.2f m contra %.2f m" % [com_dom, sem_dom])
+	j.equipamento = {}
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	var pele_sem := j.vida_max
+	j.vida = j.vida_max
+	j.receber_dano(20.0, false)
+	var dano_sem: float = pele_sem - j.vida
+	vestir.call("pele_de_pedra", 4, 20)
+	j.vida = j.vida_max
+	j.receber_dano(20.0, false)
+	_checa("Pele de pedra: leva menos dano", pele_sem - j.vida < dano_sem * 0.9, "%.1f contra %.1f" % [pele_sem - j.vida, dano_sem])
+
+	# Regeneração
+	vestir.call("regeneracao", 3, 10)
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j.vida = j.vida_max * 0.3
+	j._combate = 0.0
+	var antes := j.vida
+	await _espera(5.0)
+	_checa("Regeneração: a vida volta sozinha", j.vida > antes + 1.0, "%.1f -> %.1f" % [antes, j.vida])
+
+	# Sede de sangue e Fortuna: ao derrotar
+	vestir.call("sede_de_sangue", 3, 10)
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j.vida = j.vida_max * 0.3
+	var presa := _lobo(ARENA + Vector3(0, 0.05, -8.0), 8, 0, 0.0)
+	await _espera(0.2)
+	var vida_antes := j.vida
+	presa.dano_area(99999.0, Color.WHITE)
+	await _espera(0.3)
+	_checa("Sede de sangue: derrotar cura", j.vida > vida_antes + 1.0, "%.1f -> %.1f" % [vida_antes, j.vida])
+	presa.queue_free()
+	j.equipamento = {}
+	var moedas0 := j.moedas
+	var lobo_a := _lobo(ARENA + Vector3(0, 0.05, -8.0), 20, 0, 0.0)
+	await _espera(0.2)
+	lobo_a.dano_area(99999.0, Color.WHITE)
+	await _espera(0.3)
+	var base_moedas := j.moedas - moedas0
+	lobo_a.queue_free()
+	vestir.call("fortuna", 4, 20)
+	var moedas1 := j.moedas
+	var lobo_b := _lobo(ARENA + Vector3(0, 0.05, -8.0), 20, 0, 0.0)
+	await _espera(0.2)
+	lobo_b.dano_area(99999.0, Color.WHITE)
+	await _espera(0.3)
+	_checa("Fortuna: dá mais moedas", j.moedas - moedas1 > base_moedas, "%d contra %d" % [j.moedas - moedas1, base_moedas])
+	lobo_b.queue_free()
+
+	# Salto duplo
+	j.equipamento = {}
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	await _toque("pular")
+	await _espera(0.55)
+	await _toque("pular")
+	await physics_frame
+	var sem_duplo := j.velocity.y
+	vestir.call("salto_duplo", 3, 10)
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	await _toque("pular")
+	await _espera(0.55)
+	await _toque("pular")
+	await physics_frame
+	_checa("Salto duplo: dá pra pular de novo no ar", j.velocity.y > 3.0 and j.velocity.y > sem_duplo + 3.0, "%.1f contra %.1f" % [j.velocity.y, sem_duplo])
+	await _espera(1.5)
+
+	# Segunda chance
+	vestir.call("segunda_chance", 3, 10)
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j._segunda_chance = 0.0
+	j.vida = 5.0
+	j.invulneravel = false
+	j.receber_dano(500.0, false)
+	_checa("Segunda chance: um golpe fatal deixa com vida", not j.morto and j.vida > 10.0, "vida %.0f" % j.vida)
+	_checa("  e só vale de novo depois de um tempo", j._segunda_chance > 30.0, "%.0f s" % j._segunda_chance)
+	await _espera(1.5)
+	j.vida = 5.0
+	j.receber_dano(500.0, false)
+	_checa("  um segundo golpe fatal logo depois mata", j.morto)
+	await _espera(3.5)
+	j.equipamento = {}
+	j._segunda_chance = 0.0
+
+	# Sombra: o lobo só percebe mais de perto
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	var vigia := _lobo(ARENA + Vector3(0, 0.05, -12.0), 6, 0, 15.0)
+	await _espera(0.8)
+	var notou_sem := vigia.estado == Lobo.Estado.CACANDO
+	vigia.queue_free()
+	vestir.call("sombra", 4, 20, "vaelith", true)
+	var oculto := _lobo(ARENA + Vector3(0, 0.05, -12.0), 6, 0, 15.0)
+	await _espera(0.8)
+	_checa("Sombra: o lobo que te notaria a 12 m não percebe", notou_sem and oculto.estado != Lobo.Estado.CACANDO, "sem: %s, com: %s" % [notou_sem, oculto.estado])
+	oculto.queue_free()
+
+	# Olhos do caçador
+	vestir.call("olhos_do_cacador", 3, 10)
+	_checa("Olhos do caçador: vasculha mais rápido e pega de mais longe", j.velocidade_de_busca() > 1.1 and j.alcance_de_pegar() > 1.1)
+	j.equipamento = {}
+
+	# bênção e maldição
+	var abencoadas := 0
+	var amaldicoadas := 0
+	var coerentes := true
+	for n in 400:
+		var a := Itens.criar(Dons.ESPACOS.pick_random(), randi() % 5, 1 + randi() % 30)
+		coerentes = coerentes and a.has("dom") and Dons.TODOS[a["dom"]]["espaco"] == a["espaco"] and Dons.TODOS[a["dom"]]["min"] <= a["raridade"]
+		if a.has("divindade"):
+			if a["amaldicoado"]:
+				amaldicoadas += 1
+			else:
+				abencoadas += 1
+	_checa("os acessórios nascem com dom do espaço certo (e da raridade certa)", coerentes)
+	_checa("alguns nascem abençoados e outros amaldiçoados", abencoadas > 40 and amaldicoadas > 20 and abencoadas > amaldicoadas, "%d e %d de 400" % [abencoadas, amaldicoadas])
+	var sem_dom_nas_outras := true
+	for n in 60:
+		var o := Itens.criar(["capacete", "colete", "luvas", "botas", "escudo"].pick_random(), 2, 8)
+		sem_dom_nas_outras = sem_dom_nas_outras and not o.has("dom") and not o.has("divindade")
+	_checa("capacete, colete, luvas, botas e escudo não têm dom", sem_dom_nas_outras)
+	var base := Itens.criar("anel", 2, 10)
+	base.erase("divindade")
+	var abencoada := base.duplicate(true)
+	Dons.aplicar_divindade(abencoada, "korgar", false)
+	var maldita := base.duplicate(true)
+	Dons.aplicar_divindade(maldita, "korgar", true)
+	_checa("bênção dá bônus extra e a maldição dá mais, mas cobra",
+		abencoada["bonus"].get("dano", 0.0) > base["bonus"].get("dano", 0.0) and maldita["bonus"]["dano"] > abencoada["bonus"]["dano"]
+		and maldita["bonus"].get("vida", 0.0) < base["bonus"].get("vida", 0.0))
+	_checa("o nome mostra bênção ou maldição", Itens.titulo(abencoada).contains("Bênção de Korgar") and Itens.titulo(maldita).contains("Maldição de Korgar"))
+	_checa("o dom é maior numa peça maldita", Dons.forca(maldita) > Dons.forca(abencoada) and Dons.forca(abencoada) > Dons.forca(base))
+	var velha := {"espaco": "anel", "raridade": 1, "nivel": 3, "nome": "Anel velho", "bonus": {"critico": 0.01}, "poder": "nova_de_brasa"}
+	_checa("peça de antes dos dons ganha o dela", Dons.da_peca(velha) != "" and Dons.TODOS.has(velha["dom"]))
+	_checa("a descrição aparece na dica", Forja.descricao(abencoada).contains("Dom único"))
+
+	j.equipamento = equipado_antes
+	j.durabilidade_de_teste = false
+	j.vida = j.vida_max
 
 
 func _testa_comerciantes() -> void:

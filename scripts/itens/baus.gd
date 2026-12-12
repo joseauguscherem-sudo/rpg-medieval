@@ -203,7 +203,7 @@ func _avancar(delta: float) -> void:
 	var i := b.revelado.find(false)
 	if i < 0:
 		return
-	var rapidez: float = 1.0 + SORTE_DO_BAU * jogador.atributos.get("sorte", 0)
+	var rapidez: float = (1.0 + SORTE_DO_BAU * jogador.atributos.get("sorte", 0)) * jogador.velocidade_de_busca()
 	b.progresso[i] += delta * rapidez
 	var total := b.tempo_de(i)
 	_desenhar(i, clampf(b.progresso[i] / total, 0.0, 1.0))

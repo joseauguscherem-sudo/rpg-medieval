@@ -23,7 +23,7 @@ extends Node3D
 ##   --camera=x,y,z,ax,ay,az  câmera livre em (x,y,z) olhando pra (ax,ay,az), sem a interface
 ##   --semnevoa              desliga a névoa (foto do mundo inteiro de cima)
 ##   --morrer=quadros        o personagem morre esse tanto de quadros antes da foto
-##   --acessorios            já veste anel, acessório e capa (foto da barra de habilidades)
+##   --acessorios            já veste anel, brincos, acessório e capa (foto dos dons)
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -207,8 +207,8 @@ func _process(_delta: float) -> void:
 		jogador.foco = 1.0
 		Input.action_press(_args["usar"])
 	if _args.has("acessorios") and _frames == 2:
-		for espaco: String in Poderes.ESPACOS:
-			jogador.equipamento[espaco] = Itens.criar(espaco, 2, 10)
+		for espaco: String in Dons.ESPACOS:
+			jogador.equipamento[espaco] = Itens.criar(espaco, 3, 10)
 	if _args.has("morrer") and _frames == int(_args.get("quadros", "90")) - int(_args["morrer"]):
 		jogador.vida = 0.0
 		jogador._cair()

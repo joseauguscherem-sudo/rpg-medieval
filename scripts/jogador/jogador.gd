@@ -41,11 +41,8 @@ var minerio := 0                   # cai dos bandidos, elfos, ogros e dragões; 
 var pocoes := {"vida": 0, "foco": 0, "resistencia": 0, "velocidade": 0}
 var _resistindo := 0.0             # tônico de casca de pedra
 var _ligeiro := 0.0                # passos leves
-var recarga_poder := [0.0, 0.0, 0.0]  # habilidades dos acessórios: anel (Z), acessório (X), capa (V)
-var furia := 0.0                      # segundos de fúria (poder de acessório)
-var furia_bonus := 0.0
-var escudo_de_luz := 0.0              # segundos de escudo de luz (poder de acessório)
-var vento := 0.0                      # segundos de vento leve (poder de acessório)
+var _segunda_chance := 0.0         # segundos até o dom "Segunda chance" voltar a valer
+var _pulo_dom := true                  # ainda tem o pulo extra do dom "Salto duplo" nesse salto
 var _espera_pocao := 0.0
 var arma := "arco"
 var arma_escolhida := false
@@ -229,7 +226,7 @@ func bonus(chave: String) -> float:
 	var total := 0.0 if sem_arma else Maestria.bonus(arma, trilha[arma], chave)
 	for peca: Dictionary in equipamento.values():
 		total += peca["bonus"].get(chave, 0.0)
-	return total
+	return total + _bonus_dos_dons(chave)
 
 
 func foi_critico() -> bool:
@@ -255,6 +252,9 @@ func pegar_item(peca: Dictionary) -> void:
 	var melhor := pode and not vestiu and Itens.poder(peca) > Itens.poder(atual)
 	var resto := " — vestido" if vestiu else (" — melhor que o teu: Tab" if melhor else "")
 	avisar.emit(Itens.titulo(peca) + resto, Itens.CORES[peca["raridade"]])
+	var dom_novo := Dons.resumo(peca)
+	if not dom_novo.is_empty():
+		avisar.emit(dom_novo, Dons.cor_divina(peca) if peca.has("divindade") else Color("#9ed6ff"))
 	Progresso.salvar(self)
 
 
@@ -496,6 +496,7 @@ func _ready() -> void:
 	_montar_corpo()
 	_montar_camera()
 	_montar_efeitos()
+	abateu.connect(_ao_abater)
 
 
 func definir_angulo(yaw_graus: float, pitch_rad: float) -> void:
@@ -633,7 +634,7 @@ func gastar_ponto(chave: String) -> void:
 func ganhar_xp(base: int, nivel_monstro: int) -> int:
 	# monstro mais forte que você vale mais; mais fraco vale menos (nunca zero)
 	var fator := clampf(1.0 + 0.1 * (nivel_monstro - nivel), 0.25, 1.5)
-	var ganho := maxi(1, roundi(base * fator))
+	var ganho := maxi(1, roundi(base * fator * (1.0 + 0.01 * numero_do_dom("fortuna", "m"))))
 	xp += ganho
 	var subiu := false
 	ganhar_xp_arma(ganho)
@@ -655,8 +656,7 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 func multiplicador_dano() -> float:
 	var da_arma := 1.0 + DANO_POR_NIVEL_DE_ARMA * (nivel_arma() - 1)
 	var do_alto := 1.0 + BONUS_DA_NUVEM if nuvem != null and nuvem.carregada else 1.0
-	var da_furia := 1.0 + furia_bonus if furia > 0.0 else 1.0
-	return (1.0 + 0.05 * atributos["forca"]) * da_arma * (1.0 + bonus("dano")) * do_alto * da_furia
+	return (1.0 + 0.05 * atributos["forca"]) * da_arma * (1.0 + bonus("dano")) * do_alto
 
 
 func receber_dano(quanto: float, fisico_direto := true) -> void:
@@ -683,8 +683,9 @@ func receber_dano(quanto: float, fisico_direto := true) -> void:
 		quanto *= 1.35
 	if _resistindo > 0.0:
 		quanto *= 0.75
-	if escudo_de_luz > 0.0:
-		quanto *= 0.5
+	if vida - quanto <= 0.0 and _segunda_chance <= 0.0 and dom("segunda_chance") > 0.0:
+		_usar_segunda_chance()
+		return
 	vida = maxf(1.0 if durabilidade_de_teste else 0.0, vida - quanto)
 	_sem_dano = 0.0
 	marcar_combate()
@@ -745,9 +746,6 @@ func marcar_agressor(quem: Node3D, nome: String, golpe: String) -> void:
 
 
 func _cair() -> void:
-	furia = 0.0
-	escudo_de_luz = 0.0
-	vento = 0.0
 	poderes_da_forja.carga_dos_touros = 0.0
 	cego = 0.0
 	_empurrado = Vector3.ZERO
@@ -832,7 +830,6 @@ func _ler_intencao() -> Dictionary:
 		"chuva": Input.is_action_just_pressed("hab_r"),
 		"cancelar": Input.is_action_just_pressed("mirar"),
 		"pocao": _pocao_pedida(),
-		"poder": _poder_pedido(),
 	}
 
 
@@ -927,42 +924,93 @@ func melhorar_peca(espaco: String) -> String:
 	return "Pronto: %s +%d." % [peca["nome"], peca["melhoria"]]
 
 
-## Usa a habilidade do acessório vestido (0 anel, 1 acessório, 2 capa), se estiver pronta.
-func usar_poder(indice: int) -> bool:
-	var peca: Dictionary = equipamento.get(Poderes.ESPACOS[indice], {})
-	if morto or peca.is_empty() or recarga_poder[indice] > 0.0:
-		return false
-	var id := Poderes.da_peca(peca)
-	if id.is_empty():
-		return false
-	recarga_poder[indice] = Poderes.recarga(id, peca)
-	Poderes.usar(self, id, peca)
-	_marcar_combate_se_tem_alvo()
-	return true
+# ---------------------------------------------------------------- dons dos acessórios
+
+## Soma da força do dom "id" nas peças vestidas (0 se nenhuma tem).
+func dom(id: String) -> float:
+	var total := 0.0
+	for peca: Dictionary in equipamento.values():
+		if Dons.da_peca(peca) == id:
+			total += Dons.forca(peca)
+	return total
 
 
-func _marcar_combate_se_tem_alvo() -> void:
-	if not Alvos.perto(get_parent(), global_position, 12.0).is_empty():
-		marcar_combate()
+## Um número do dom (as chaves "n" e "m" de Dons.numeros), somado nas peças vestidas.
+func numero_do_dom(id: String, chave := "n") -> float:
+	var total := 0.0
+	for peca: Dictionary in equipamento.values():
+		if Dons.da_peca(peca) == id:
+			total += Dons.numeros(id, Dons.forca(peca), peca["raridade"]).get(chave, 0.0)
+	return total
 
 
-func _poder_pedido() -> int:
-	for k in 3:
-		if Input.is_action_just_pressed("poder_%d" % (k + 1)):
-			return k
-	return -1
+func _bonus_dos_dons(chave: String) -> float:
+	match chave:
+		"critico":
+			return numero_do_dom("olho_certeiro") * 0.01
+		"defesa":
+			return numero_do_dom("pele_de_pedra") * 0.01
+		"velocidade":
+			return numero_do_dom("passo_de_vento") * 0.01
+	return 0.0
+
+
+## O dash e a esquiva não custam nada com "Pés de vento" ou "Fôlego de dragão".
+func _custo_dash(base: float) -> float:
+	return 0.0 if dom("dash_infinito") > 0.0 or dom("folego_infinito") > 0.0 else base
+
+
+func furtividade() -> float:
+	return 1.0 - minf(0.55, numero_do_dom("sombra") * 0.01)
+
+
+func velocidade_de_busca() -> float:
+	return 1.0 + numero_do_dom("olhos_do_cacador") * 0.01
+
+
+func alcance_de_pegar() -> float:
+	return 1.0 + numero_do_dom("olhos_do_cacador") * 0.01
+
+
+## Moedas que um inimigo derrotado dá a esse jogador (dom "Fortuna").
+func com_fortuna(moedas: int) -> int:
+	return roundi(moedas * (1.0 + 0.01 * numero_do_dom("fortuna")))
+
+
+func _ao_abater(_quem: String) -> void:
+	var cura := numero_do_dom("sede_de_sangue")
+	if cura > 0.0 and not morto:
+		vida = minf(vida_max, vida + vida_max * cura * 0.01)
+		Efeitos.numero(get_parent(), global_position + Vector3(0, 2.2, 0), "+%d vida" % roundi(vida_max * cura * 0.01), Color("#ff7a7a"))
+
+
+func _usar_segunda_chance() -> void:
+	var melhor: Dictionary = {}
+	for peca: Dictionary in equipamento.values():
+		if Dons.da_peca(peca) == "segunda_chance":
+			melhor = peca
+	var n := Dons.numeros("segunda_chance", Dons.forca(melhor), melhor["raridade"])
+	_segunda_chance = n["m"]
+	vida = vida_max * n["n"] * 0.01
+	_sem_dano = 0.0
+	invulneravel = true
+	get_tree().create_timer(1.2).timeout.connect(func(): invulneravel = false if not dando_dash else invulneravel)
+	avisar.emit("Segunda chance!", Color("#ffe9a0"))
+	Efeitos.onda(get_parent(), global_position + Vector3.UP * 0.2, Vector3.UP, Color("#ffe9a0"), 4.0, 0.6)
+	Efeitos.explosao(get_parent(), global_position + Vector3.UP, Color("#ffe9a0"), 30, 3.5, false)
+	Som.tocar(self, "nivel", -4.0, 0.0)
 
 
 func _aplicar(i: Dictionary, delta: float) -> void:
 	_resistindo = maxf(0.0, _resistindo - delta)
 	_ligeiro = maxf(0.0, _ligeiro - delta)
-	furia = maxf(0.0, furia - delta)
-	escudo_de_luz = maxf(0.0, escudo_de_luz - delta)
-	vento = maxf(0.0, vento - delta)
-	for k in 3:
-		recarga_poder[k] = maxf(0.0, recarga_poder[k] - delta)
-	if i.get("poder", -1) >= 0 and not em_menu:
-		usar_poder(i["poder"])
+	_segunda_chance = maxf(0.0, _segunda_chance - delta)
+	if dom("dash_infinito") > 0.0:
+		recarga_dash = 0.0
+		_recarga_esquiva = 0.0
+	var regeneracao := numero_do_dom("regeneracao")
+	if regeneracao > 0.0 and vida < vida_max:
+		vida = minf(vida_max, vida + vida_max * 0.01 * regeneracao * (0.35 if _combate > 0.0 else 1.0) * delta)
 	_espera_pocao = maxf(0.0, _espera_pocao - delta)
 	if i.get("pocao", "") != "" and not em_menu:
 		beber(i["pocao"])
@@ -1072,9 +1120,16 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 
 	if is_on_floor():
 		velocity.y = VEL_PULO if i["pular"] and not agachado else 0.0
+		_pulo_dom = true
 		if i["pular"] and not agachado:
 			Som.tocar(self, "pulo", -6.0)
 	else:
+		if i["pular"] and _pulo_dom and nuvem == null and dom("salto_duplo") > 0.0:
+			_pulo_dom = false
+			velocity.y = VEL_PULO * 0.92
+			boneco.saltar_de_novo()
+			Som.tocar(self, "pulo", -3.0)
+			Efeitos.onda(get_parent(), global_position, Vector3.UP, Color("#c8f0ff"), 0.8, 0.24)
 		velocity.y -= GRAVIDADE * delta
 
 
@@ -1145,7 +1200,7 @@ func _espaco_para_capsula(onde: Vector3) -> bool:
 func _mobilidade(dir: Vector3) -> void:
 	if nuvem != null:
 		return                          # voando, o Shift desce (ver _voar)
-	if recarga_dash > 0.0 or vigor < classe.dash_custo:
+	if recarga_dash > 0.0 or vigor < _custo_dash(classe.dash_custo):
 		return
 	if sem_arma:
 		_iniciar_dash(dir)
@@ -1158,7 +1213,7 @@ func _mobilidade(dir: Vector3) -> void:
 				_iniciar_dash(dir)
 			elif _pulo_extra:
 				velocity.y = VEL_PULO * 0.87
-				vigor -= classe.dash_custo
+				vigor -= _custo_dash(classe.dash_custo)
 				_pulo_extra = false
 				boneco.saltar_de_novo()
 				Som.tocar(self, "pulo", -3.0)
@@ -1174,7 +1229,7 @@ func _mobilidade(dir: Vector3) -> void:
 			mira_sombra.marcar()
 		"cajado":
 			combate_arma.cancelar()
-			vigor -= classe.dash_custo
+			vigor -= _custo_dash(classe.dash_custo)
 			if caminho["cajado"] == "glacial":
 				_t_patins = 1.5
 				_rumo_patins = dir.normalized() if dir.length() > 0.1 else Vector3.FORWARD.rotated(Vector3.UP, _yaw)
@@ -1188,7 +1243,7 @@ func _mobilidade(dir: Vector3) -> void:
 
 
 func _confirmar_sombra() -> void:
-	if mira_sombra.destino == null or vigor < classe.dash_custo or enraizado > 0.0:
+	if mira_sombra.destino == null or vigor < _custo_dash(classe.dash_custo) or enraizado > 0.0:
 		return
 	var destino: Vector3 = mira_sombra.destino
 	if destino.distance_to(global_position) > MiraSombra.RAIO or not _espaco_para_capsula(destino):
@@ -1196,7 +1251,7 @@ func _confirmar_sombra() -> void:
 	Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.6, classe.dash_cor, 14, 1.9, false)
 	teletransportar(destino)
 	Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.6, classe.dash_cor, 14, 1.9, false)
-	vigor -= classe.dash_custo
+	vigor -= _custo_dash(classe.dash_custo)
 	recarga_dash = 7.0
 	_limpar_sombra()
 
@@ -1341,7 +1396,7 @@ func _iniciar_dash(dir: Vector3, comum := false) -> void:
 	else:
 		visual.rotation.y = atan2(-_dir_dash.x, -_dir_dash.z)
 		boneco.golpear("investida" if arma == "espada" else "passo")
-	vigor -= 13.0 if comum else classe.dash_custo
+	vigor -= _custo_dash(13.0 if comum else classe.dash_custo)
 	_tempo_sem_gastar = 0.0
 	dando_dash = true
 	correndo = false
@@ -1371,8 +1426,7 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 	var vel := (vel_corrida if correndo else vel_corrida * FATOR_ANDAR) * (1.0 + clampf(bonus("passo"), -0.20, 0.05))
 	if _ligeiro > 0.0:
 		vel *= 1.2
-	if vento > 0.0:
-		vel *= 1.4
+	vel *= 1.0 + clampf(bonus("velocidade"), -0.3, 0.4)
 	if agachado:
 		vel *= 0.49
 	if mirando or com_arco:
@@ -1385,7 +1439,7 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 	velocity.x = move_toward(velocity.x, alvo.x, acel * delta)
 	velocity.z = move_toward(velocity.z, alvo.z, acel * delta)
 
-	if correndo and _combate > 0.0:
+	if correndo and _combate > 0.0 and dom("folego_infinito") <= 0.0:
 		vigor -= CUSTO_CORRIDA_POR_SEG * delta
 		_tempo_sem_gastar = 0.0
 	else:
