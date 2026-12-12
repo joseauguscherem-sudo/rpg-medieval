@@ -26,6 +26,16 @@ var _liquido := 0.0
 var _lado := 1.0
 var _espera_golpe := 1.0
 var _impulso := Vector3.ZERO         # avanço do golpe (investida, salto, recuo)
+# traços de luta (ver tracos.gd)
+var _vida_vista := 0.0
+var _sem_apanhar := 99.0
+var _enfurecido := false
+var _fuga := 0.0
+var _ja_fugiu := false
+var _cura_em := 3.0
+var _reforcou := false
+var _vel_mult := 1.0
+var _dano_base := 0.0
 
 
 func _ready() -> void:
@@ -36,6 +46,9 @@ func _ready() -> void:
 	vida_max = Lobo.vida_do_nivel(nivel, false) * ficha["vida"]
 	vida = vida_max
 	dano = Lobo.dano_do_nivel(nivel, false) * ficha["dano"]
+	_dano_base = dano
+	_vida_vista = vida
+	_cura_em = randf_range(2.0, 6.0)
 	xp_mult = ficha["xp"]
 	pesado = ficha.get("pesado", 0.0)
 	_lado = 1.0 if randf() < 0.5 else -1.0
@@ -61,11 +74,11 @@ func _criar_modelo() -> Lobo3D:
 		var humano := CorpoHumano.new()
 		humano.pecas = ficha["pecas"]
 		humano.arma = ficha["arma"]
-		humano.altura = ficha["altura"]
+		humano.altura = ficha["altura"] * _variacao_de_tamanho()
 		return humano
 	var criatura := CorpoCriatura.new()
 	criatura.arquivo = ficha["arquivo"]
-	criatura.altura = ficha["altura"]
+	criatura.altura = ficha["altura"] * _variacao_de_tamanho()
 	criatura.cores = ficha.get("cores", {})
 	criatura.tinta = ficha.get("tinta", Color.WHITE)
 	criatura.textura = ficha.get("textura", "")
@@ -73,6 +86,11 @@ func _criar_modelo() -> Lobo3D:
 	criatura.clipes = ficha["clipes"]
 	criatura.repete = ficha["repete"]
 	return criatura
+
+
+## Cada bicho sai um pouco maior ou menor que o outro (chefes não).
+func _variacao_de_tamanho() -> float:
+	return 1.0 if ficha["papel"] == "chefe" else randf_range(0.93, 1.09)
 
 
 ## Espírito: o corpo vira água, com um redemoinho no lugar das pernas.
@@ -114,6 +132,7 @@ func etiquetas() -> Array:
 
 func _morrer() -> void:
 	_cancelar_golpe_do_monstro()
+	Tracos.ao_morrer(self)
 	super()
 	var minerio := 40 if id_especie == "ignarok" else (6 if id_especie.begins_with("dragao") else (3 if ficha["papel"] in ["chefe", "tanque"] else 1))
 	jogador.minerio += minerio
@@ -127,6 +146,14 @@ func _renascer(onde: Vector3) -> void:
 	_fila = ""
 	_tonto = 0.0
 	_liquido = 0.0
+	_enfurecido = false
+	_ja_fugiu = false
+	_reforcou = false
+	_fuga = 0.0
+	_vel_mult = 1.0
+	furia = 0.0
+	dano = _dano_base
+	_vida_vista = vida
 
 
 func dano_area(quanto: float, cor: Color, tranco := false) -> void:
@@ -167,6 +194,7 @@ func _physics_process(delta: float) -> void:
 	_liquido = maxf(0.0, _liquido - delta)
 	_atordoado = maxf(0.0, _atordoado - delta)
 	_t += delta
+	Tracos.passo(self, delta)
 
 	var presa := not jogador.morto and not Relevo.seguro(jogador.global_position)
 	var mover := Vector3.ZERO
@@ -195,7 +223,7 @@ func _physics_process(delta: float) -> void:
 					if _t >= _reposiciona:
 						_mudar(Estado.CACANDO)
 				_:
-					mover = _decidir(plano, distancia)
+					mover = Tracos.fugir(self, plano) if _fuga > 0.0 else _decidir(plano, distancia)
 	elif estado == Estado.VOLTANDO:
 		var volta := Vector3(casa.x - global_position.x, 0, casa.z - global_position.z)
 		if presa and distancia < percepcao and volta.length() < 20.0:
@@ -219,7 +247,7 @@ func _physics_process(delta: float) -> void:
 				_espera = randf_range(2.0, 5.0)
 				_destino = casa + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
 
-	var freio := 0.55 if lento > 0.0 else 1.0
+	var freio := (0.55 if lento > 0.0 else 1.0) * _vel_mult
 	velocity.x = move_toward(velocity.x, mover.x * freio, ACELERACAO * delta)
 	velocity.z = move_toward(velocity.z, mover.z * freio, ACELERACAO * delta)
 	if preso > 0.0 or estado == Estado.CARREGANDO or estado == Estado.ESPECIAL:

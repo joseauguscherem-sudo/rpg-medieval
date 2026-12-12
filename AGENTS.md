@@ -37,6 +37,10 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
 - Novos em 12/12: `inimigos/ecologia.gd` (bichos soltos em volta do jogador, nível pela distância da vila);
   `itens/baus.gd` + `bau.gd` (32 baús e lugares de inspeção, janela de "vasculhar" segurando E; baú pede licença);
   `itens/licencas.gd` (Guilda de Oakhaven, NPC Iara); `itens/dons.gd` (dom único passivo nos anéis, brincos, acessórios e capas, e bênção/maldição das divindades; sem tecla).
+- Mais em 12/12: `jogador/montaria.gd` + `mundo/bicho.gd` (animais Quaternius em `assets/3d/animais/`; G monta/desce;
+  estábulo em `mundo/regioes/estabulo.gd`); `mundo/terrenos.gd` + `regioes/lote.gd` (terrenos à venda pela Iara, casa,
+  fogueira de descanso); `inimigos/tracos.gd` (jeitos de lutar por espécie, lista em `Especies.TRACOS`);
+  `itens/acabamento.gd` (textura de itens e armas, ver `docs/texturas-itens.md`).
 - `scripts/interface/` HUD, ficha do Tab, aba Maestria, roda, mapa. `scripts/itens/` itens, saque e Forja.
 - `scripts/npcs/` armeiro, comerciantes (ferreiro, alquimista), `povo.gd` (moradores das 4 cidades e a conversa) e
   `morador.gd` (corpo e passeio). `scripts/missoes/missoes.gd` as missões e regras (morador novo = uma linha em

@@ -39,22 +39,22 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 | Ver embaixo do chão | rede de segurança no jogador (volta pra cima do relevo) | feito |
 | Habilidade única nos acessórios | refeito a pedido dele: sem tecla, vale ao vestir. 12 dons (`itens/dons.gd`): dash infinito, fôlego infinito, salto duplo, segunda chance, regeneração, sede de sangue, fortuna, pele de pedra, passo de vento, sombra, olho certeiro, olhos do caçador. Peça pode vir abençoada ou amaldiçoada por uma divindade | feito, testado |
 | Mostrar os dons | Tab mostra dom e bênção/maldição abaixo de cada peça; HUD lista os dons ativos; aviso ao pegar | feito |
-| Montarias | cavalo comprado no estábulo; corre mais, não luta; chama com tecla | a fazer |
+| Montarias | cavalo (350) e zebra (900) no estábulo de Oakhaven (Dalen); G monta e desce; sem fôlego, sem arma (`jogador/montaria.gd`, `mundo/bicho.gd`) | feito, testado |
 | Baús e "vasculhar" | segurar E: quadradinhos enchem e revelam item por item (`itens/baus.gd`, 32 baús no mapa) | feito, testado |
 | Licenças | Arrombador (120), Explorador (260), Mestre (900), vendidas pela Iara, escrivã da Guilda em Oakhaven | feito, testado |
-| Cidade própria (sem virar jogo de gerenciamento) | comprar terreno, 3 prédios úteis (armazém, estábulo, oficina) | a fazer |
+| Cidade própria (sem virar jogo de gerenciamento) | 3 terrenos à venda pela Iara; casa, fogueira de descanso (cura e é onde tu volta), arca, horta, +12 de mochila (`mundo/terrenos.gd`, `regioes/lote.gd`) | feito, testado |
 | Animações | UAL 2 já baixada: ligar as sem uso (vasculhar baú, beber poção, golpes de espada) | a fazer |
 | Textura de itens e armas | ver `docs/texturas-itens.md` (1º passo feito: textura por código em todos os modelos) | em andamento |
 | Textura da roupa do herói e dos NPCs | pacote Quaternius tem textura; as peças feitas por código ainda são lisas | a fazer |
-| Inimigos com IA e habilidades diferentes | comportamento por espécie + 6 espécies novas | a fazer |
+| Inimigos com IA e habilidades diferentes | 7 jeitos de lutar por espécie (enfurece, chama reforço, foge, regenera, cura aliados, explode, esporos) + tamanho diferente em cada indivíduo (`inimigos/tracos.gd`). Falta: modelos novos e espécies novas | em andamento |
 
 ## Ordem sugerida
 1. Começo do jogo: abrir Q/F/R mais cedo (nível 2, 4, 6), tutorial curto, lobos do começo mais mansos.
 2. Baús + vasculhar + licenças (dá motivo pra explorar o mapa novo).
 3. Acessórios com habilidade (passa de 8).
-4. Montaria e estábulo.
-5. Terreno próprio.
-6. IA por espécie e inimigos novos.
+4. Montaria e estábulo (feito).
+5. Terreno próprio (feito).
+6. IA por espécie (feito, 1ª passada) e inimigos/modelos novos.
 7. Animações sem uso e texturas (itens e armas: feito o 1º passo).
 
 ## Motor: Godot ou Unity

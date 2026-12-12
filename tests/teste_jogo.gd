@@ -125,6 +125,7 @@ func _rodar() -> void:
 	_testa_acabamento()
 	await _testa_montaria()
 	await _testa_terrenos()
+	await _testa_tracos()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
@@ -2029,6 +2030,143 @@ func _testa_terrenos() -> void:
 	lote.reconstruir()
 	await _espera(0.2)
 	_checa("sem terreno volta pra vila", j.casa_ativa.is_empty())
+
+
+## Jeitos de lutar: cada espécie tem os seus (enfurece, chama reforço, foge, regenera, cura, explode).
+func _testa_tracos() -> void:
+	j.durabilidade_de_teste = true
+	j.invulneravel = false
+	var faltando := []
+	var desconhecidos := []
+	for id: String in Especies.todas():
+		var t: Array = Especies.achar(id).get("tracos", [])
+		if t.is_empty():
+			faltando.append(id)
+		for x in t:
+			if not Tracos.DESCRICAO.has(x):
+				desconhecidos.append(x)
+	_checa("toda espécie tem pelo menos um jeito de lutar", faltando.is_empty(), str(faltando))
+	_checa("todo jeito de lutar tem descrição", desconhecidos.is_empty(), str(desconhecidos))
+	var tipos := {}
+	for id: String in Especies.todas():
+		tipos[str(Especies.achar(id).get("tracos", []))] = true
+	_checa("as espécies não são todas iguais (vários conjuntos de traços)", tipos.size() >= 6, "%d conjuntos" % tipos.size())
+
+	# enfurece
+	await _por(ARENA + Vector3.UP * 0.05)
+	var ogro := Povoador.criar(mundo, j, "ogro_esmagador", 20, ARENA + Vector3(0, 0.05, -14), false)
+	ogro.percepcao = 0.0
+	await _espera(0.3)
+	var dano_antes := ogro.dano
+	ogro.vida = ogro.vida_max * 0.6
+	ogro.dano_area(ogro.vida_max * 0.2, Color.WHITE)
+	await _espera(0.3)
+	_checa("Ogro: com menos da metade da vida enfurece", ogro._enfurecido and ogro.dano > dano_antes * 1.1 and ogro._vel_mult > 1.2,
+		"dano %.1f -> %.1f" % [dano_antes, ogro.dano])
+	ogro.queue_free()
+
+	# chama reforço
+	var b1 := Povoador.criar(mundo, j, "bandido_espada", 12, ARENA + Vector3(-5, 0.05, -16), false)
+	var b2 := Povoador.criar(mundo, j, "bandido_espada", 12, ARENA + Vector3(5, 0.05, -16), false)
+	b1.percepcao = 0.0
+	b2.percepcao = 0.0
+	await _espera(0.3)
+	_checa("(o outro bandido está distraído)", b2.estado != Lobo.Estado.CACANDO)
+	b1.dano_area(3.0, Color.WHITE)
+	await _espera(0.4)
+	_checa("Bandido ferido chama o companheiro", b2.estado == Lobo.Estado.CACANDO, "estado %s" % b2.estado)
+	b1.queue_free()
+	b2.queue_free()
+
+	# covarde
+	var arq := Povoador.criar(mundo, j, "bandido_arco", 15, ARENA + Vector3(0, 0.05, -10), false)
+	arq.percepcao = 40.0
+	arq.alertar()
+	await _espera(0.4)
+	arq.vida = arq.vida_max * 0.2
+	arq.dano_area(1.0, Color.WHITE)
+	await _espera(0.1)
+	var longe_antes := arq.global_position.distance_to(j.global_position)
+	await _espera(1.2)
+	_checa("Atirador quase morto foge", arq._fuga > 0.0 or arq._ja_fugiu)
+	_checa("  e se afasta do jogador", arq.global_position.distance_to(j.global_position) > longe_antes + 2.0, "%.1f -> %.1f" % [longe_antes, arq.global_position.distance_to(j.global_position)])
+	arq.queue_free()
+
+	# regenera
+	var esp := Povoador.criar(mundo, j, "espirito_agua", 10, ARENA + Vector3(0, 0.05, -30), false)
+	esp.percepcao = 0.0
+	await _espera(0.3)
+	esp.vida = esp.vida_max * 0.4
+	esp._vida_vista = esp.vida
+	var viva_antes := esp.vida
+	await _espera(5.0)
+	_checa("Espírito das águas se recupera sozinho", esp.vida > viva_antes + esp.vida_max * 0.03, "%.0f -> %.0f" % [viva_antes, esp.vida])
+	esp.queue_free()
+
+	# cura aliados
+	var cul := Povoador.criar(mundo, j, "cultista", 33, ARENA + Vector3(0, 0.05, -20), false)
+	var ferida := Povoador.criar(mundo, j, "salamandra", 33, ARENA + Vector3(3, 0.05, -20), false)
+	cul.percepcao = 0.0
+	ferida.percepcao = 0.0
+	await _espera(0.3)
+	ferida.vida = ferida.vida_max * 0.4
+	ferida._vida_vista = ferida.vida
+	cul._cura_em = 0.2
+	var curada_antes := ferida.vida
+	await _espera(1.0)
+	_checa("Cultista cura o companheiro ferido", ferida.vida > curada_antes + ferida.vida_max * 0.1, "%.0f -> %.0f" % [curada_antes, ferida.vida])
+	cul.queue_free()
+
+	# explode ao morrer (a salamandra colada no jogador)
+	ferida.global_position = j.global_position + Vector3(1.2, 0, 0)
+	await _espera(0.2)
+	j.vida = j.vida_max
+	var tomou := [0.0]
+	var contar := func(q: float): tomou[0] += q
+	j.levou_dano.connect(contar)
+	ferida.dano_area(99999.0, Color.WHITE)
+	await _espera(0.3)
+	j.levou_dano.disconnect(contar)           # (o XP de um nível 33 sobe o nível do teste e cura: por isso conta o dano que chegou)
+	_checa("Salamandra explode em brasa ao morrer e queima quem está colado", tomou[0] > 10.0 and j.ultimo_agressor.get("golpe", "") == "explosão",
+		"%.0f de dano" % tomou[0])
+	ferida.queue_free()
+	# longe da explosão nada acontece
+	var longe := Povoador.criar(mundo, j, "salamandra", 33, ARENA + Vector3(0, 0.05, -22), false)
+	await _espera(0.2)
+	j.vida = j.vida_max
+	var sentiu := [0.0]
+	var contar_longe := func(q: float): sentiu[0] += q
+	j.levou_dano.connect(contar_longe)
+	longe.dano_area(99999.0, Color.WHITE)
+	await _espera(0.3)
+	j.levou_dano.disconnect(contar_longe)
+	_checa("  e quem está longe não sente", sentiu[0] == 0.0)
+	longe.queue_free()
+
+	# esporos
+	var arvore := Povoador.criar(mundo, j, "arvore_ancia", 15, ARENA + Vector3(1.5, 0.05, 0), false)
+	await _espera(0.2)
+	j.lento = 0.0
+	arvore.dano_area(99999.0, Color.WHITE)
+	await _espera(0.3)
+	_checa("Árvore Anciã solta esporos ao morrer e atrasa quem está perto", j.lento > 0.0)
+	arvore.queue_free()
+	j.lento = 0.0
+
+	# renasce limpo
+	var gigante := Povoador.criar(mundo, j, "ogro_esmagador", 20, ARENA + Vector3(0, 0.05, -14), false)
+	gigante.percepcao = 0.0
+	await _espera(0.3)
+	var dano_base := gigante.dano
+	gigante.dano_area(gigante.vida_max * 0.6, Color.WHITE)
+	await _espera(0.3)
+	var enfurecido := gigante._enfurecido
+	gigante._renascer(gigante.global_position)
+	await _espera(0.2)
+	_checa("quem renasce volta sem a fúria", enfurecido and not gigante._enfurecido and absf(gigante.dano - dano_base) < 0.01 and gigante._vel_mult == 1.0)
+	gigante.queue_free()
+	await _espera(0.3)
+	j.durabilidade_de_teste = false
 
 
 func _testa_comerciantes() -> void:

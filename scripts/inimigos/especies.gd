@@ -49,9 +49,23 @@ static func _dragao(nome: String, nivel: int, pele: Array, cor: Color, golpes: A
 		"golpes": golpes + [mordida]}
 
 
+## Jeitos de lutar de cada espécie (ver tracos.gd): é o que faz um parecer diferente do outro.
+const TRACOS := {
+	"bandido_espada": ["reforco"], "bandido_arco": ["covarde"], "capitao": ["reforco", "enfurece"],
+	"sapo": ["enfurece"], "espirito_agua": ["regenera"], "arvore_ancia": ["regenera", "esporos"],
+	"elfo_assassino": ["enfurece"], "elfo_arcanista": ["cura_aliados", "covarde"],
+	"ogro_esmagador": ["enfurece", "reforco"], "ogro_arremessador": ["covarde"],
+	"salamandra": ["estoura"], "cultista": ["cura_aliados"], "brasa_bruto": ["estoura", "enfurece"],
+	"dragao_fogo": ["enfurece"], "ignarok": ["enfurece"], "dragao_gelo": ["enfurece"], "dragao_raio": ["enfurece"], "dragao_veneno": ["enfurece"],
+}
+
+
 static func todas() -> Dictionary:
 	if _cache.is_empty():
 		_montar()
+		for id: String in TRACOS:
+			if _cache.has(id):
+				_cache[id]["tracos"] = TRACOS[id]
 	return _cache
 
 
