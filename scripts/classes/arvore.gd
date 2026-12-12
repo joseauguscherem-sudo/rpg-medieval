@@ -13,6 +13,8 @@ const NIVEL_MINIMO := [1, 5, 9, 13, 17, 21, 25]       # nível da arma
 const RAIOS := [120.0, 205.0, 290.0, 375.0, 470.0, 565.0, 670.0]
 const LIGA_ENTRE_RAMOS := [2, 5]                       # os nós dessas posições se ligam ao do ramo vizinho
 const ORCAMENTO_TIPICO := 99                           # arma no nível 100 = 99 pontos
+const COR_DO_TRONCO := Color("#d9b45b")
+const COR_DA_SUBCLASSE := Color("#c9a4ff")
 
 ## arma -> ramos: [nome, cor, "o que dá", chave do bônus, valor do nó pequeno (o médio dá o dobro), reservado pra ascensão]
 const RAMOS := {
@@ -66,11 +68,12 @@ static func nos(arma: String) -> Dictionary:
 	if _cache.has(arma):
 		return _cache[arma]
 	var r: Array = RAMOS[arma]
+	var a0 := PI / 2.0 - TAU * (r.size() - 0.5) / float(r.size())      # o vão entre o último ramo e o primeiro cai embaixo: é por onde sobe o tronco
 	var todos := {"c": {"id": "c", "ramo": -1, "k": -1, "nome": "Maestria", "tipo": "emblema", "custo": 0, "nivel_min": 1, "pos": Vector2.ZERO,
 		"ligacoes": [], "bonus": {}, "reservado": false, "cor": Color.WHITE, "disponivel": false}}
 	for ri in r.size():
 		var ramo: Array = r[ri]
-		var angulo := TAU * ri / float(r.size()) - PI / 2.0
+		var angulo := a0 + TAU * ri / float(r.size())
 		var radial := Vector2(cos(angulo) * 1.32, sin(angulo) * 0.8)          # a árvore é mais larga que alta, como a tela
 		var lado := radial.normalized().orthogonal()
 		for k in 7:
@@ -85,6 +88,24 @@ static func nos(arma: String) -> Dictionary:
 				"pos": radial * RAIOS[k] + lado * (16.0 if k % 2 == 1 else -16.0) * (1.0 if k > 0 else 0.0),
 				"ligacoes": ["c" if k == 0 else "r%dn%d" % [ri, k - 1]], "bonus": bonus, "reservado": ramo[5], "cor": ramo[1],
 				"disponivel": tipo in ["pequeno", "medio"] and not ramo[5]}
+	# o tronco: os 5 passos da trilha da arma (habilidades Q, F, R e passivas), e no fim dele as subclasses
+	var passos: Array = Maestria.TRILHAS[arma]["passos"]
+	for k in passos.size():
+		var passo: Array = passos[k]
+		var libera: String = passo[3]
+		var id := "t%d" % k
+		todos[id] = {"id": id, "ramo": -2, "k": k, "nome": "Passo %d da trilha" % (k + 1), "tipo": "ativa" if libera != "" else "medio", "custo": 1,
+			"nivel_min": 1, "pos": Vector2(0.0, 0.8) * (115.0 + 85.0 * k), "ligacoes": ["c" if k == 0 else "t%d" % (k - 1)], "bonus": passo[2],
+			"reservado": false, "cor": COR_DO_TRONCO, "disponivel": true, "tronco": true, "subclasse": "",
+			"glifo": Jogador.LETRA[libera] if libera != "" else ""}
+	var caminhos: Array = Classes.CAMINHOS[arma]
+	for i in caminhos.size():
+		var c: Array = caminhos[i]
+		var ang := PI / 2.0 + (i - (caminhos.size() - 1) / 2.0) * 0.17
+		var id := "s%d" % i
+		todos[id] = {"id": id, "ramo": -3, "k": i, "nome": c[1], "tipo": "suprema", "custo": 0, "nivel_min": 1,
+			"pos": Vector2(cos(ang) * 1.32, sin(ang) * 0.8) * (555.0 + (45.0 if i % 2 == 1 else 0.0)), "ligacoes": ["t%d" % (passos.size() - 1)], "bonus": {},
+			"reservado": false, "cor": COR_DA_SUBCLASSE, "disponivel": c[4], "tronco": false, "subclasse": c[0], "glifo": ""}
 	# cada nó liga de volta no anterior; e os ramos vizinhos se ligam pelos nós do meio
 	for id: String in todos.keys():
 		for outro: String in todos[id]["ligacoes"].duplicate():
@@ -101,6 +122,18 @@ static func nos(arma: String) -> Dictionary:
 			todos[b]["ligacoes"].append(a)
 	_cache[arma] = todos
 	return todos
+
+
+## O nó já está aprendido (ou, no tronco, a trilha já passou dele; numa subclasse, ela é a escolhida)?
+static func aprendido(j: Jogador, arma: String, id: String) -> bool:
+	if id == "c":
+		return true
+	var no: Dictionary = nos(arma)[id]
+	if no.get("tronco", false):
+		return j.trilha[arma] > int(no["k"])
+	if no.get("subclasse", "") != "":
+		return j.caminho[arma] == no["subclasse"]
+	return j.arvore[arma].has(id)
 
 
 ## Pontos gastos numa lista de nós.
@@ -128,6 +161,22 @@ static func motivo(j: Jogador, arma: String, id: String) -> String:
 	if not tudo.has(id) or id == "c":
 		return "Não é um nó."
 	var no: Dictionary = tudo[id]
+	if no.get("tronco", false):                      # a trilha anda um passo de cada vez
+		if j.trilha[arma] > int(no["k"]):
+			return "Já aprendido."
+		if j.trilha[arma] < int(no["k"]):
+			return "Aprende antes o passo %d da trilha." % (j.trilha[arma] + 1)
+		return "" if j.pontos_de_maestria(arma) >= 1 else "Falta 1 ponto."
+	if no.get("subclasse", "") != "":                # subclasse não custa ponto: é escolher o caminho
+		if j.caminho[arma] == no["subclasse"]:
+			return "É a subclasse escolhida."
+		if not no["disponivel"]:
+			return "Ainda em desenvolvimento."
+		if not j.pode_escolher(arma, no["subclasse"]):
+			return "Completa os 5 passos da trilha pra escolher."
+		if not j.pode_trocar():
+			return "Termina a luta pra trocar de caminho."
+		return ""
 	if j.arvore[arma].has(id):
 		return "Já aprendido."
 	if no["reservado"]:
@@ -138,7 +187,7 @@ static func motivo(j: Jogador, arma: String, id: String) -> String:
 		return "Pede a arma no nível %d." % int(no["nivel_min"])
 	var aberto := false
 	for lig: String in no["ligacoes"]:
-		if lig == "c" or j.arvore[arma].has(lig):
+		if aprendido(j, arma, lig):
 			aberto = true
 	if not aberto:
 		return "Aprende primeiro um nó ligado a este."
@@ -150,6 +199,13 @@ static func motivo(j: Jogador, arma: String, id: String) -> String:
 static func comprar(j: Jogador, arma: String, id: String) -> bool:
 	if not motivo(j, arma, id).is_empty():
 		return false
+	var no: Dictionary = nos(arma)[id]
+	if no.get("tronco", false):
+		return j.evoluir(arma)                       # (evoluir já recalcula e salva)
+	if no.get("subclasse", "") != "":
+		j.escolher_caminho(arma, no["subclasse"])
+		Progresso.salvar(j)
+		return true
 	j.arvore[arma].append(id)
 	j._recalcular()
 	Progresso.salvar(j)

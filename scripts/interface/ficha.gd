@@ -22,7 +22,8 @@ var _stats: RichTextLabel            # atributos do personagem (aba Personagem)
 var _rotulo_mochila: Label
 var _visto := ""                 # pra só redesenhar a lista quando mudar
 var _abas: TabContainer
-var _maestria: AbaMaestria
+var _pergaminhos: HBoxContainer      # as missões abertas, como pergaminhos, ao lado da mochila
+var _visto_missoes := ""
 var _arvore: ArvoreMaestria
 
 
@@ -53,19 +54,12 @@ func _ready() -> void:
 	abas.tab_alignment = TabBar.ALIGNMENT_CENTER
 	_fundo.add_child(abas)
 	_abas = abas
-	_montar_personagem(abas)
-	_montar_inventario(abas)
+	_montar_personagem(abas)                            # Personagem (com a mochila e as missões), Talentos, Maestria (a árvore) e Missões
 	_montar_evolucao(abas)
-	_maestria = AbaMaestria.new()
-	_maestria.jogador = jogador
-	_maestria.mudou.connect(_redesenhar)
-	abas.add_child(_maestria)
-	abas.move_child(_maestria, 2)                      # Personagem, Inventário, Maestria, Árvore, Talentos, Missões
 	_arvore = ArvoreMaestria.new()
 	_arvore.jogador = jogador
 	_arvore.mudou.connect(_redesenhar)
 	abas.add_child(_arvore)
-	abas.move_child(_arvore, 3)
 	var rolagem := ScrollContainer.new()
 	rolagem.name = "Missões"
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -90,7 +84,6 @@ func _montar_personagem(abas: TabContainer) -> void:
 	var topo := HBoxContainer.new()
 	topo.add_theme_constant_override("separation", 12)
 	topo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	topo.alignment = BoxContainer.ALIGNMENT_CENTER
 	pagina.add_child(topo)
 
 	_col_esq = VBoxContainer.new()
@@ -99,7 +92,7 @@ func _montar_personagem(abas: TabContainer) -> void:
 
 	var quadro := SubViewportContainer.new()
 	quadro.stretch = true
-	quadro.custom_minimum_size = Vector2(330, 420)
+	quadro.custom_minimum_size = Vector2(290, 400)
 	topo.add_child(quadro)
 	var tela := SubViewport.new()
 	tela.own_world_3d = true
@@ -122,14 +115,22 @@ func _montar_personagem(abas: TabContainer) -> void:
 	_col_dir.add_theme_constant_override("separation", 6)
 	topo.add_child(_col_dir)
 
-	var painel_stats := PanelContainer.new()                 # atributos compactos, ocupando o resto da largura
-	painel_stats.custom_minimum_size = Vector2(360, 0)
-	topo.add_child(painel_stats)
+	var direita := VBoxContainer.new()                       # atributos, missões e a mochila: o personagem e o inventário são uma tela só
+	direita.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	direita.add_theme_constant_override("separation", 6)
+	topo.add_child(direita)
+	var painel_stats := PanelContainer.new()
+	direita.add_child(painel_stats)
 	_stats = RichTextLabel.new()
 	_stats.bbcode_enabled = true
 	_stats.scroll_active = false
-	_stats.add_theme_font_size_override("normal_font_size", 15)
+	_stats.fit_content = true
+	_stats.add_theme_font_size_override("normal_font_size", 14)
 	painel_stats.add_child(_stats)
+	_pergaminhos = HBoxContainer.new()
+	_pergaminhos.add_theme_constant_override("separation", 6)
+	direita.add_child(_pergaminhos)
+	direita.add_child(_montar_mochila())
 
 	_barra = HBoxContainer.new()                             # habilidades e passivas equipadas, embaixo
 	_barra.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -137,28 +138,24 @@ func _montar_personagem(abas: TabContainer) -> void:
 	pagina.add_child(_barra)
 
 
-
-
-
 const FILTROS := {"todos": ["Todas", []], "armaduras": ["Armaduras", ["capacete", "colete", "luvas", "botas", "escudo"]],
 	"acessorios": ["Acessórios", ["capa", "anel", "brinco", "acessorio"]]}
 const ORDENS := {"poder": "Poder", "raridade": "Raridade", "nivel": "Nível", "recente": "Chegada"}
 
 
-## Aba Inventário: grade de peças com filtro por categoria, ordenação e a capacidade da mochila (cresce com mochilas e terrenos).
+## A mochila: grade de peças com filtro por categoria, ordenação e a capacidade (cresce com mochilas e terrenos).
 ## Nada de texto fixo: o detalhe de cada peça e a comparação com a vestida aparecem no tooltip.
-func _montar_inventario(abas: TabContainer) -> void:
-	var pagina := VBoxContainer.new()
-	pagina.name = "Inventário"
-	pagina.add_theme_constant_override("separation", 8)
-	abas.add_child(pagina)
+func _montar_mochila() -> VBoxContainer:
+	var caixa := VBoxContainer.new()
+	caixa.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	caixa.add_theme_constant_override("separation", 6)
 	var cima := HBoxContainer.new()
 	cima.add_theme_constant_override("separation", 6)
-	pagina.add_child(cima)
-	_rotulo_mochila = TemaRpg.titulo("Mochila", 22)
+	caixa.add_child(cima)
+	_rotulo_mochila = TemaRpg.titulo("Mochila", 20)
 	cima.add_child(_rotulo_mochila)
 	_capacidade = ProgressBar.new()
-	_capacidade.custom_minimum_size = Vector2(190, 16)
+	_capacidade.custom_minimum_size = Vector2(90, 14)
 	_capacidade.show_percentage = false
 	_capacidade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_capacidade.add_theme_stylebox_override("background", TemaRpg.caixa(TemaRpg.ARDOSIA_FUNDA, TemaRpg.ACO, 1, 3, 0))
@@ -172,22 +169,25 @@ func _montar_inventario(abas: TabContainer) -> void:
 		cima.add_child(_botao_de_escolha(FILTROS[chave][0], chave == _filtro, grupo_filtro, func() -> void:
 			_filtro = chave
 			_listar_itens()))
-	var barra := VSeparator.new()
-	cima.add_child(barra)
-	var grupo_ordem := ButtonGroup.new()
+	var ordem := OptionButton.new()                          # a ordenação num menu só, pra o cabeçalho caber
+	ordem.focus_mode = Control.FOCUS_NONE
 	for chave: String in ORDENS:
-		cima.add_child(_botao_de_escolha(ORDENS[chave], chave == _ordem, grupo_ordem, func() -> void:
-			_ordem = chave
-			_listar_itens()))
+		ordem.add_item("Ordem: %s" % ORDENS[chave])
+	ordem.select(ORDENS.keys().find(_ordem))
+	ordem.item_selected.connect(func(i: int) -> void:
+		_ordem = ORDENS.keys()[i]
+		_listar_itens())
+	cima.add_child(ordem)
 	var rolagem := ScrollContainer.new()
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pagina.add_child(rolagem)
+	caixa.add_child(rolagem)
 	_mochila = GridContainer.new()
-	_mochila.columns = 15
-	_mochila.add_theme_constant_override("h_separation", 6)
-	_mochila.add_theme_constant_override("v_separation", 6)
+	_mochila.columns = 10
+	_mochila.add_theme_constant_override("h_separation", 5)
+	_mochila.add_theme_constant_override("v_separation", 5)
 	rolagem.add_child(_mochila)
+	return caixa
 
 
 func _botao_de_escolha(texto: String, ligado: bool, grupo: ButtonGroup, ao_escolher: Callable) -> Button:
@@ -307,6 +307,7 @@ func _listar_itens() -> void:
 		_mochila.add_child(nada)
 	_atualizar_stats()
 	_atualizar_barra()
+	_atualizar_pergaminhos()
 
 
 
@@ -315,23 +316,52 @@ func _listar_itens() -> void:
 
 
 
-## Os números do personagem, como na prancha: vida, vigor, dano, defesa, crítico, velocidade, alcance e tamanho.
 func _atualizar_stats() -> void:
 	var linhas := [
-		["Vida máxima", "%d" % roundi(jogador.vida_max)],
-		["Vigor máximo", "%d" % roundi(jogador.vigor_max)],
-		["Bônus de dano", "+%d%%" % roundi(jogador.bonus("dano") * 100.0)],
+		["Vida", "%d" % roundi(jogador.vida_max)],
+		["Vigor", "%d" % roundi(jogador.vigor_max)],
+		["Dano", "+%d%%" % roundi(jogador.bonus("dano") * 100.0)],
 		["Defesa", "%d%%" % roundi(minf(0.6, 0.03 * jogador.atributos["durabilidade"] + jogador.bonus("defesa")) * 100.0)],
-		["Chance de crítico", "%d%%" % roundi((0.03 * jogador.atributos["sorte"] + jogador.bonus("critico")) * 100.0)],
+		["Crítico", "%d%%" % roundi((0.03 * jogador.atributos["sorte"] + jogador.bonus("critico")) * 100.0)],
 		["Velocidade", "%+d%%" % roundi(jogador.bonus("velocidade") * 100.0)],
-		["Alcance dos ataques", "+%d%%" % roundi((jogador.alcance_mult() - 1.0) * 100.0)],
-		["Tamanho dos ataques", "+%d%%" % roundi((jogador.tamanho_mult() - 1.0) * 100.0)],
+		["Alcance", "+%d%%" % roundi((jogador.alcance_mult() - 1.0) * 100.0)],
+		["Tamanho", "+%d%%" % roundi((jogador.tamanho_mult() - 1.0) * 100.0)],
 	]
-	var t := "[font_size=20][color=#%s][b]Atributos[/b][/color][/font_size]\n[font_size=13][color=#%s]%s · nível %d[/color][/font_size]\n[table=2]" % [
+	var t := "[font_size=18][color=#%s][b]Atributos[/b][/color][/font_size]   [font_size=13][color=#%s]%s · nível %d[/color][/font_size]\n[table=4]" % [
 		TemaRpg.OURO.to_html(false), TemaRpg.MARFIM_FRACO.to_html(false), jogador.nome_da_arma() if not jogador.sem_arma else "Sem arma", jogador.nivel]
-	for l: Array in linhas:
-		t += "[cell][color=#%s]%s   [/color][/cell][cell][right][color=#%s][b]%s[/b][/color][/right][/cell]" % [TemaRpg.MARFIM_FRACO.to_html(false), l[0], TemaRpg.MARFIM.to_html(false), l[1]]
+	for i in 4:
+		for l: Array in [linhas[i], linhas[i + 4]]:
+			t += "[cell][color=#%s]%s   [/color][/cell][cell][right][color=#%s][b]%s[/b][/color]       [/right][/cell]" % [
+				TemaRpg.MARFIM_FRACO.to_html(false), l[0], TemaRpg.MARFIM.to_html(false), l[1]]
 	_stats.text = t + "[/table]"
+
+
+## As missões abertas viram pergaminhos ao lado da mochila (não gastam espaço). Passar o mouse mostra o detalhe; clicar abre a aba Missões.
+func _atualizar_pergaminhos() -> void:
+	for filho in _pergaminhos.get_children():
+		_pergaminhos.remove_child(filho)
+		filho.queue_free()
+	_pergaminhos.add_child(TemaRpg.titulo("Missões", 18))
+	var ativas := Missoes.ativas(jogador)
+	if ativas.is_empty():
+		var nada := Label.new()
+		nada.text = "Nenhuma aberta. Procura quem tem \"!\" em cima da cabeça."
+		nada.modulate = TemaRpg.MARFIM_FRACO
+		_pergaminhos.add_child(nada)
+		return
+	for id: String in ativas:
+		var pronta := Missoes.estado(jogador, id) == "pronta"
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(46, 46)
+		b.focus_mode = Control.FOCUS_NONE
+		b.icon = Itens.icone_do_espaco("pergaminho")
+		b.expand_icon = true
+		b.add_theme_stylebox_override("normal", TemaRpg.caixa(Color(0.05, 0.065, 0.1), TemaRpg.OURO if pronta else TemaRpg.ACO_CLARO, 2, 4, 3))
+		b.add_theme_stylebox_override("hover", TemaRpg.caixa(Color(0.1, 0.12, 0.17), TemaRpg.OURO, 2, 4, 3))
+		b.modulate = Color(1.0, 0.9, 0.55) if pronta else Color.WHITE
+		TooltipRpg.ligar(b, func() -> Dictionary: return DadosTooltip.de_missao(jogador, id))
+		b.pressed.connect(mostrar_missoes)
+		_pergaminhos.add_child(b)
 
 
 ## Mostra o tooltip da peça num ponto fixo (pras fotos do Tab: --detalhe=capa).
@@ -516,28 +546,51 @@ func _listar_missoes() -> void:
 	var feitas := 0
 	for id: String in jogador.missoes:
 		feitas += jogador.missoes[id].get("vezes", 0)
-	_paragrafo("Em andamento: %d   ·   entregues: %d" % [ativas.size(), feitas], 18, Color(0.85, 0.72, 0.38))
+	_lista_de_missoes.add_child(TemaRpg.titulo("Em andamento: %d   ·   entregues: %d" % [ativas.size(), feitas], 22))
 	if ativas.is_empty():
-		_paragrafo("Nenhuma missão aberta. Procura quem tem \"!\" em cima da cabeça (e no mapa, tecla M).", 15, Estilo.TEXTO)
+		var nada := Label.new()
+		nada.text = "Nenhuma missão aberta. Procura quem tem \"!\" em cima da cabeça (e no mapa, tecla M)."
+		nada.modulate = TemaRpg.MARFIM_FRACO
+		_lista_de_missoes.add_child(nada)
 	for id: String in ativas:
 		var q: Dictionary = Missoes.TODAS[id]
-		var dono := Missoes.entrega_em(id)
-		var onde: String = {"oakhaven": "Oakhaven", "ironford": "Ironford", "mistwatch": "Mistwatch",
-			"anoes": "Montanhas dos Anões"}[Povo.GENTE[dono]["cidade"]]
 		var pronta := Missoes.estado(jogador, id) == "pronta"
-		var resumo := "pronta pra entregar" if pronta else "%s %s" % [q["que"], Missoes.progresso(jogador, id)]
-		_paragrafo("%s  —  %s" % [q["nome"], resumo], 16, Color("#ffd86a") if pronta else Estilo.TEXTO)
-		_paragrafo("%s\nEntregar pra %s, em %s.  Prêmio: %s." % [q["texto"], Povo.nome_de(dono), onde, Missoes.texto_do_premio(id)], 13, Estilo.FRACO)
+		var cartao := PanelContainer.new()
+		cartao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cartao.add_theme_stylebox_override("panel", TemaRpg.caixa(TemaRpg.ARDOSIA_FUNDA, TemaRpg.OURO if pronta else TemaRpg.ACO, 1, 4, 12))
+		_lista_de_missoes.add_child(cartao)
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 14)
+		cartao.add_child(linha)
+		var arte := _arte(Itens.icone_do_espaco("pergaminho"))
+		arte.custom_minimum_size = Vector2(52, 52)
+		arte.modulate = Color(1.0, 0.9, 0.55) if pronta else Color.WHITE
+		linha.add_child(arte)
+		var coluna := VBoxContainer.new()
+		coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		coluna.add_theme_constant_override("separation", 3)
+		linha.add_child(coluna)
+		var titulo := TemaRpg.titulo(q["nome"], 20)
+		titulo.add_theme_color_override("font_color", TemaRpg.OURO if pronta else TemaRpg.MARFIM)
+		coluna.add_child(titulo)
+		var estado := Label.new()
+		estado.text = "Pronta pra entregar" if pronta else "%s %s" % [q["que"], Missoes.progresso(jogador, id)]
+		estado.add_theme_color_override("font_color", TemaRpg.VERDE if pronta else TemaRpg.AZUL)
+		coluna.add_child(estado)
+		var texto := Label.new()
+		texto.text = q["texto"]
+		texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		texto.add_theme_font_size_override("font_size", 14)
+		texto.add_theme_color_override("font_color", TemaRpg.MARFIM_FRACO)
+		coluna.add_child(texto)
+		var entrega := Label.new()
+		entrega.text = DadosTooltip.linha_de_entrega(id)
+		entrega.add_theme_font_size_override("font_size", 14)
+		entrega.add_theme_color_override("font_color", TemaRpg.OURO_ESCURO.lerp(TemaRpg.OURO, 0.6))
+		coluna.add_child(entrega)
 
 
-func _paragrafo(texto: String, tamanho: int, cor: Color) -> void:
-	var r := Label.new()
-	r.text = texto
-	r.add_theme_font_size_override("font_size", tamanho)
-	r.add_theme_color_override("font_color", cor)
-	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	r.custom_minimum_size.x = 820
-	_lista_de_missoes.add_child(r)
+
 
 
 func mostrar_missoes() -> void:
@@ -548,18 +601,20 @@ func mostrar_arvore() -> void:
 	_abas.current_tab = _arvore.get_index()
 
 
-func mostrar_inventario() -> void:
+func mostrar_talentos() -> void:
 	_abas.current_tab = 1
 
 
+func mostrar_inventario() -> void:
+	_abas.current_tab = 0
+
+
 func mostrar_maestria() -> void:
-	_abas.current_tab = _maestria.get_index()
+	_abas.current_tab = _arvore.get_index()
 
 
 func abrir(sim: bool) -> void:
 	if sim:
-		_maestria.escolhida = jogador.arma
-		_maestria.redesenhar()
 		_arvore.arma = jogador.arma
 		_arvore.atualizar()
 		_redesenhar()
@@ -571,7 +626,7 @@ func abrir(sim: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	var de_maestria := 0 if jogador.sem_arma else mini(jogador.pontos_de_maestria(), Maestria.PASSOS - jogador.trilha[jogador.arma])
+	var de_maestria := 0 if jogador.sem_arma else jogador.pontos_de_maestria()
 	var avisos := PackedStringArray()
 	if jogador.pontos > 0:
 		avisos.append("%d de atributo" % jogador.pontos)
@@ -582,6 +637,11 @@ func _process(delta: float) -> void:
 	if not _fundo.visible:
 		return
 	_boneco.rotation.y += delta * 0.5
+	var missoes_agora := str(jogador.missoes)
+	if missoes_agora != _visto_missoes:                  # aceitou, andou ou entregou uma missão com o Tab aberto
+		_visto_missoes = missoes_agora
+		_atualizar_pergaminhos()
+		_listar_missoes()
 	if _visto != str(jogador.equipamento) + str(jogador.inventario):
 		_listar_itens()
 	_titulo.text = "Nível %d   ·   pontos livres: %d" % [jogador.nivel, jogador.pontos]

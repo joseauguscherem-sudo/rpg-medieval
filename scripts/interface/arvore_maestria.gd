@@ -1,7 +1,8 @@
 class_name ArvoreMaestria
 extends HBoxContainer
-## Aba "Árvore" do Tab: à esquerda as armas e os pontos; à direita a árvore grande da arma escolhida, com zoom (roda do mouse),
-## arrastar pra mover, tooltip em cada nó e clique pra aprender. Os dados e as regras estão em classes/arvore.gd.
+## Aba "Maestria" do Tab: à esquerda as armas (clicar numa já equipa) e os pontos; à direita a árvore grande da arma, com zoom (roda do mouse),
+## arrastar pra mover, tooltip em cada nó e clique pra aprender. O tronco é a trilha de 5 passos da arma (habilidades Q, F, R e passivas) e
+## termina nas subclasses. Os dados e as regras estão em classes/arvore.gd.
 
 signal mudou
 
@@ -10,12 +11,13 @@ var arma := "espada"
 
 var _tela: Tela
 var _pontos: Label
+var _caminho: Label
 var _zerar: Button
 var _botoes := {}
 
 
 func _init() -> void:
-	name = "Árvore"
+	name = "Maestria"
 	add_theme_constant_override("separation", 12)
 
 
@@ -39,6 +41,11 @@ func _ready() -> void:
 	_pontos = Label.new()
 	_pontos.add_theme_font_size_override("font_size", 17)
 	esquerda.add_child(_pontos)
+	_caminho = Label.new()
+	_caminho.add_theme_font_size_override("font_size", 14)
+	_caminho.add_theme_color_override("font_color", TemaRpg.MARFIM_FRACO)
+	_caminho.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	esquerda.add_child(_caminho)
 	var centralizar := Button.new()
 	centralizar.text = "Centralizar"
 	centralizar.focus_mode = Control.FOCUS_NONE
@@ -61,8 +68,13 @@ func _ready() -> void:
 	add_child(_tela)
 
 
+## Escolhe a arma da árvore e já pega ela na mão (se não estiver lutando e já tiver a primeira arma).
 func escolher(id: String) -> void:
 	arma = id
+	if id != jogador.arma and not jogador.sem_arma and jogador.pode_trocar():
+		jogador.equipar(id)
+		Progresso.salvar(jogador)
+		mudou.emit()
 	_tela.centralizar()
 	atualizar()
 
@@ -78,7 +90,9 @@ func atualizar() -> void:
 	_pontos.text = "Pontos livres: %d" % livres
 	_pontos.add_theme_color_override("font_color", TemaRpg.OURO if livres > 0 else TemaRpg.MARFIM_FRACO)
 	var gasto := Arvore.gasto(arma, jogador.arvore[arma])
-	_zerar.text = "Zerar árvore (+%d)" % gasto
+	var subclasse: Array = Classes.achar(arma, jogador.caminho[arma])
+	_caminho.text = "Caminho: %s\nTrilha: %d de %d passos" % [subclasse[1], jogador.trilha[arma], Maestria.PASSOS]
+	_zerar.text = "Zerar nós (+%d)" % gasto
 	_zerar.disabled = gasto == 0
 	_tela.queue_redraw()
 
@@ -196,7 +210,7 @@ class Tela extends Control:
 	func _estado(id: String) -> String:
 		var j := dono.jogador
 		var no: Dictionary = Arvore.nos(dono.arma)[id]
-		if j.arvore[dono.arma].has(id):
+		if Arvore.aprendido(j, dono.arma, id):
 			return "aprendido"
 		if no["reservado"]:
 			return "reservado"
@@ -221,8 +235,8 @@ class Tela extends Control:
 				if outro < id:
 					continue
 				var b: Dictionary = tudo[outro]
-				var aberto_a: bool = id == "c" or j.arvore[dono.arma].has(id)
-				var aberto_b: bool = outro == "c" or j.arvore[dono.arma].has(outro)
+				var aberto_a: bool = Arvore.aprendido(j, dono.arma, id)
+				var aberto_b: bool = Arvore.aprendido(j, dono.arma, outro)
 				var cor: Color = (a["cor"] if id != "c" else b["cor"])
 				var cruzada: bool = a["ramo"] != b["ramo"] and a["ramo"] >= 0 and b["ramo"] >= 0
 				if aberto_a and aberto_b:
@@ -266,7 +280,13 @@ class Tela extends Control:
 				draw_arc(p, r + 6.0 * zoom, 0, TAU, 32, Color(1, 1, 1, 0.85), maxf(1.5, 2.0 * zoom), true)
 			var luz := Color(1, 1, 1, 0.95) if estado == "aprendido" else Color(cor, 0.55 if estado in ["aprender", "fechado"] else 0.25)
 			var tam := int(maxf(8.0, RAIO_DO_NO[no["tipo"]] * 1.1 * zoom))
-			draw_string(fonte, p + Vector2(-r, tam * 0.36), SIMBOLO[no["tipo"]], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, tam, luz)
+			var glifo: String = no.get("glifo", "") if no.get("glifo", "") != "" else SIMBOLO[no["tipo"]]
+			draw_string(fonte, p + Vector2(-r, tam * 0.36), glifo, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, tam, luz)
+			if no.get("subclasse", "") != "":                       # as subclasses levam o nome embaixo
+				draw_string(TemaRpg.fonte_de_titulo(), p + Vector2(-70, r + 16.0 * zoom + 4.0), no["nome"], HORIZONTAL_ALIGNMENT_CENTER, 140.0,
+					int(maxf(11.0, 17.0 * zoom)), Color(1, 1, 1, 0.95) if estado == "aprendido" else Color(no["cor"], 0.8 if estado != "em_desenvolvimento" else 0.4))
+		draw_string(TemaRpg.fonte_de_titulo(), para_tela(Vector2(0, 0.8 * 330.0)) + Vector2(24, 0), "Trilha", HORIZONTAL_ALIGNMENT_LEFT, 120.0,
+			int(maxf(11.0, 18.0 * zoom)), Color(Arvore.COR_DO_TRONCO, 0.85))
 		for ri in Arvore.ramos(dono.arma).size():                            # o nome de cada ramo, na ponta
 			var ramo: Array = Arvore.ramos(dono.arma)[ri]
 			var fim: Vector2 = tudo["r%dn6" % ri]["pos"]

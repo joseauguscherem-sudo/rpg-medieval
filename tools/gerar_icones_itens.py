@@ -173,6 +173,17 @@ def mochila():
     return i
 
 
+def pergaminho():
+    i = Icone()
+    i.forma([retangulo(30, 24, 98, 104)])                                              # a folha
+    i.forma([circulo(30, 28, 10), retangulo(20, 28, 40, 100), circulo(30, 100, 10)], ESCURO)   # rolo de cima/baixo (esquerda)
+    i.forma([circulo(98, 28, 10), retangulo(88, 28, 108, 100), circulo(98, 100, 10)], ESCURO)  # rolo do outro lado
+    for y in (44, 56, 68):
+        i.forma([grosso((46, y), (82, y), 3.5)], ESCURO, relevo=False, contorno=False)  # linhas de texto
+    i.forma([circulo(64, 88, 9)], BRILHO)                                               # selo
+    return i
+
+
 def acessorio():
     i = Icone()
     i.forma([grosso((22, 14), (64, 60), 5), grosso((106, 14), (64, 60), 5)], ESCURO)
@@ -185,6 +196,6 @@ def acessorio():
 
 if __name__ == "__main__":
     for nome, f in {"capacete": capacete, "colete": colete, "luvas": luvas, "capa": capa, "botas": botas,
-                    "anel": anel, "brinco": brinco, "escudo": escudo, "acessorio": acessorio, "mochila": mochila}.items():
+                    "anel": anel, "brinco": brinco, "escudo": escudo, "acessorio": acessorio, "mochila": mochila, "pergaminho": pergaminho}.items():
         f().salvar(nome)
     print("ícones em", os.path.abspath(SAIDA))

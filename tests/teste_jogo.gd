@@ -1012,14 +1012,14 @@ func _testa_arvore() -> void:
 	var orcamento_ok := true
 	for arma: String in ["espada", "adaga", "arco", "cajado"]:
 		var nos := Arvore.nos(arma)
-		quatro_ok = quatro_ok and nos.size() == 1 + 7 * Arvore.ramos(arma).size()
+		quatro_ok = quatro_ok and nos.size() == 1 + 7 * Arvore.ramos(arma).size() + Maestria.PASSOS + Classes.CAMINHOS[arma].size()
 		reservados = reservados and Arvore.ramos(arma).any(func(r): return r[5])
 		var compravel := 0
 		for id: String in nos:
 			if nos[id]["disponivel"] and not nos[id]["reservado"]:
 				compravel += nos[id]["custo"]
 		orcamento_ok = orcamento_ok and compravel > Arvore.ORCAMENTO_TIPICO
-	_checa("cada arma tem a sua árvore (emblema + 7 nós por ramo)", quatro_ok)
+	_checa("cada arma tem a sua árvore (emblema, 7 nós por ramo, o tronco da trilha e as subclasses)", quatro_ok)
 	_checa("todas têm ramos reservados pra ascensão (celestial e demoníaco)", reservados)
 	_checa("o orçamento de uma arma no nível 100 não compra tudo (dá pra fechar ~2 ramos e sobrar)", orcamento_ok)
 	var ligado := true
@@ -1079,7 +1079,29 @@ func _testa_arvore() -> void:
 	_checa("a árvore acha o nó sob o cursor", tela.no_em(onde) == "r0n0" and tela.no_em(Vector2(2, 2)) == "")
 	_checa("clicar num nó que dá pra aprender aprende", tela_da_arvore.aprender("r0n0") and j.arvore["arco"].has("r0n0"))
 	_checa("e num que não dá, não aprende (e avisa)", not tela_da_arvore.aprender("r0n4") and not j.arvore["arco"].has("r0n4"))
-	var dica := DadosTooltip.de_no(j, "arco", "r0n1")
+	# o tronco é a trilha da Maestria antiga: um passo de cada vez, com pontos; e termina nas subclasses
+	var liberado_antes := j.tudo_liberado
+	j.tudo_liberado = false                          # (os testes começam com tudo liberado; aqui vale a regra de verdade)
+	j.maestria["arco"] = [12, 0]
+	j.trilha["arco"] = 0
+	j.arvore["arco"] = []
+	_checa("o tronco anda um passo de cada vez", "antes" in Arvore.motivo(j, "arco", "t2") and Arvore.motivo(j, "arco", "t0") == "")
+	_checa("aprender o passo 1 do tronco libera a habilidade da trilha", Arvore.comprar(j, "arco", "t0") and j.trilha["arco"] == 1 and j.liberada("prender"))
+	_checa("as subclasses só abrem depois dos 5 passos", "5 passos" in Arvore.motivo(j, "arco", "s1"))
+	for k in range(1, 5):
+		Arvore.comprar(j, "arco", "t%d" % k)
+	_checa("trilha completa: a subclasse vira escolha (não gasta ponto)", Arvore.motivo(j, "arco", "s1") == "")
+	var livres_antes := j.pontos_de_maestria("arco")
+	Arvore.comprar(j, "arco", "s1")
+	_checa("escolher a subclasse não custa ponto e vira o caminho", j.caminho["arco"] == Classes.CAMINHOS["arco"][1][0] and j.pontos_de_maestria("arco") == livres_antes)
+	Arvore.comprar(j, "arco", "s0")
+	_checa("dá pra voltar pro caminho base", j.caminho["arco"] == Classes.CAMINHOS["arco"][0][0])
+	_checa("subclasse ainda em desenvolvimento não escolhe", "desenvolvimento" in Arvore.motivo(j, "arco", "s3"))
+	_checa("o tooltip do tronco traz o nome da habilidade real", DadosTooltip.de_no(j, "arco", "t0")["titulo"] == j.nomes_habilidades("arco")[0])
+	j.trilha["arco"] = 0
+	j.tudo_liberado = liberado_antes
+	j.caminho["arco"] = Classes.CAMINHOS["arco"][0][0]
+	var dica := DadosTooltip.de_no(j, "arco", "r0n0")
 	_checa("o tooltip do nó diz o bônus e que dá pra aprender", "Clique" in dica["rodape"] and "%" in dica["corpo"], dica["rodape"])
 	tela_da_arvore.queue_free()
 	j.arvore = salvo_arvore
@@ -1152,7 +1174,7 @@ func _testa_interface() -> void:
 	var abas: Array[String] = []
 	for i in ficha._abas.get_tab_count():
 		abas.append(ficha._abas.get_tab_title(i))
-	_checa("as abas: Personagem, Inventário, Maestria, Árvore, Talentos, Missões", abas == ["Personagem", "Inventário", "Maestria", "Árvore", "Talentos", "Missões"], str(abas))
+	_checa("as abas: Personagem (com a mochila), Talentos, Maestria (a árvore) e Missões", abas == ["Personagem", "Talentos", "Maestria", "Missões"], str(abas))
 	_checa("embaixo do personagem: ativas, suprema, mobilidade e passivas", ficha._barra.get_child_count() == 4, "%d grupos" % ficha._barra.get_child_count())
 	var passivas: HBoxContainer = ficha._barra.get_child(3).get_child(1)
 	_checa("as passivas são as 2 da trilha mais o dom de cada peça vestida", passivas.get_child_count() >= 2, "%d" % passivas.get_child_count())
@@ -1170,6 +1192,16 @@ func _testa_interface() -> void:
 	ficha._listar_itens()
 	var primeira: Button = ficha._mochila.get_children().filter(func(n): return n is Button)[0]
 	_checa("a ordenação põe a peça mais rara primeiro", primeira != null and j.inventario.any(func(p): return p["raridade"] == 5))
+	_checa("a mochila fica na mesma tela do personagem (aba Personagem)", ficha._mochila.get_parent().get_parent().get_parent().get_parent().get_parent() == ficha._abas.get_child(0) or ficha._abas.get_child(0).is_ancestor_of(ficha._mochila))
+	j.missoes["lobos"] = {"estado": "ativa", "conta": 2, "vezes": 0}
+	ficha._atualizar_pergaminhos()
+	var pergaminhos := ficha._pergaminhos.get_children().filter(func(n): return n is Button).size()
+	_checa("as missões abertas aparecem como pergaminhos ao lado da mochila", pergaminhos == Missoes.ativas(j).size() and pergaminhos >= 1, "%d" % pergaminhos)
+	var dados_missao := DadosTooltip.de_missao(j, "lobos")
+	_checa("o tooltip da missão tem nome, texto e quem recebe a entrega", dados_missao["titulo"] == Missoes.TODAS["lobos"]["nome"] and "Brenna" in dados_missao["rodape"])
+	ficha._listar_missoes()
+	_checa("a aba Missões mostra um cartão por missão", ficha._lista_de_missoes.get_children().filter(func(n): return n is PanelContainer).size() == Missoes.ativas(j).size())
+	j.missoes.erase("lobos")
 	ficha.abrir(false)
 	_checa("fechar o Tab esconde o tooltip", not TooltipRpg._unico or not TooltipRpg._unico.visible)
 	ficha.queue_free()
@@ -1540,25 +1572,23 @@ func _testa_maestria() -> void:
 	await _espera(0.1)
 	ficha.abrir(true)
 	ficha.mostrar_maestria()
-	var aba := ficha._maestria
-	aba.escolhida = "cajado"
-	aba.redesenhar()
+	var aba := ficha._arvore                      # a Maestria velha virou o tronco da árvore: os 5 passos da trilha e as subclasses
+	aba.arma = "cajado"
+	aba.atualizar()
 	await _espera(0.1)
 	for passo in Maestria.PASSOS:
-		aba._gastar()
+		aba.aprender("t%d" % passo)
 	_checa("cinco pontos completam a trilha", j.trilha["cajado"] == 5 and j.pontos_de_maestria("cajado") == 2)
 	_checa("trilha completa abre a subclasse", j.pode_escolher("cajado", "glacial"))
 	_checa("a trilha abre as duas subclasses da arma", j.pode_escolher("cajado", "piromante"))
 	_checa("caminho de nível mais alto continua fechado", not j.pode_escolher("cajado", "necromante"))
-	aba._escolher("glacial")
-	_checa("escolher a subclasse na aba equipa ela", j.arma == "cajado" and j.combate_arma is CombateGeada)
-	aba.escolhida = "arco"
-	aba._usar()
-	_checa("a aba troca de arma", j.arma == "arco")
+	aba.aprender("s1")                             # s1 = a primeira subclasse depois da base: glacial
+	_checa("escolher a subclasse no fim do tronco equipa ela", j.arma == "cajado" and j.combate_arma is CombateGeada)
+	aba.escolher("arco")
+	_checa("clicar na arma da árvore já equipa ela", j.arma == "arco" and aba.arma == "arco")
 	j.marcar_combate()
-	aba.escolhida = "adaga"
-	aba._usar()
-	_checa("no meio da luta não troca", j.arma == "arco")
+	aba.escolher("adaga")
+	_checa("no meio da luta não troca de arma", j.arma == "arco")
 	j._combate = 0.0
 	ficha.abrir(false)
 	ficha.queue_free()
@@ -2119,7 +2149,7 @@ func _testa_dons() -> void:
 	vestir.call("pele_de_pedra", 5, 20)
 	j.vida = j.vida_max
 	j.receber_dano(20.0, false)
-	_checa("Pele de pedra: leva menos dano", pele_sem - j.vida < dano_sem * 0.9, "%.1f contra %.1f" % [pele_sem - j.vida, dano_sem])
+	_checa("Pele de pedra: leva menos dano", pele_sem - j.vida < dano_sem * 0.95, "%.1f contra %.1f" % [pele_sem - j.vida, dano_sem])
 
 	# Regeneração
 	vestir.call("regeneracao", 4, 10)

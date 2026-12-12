@@ -109,6 +109,10 @@ static func de_no(j: Jogador, arma: String, id: String) -> Dictionary:
 		return {"titulo": "Maestria · %s" % ArmasIniciais.DADOS[arma][0], "cor": TemaRpg.OURO, "subtitulo": "Nível %d da arma" % j.nivel_arma(arma),
 			"corpo": "Cada nível da arma dá 1 ponto. Aprende os nós ligados ao emblema e vai abrindo caminho.",
 			"rodape": "Pontos livres: %d" % j.pontos_de_maestria(arma)}
+	if no.get("tronco", false):
+		return _do_tronco(j, arma, no)
+	if no.get("subclasse", "") != "":
+		return _da_subclasse(j, arma, no)
 	var ramo: Array = Arvore.ramos(arma)[no["ramo"]]
 	var tipo: String = {"pequeno": "Nó", "medio": "Passiva", "ativa": "Habilidade ativa", "suprema": "Habilidade suprema"}[no["tipo"]]
 	var dados := {"titulo": no["nome"], "cor": no["cor"], "subtitulo": "%s  ·  %s  ·  %d pontos" % [ramo[0], tipo, no["custo"]]}
@@ -127,3 +131,57 @@ static func de_no(j: Jogador, arma: String, id: String) -> Dictionary:
 	else:
 		dados["rodape"] = "[color=#e59a7a]%s[/color]" % motivo
 	return dados
+
+
+## Um passo do tronco: a habilidade Q, F ou R que ele libera, ou a passiva que ele dá.
+static func _do_tronco(j: Jogador, arma: String, no: Dictionary) -> Dictionary:
+	var passo: Array = Maestria.TRILHAS[arma]["passos"][no["k"]]
+	var libera: String = passo[3]
+	var dados := {"cor": Arvore.COR_DO_TRONCO}
+	if libera != "":
+		var n: int = Jogador.LIBERA.keys().find(libera)
+		dados["titulo"] = j.nomes_habilidades(arma)[n]
+		dados["subtitulo"] = "%s  ·  habilidade da trilha  ·  passo %d  ·  1 ponto" % [Jogador.LETRA[libera], no["k"] + 1]
+		dados["corpo"] = ArmasIniciais.DESCRICOES[arma][n] if not Classes.HABILIDADES.has(j.caminho[arma]) else Classes.HABILIDADES[j.caminho[arma]][n][1]
+	else:
+		dados["titulo"] = passo[0]
+		dados["subtitulo"] = "Passiva da trilha  ·  passo %d  ·  1 ponto" % (no["k"] + 1)
+		dados["corpo"] = passo[1]
+	var motivo := Arvore.motivo(j, arma, no["id"])
+	if Arvore.aprendido(j, arma, no["id"]):
+		dados["rodape"] = "[color=#%s]Aprendido.[/color]" % _html(TemaRpg.VERDE)
+	elif motivo.is_empty():
+		dados["rodape"] = "[color=#%s]Clique pra aprender.[/color]" % _html(TemaRpg.OURO)
+	else:
+		dados["rodape"] = "[color=#e59a7a]%s[/color]" % motivo
+	return dados
+
+
+## Uma subclasse: o resumo dela e se dá pra escolher agora (não custa ponto).
+static func _da_subclasse(j: Jogador, arma: String, no: Dictionary) -> Dictionary:
+	var dados := {"titulo": no["nome"], "cor": Arvore.COR_DA_SUBCLASSE, "subtitulo": "Subclasse  ·  %s" % ArmasIniciais.DADOS[arma][0],
+		"corpo": Classes.RESUMO.get(no["subclasse"], "Ainda em desenvolvimento.")}
+	var motivo := Arvore.motivo(j, arma, no["id"])
+	if Arvore.aprendido(j, arma, no["id"]):
+		dados["rodape"] = "[color=#%s]É a subclasse escolhida.[/color]" % _html(TemaRpg.VERDE)
+	elif motivo.is_empty():
+		dados["rodape"] = "[color=#%s]Clique pra escolher (não gasta ponto).[/color]" % _html(TemaRpg.OURO)
+	else:
+		dados["rodape"] = "[color=#e59a7a]%s[/color]" % motivo
+	return dados
+
+
+## "Entregar pra Brenna, em Oakhaven. Prêmio: ..." (a linha que fecha cada missão).
+static func linha_de_entrega(id: String) -> String:
+	var dono := Missoes.entrega_em(id)
+	var onde: String = {"oakhaven": "Oakhaven", "ironford": "Ironford", "mistwatch": "Mistwatch", "anoes": "Montanhas dos Anões"}[Povo.GENTE[dono]["cidade"]]
+	return "Entregar pra %s, em %s.  Prêmio: %s." % [Povo.nome_de(dono), onde, Missoes.texto_do_premio(id)]
+
+
+## Uma missão aberta (o pergaminho ao lado da mochila).
+static func de_missao(j: Jogador, id: String) -> Dictionary:
+	var q: Dictionary = Missoes.TODAS[id]
+	var pronta := Missoes.estado(j, id) == "pronta"
+	return {"titulo": q["nome"], "cor": TemaRpg.OURO if pronta else TemaRpg.MARFIM,
+		"subtitulo": "Missão  ·  %s" % ("pronta pra entregar" if pronta else "%s %s" % [q["que"], Missoes.progresso(j, id)]),
+		"corpo": q["texto"], "rodape": "[color=#%s]%s[/color]" % [_html(TemaRpg.MARFIM_FRACO), linha_de_entrega(id)]}

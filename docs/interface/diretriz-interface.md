@@ -34,3 +34,9 @@ Outros arquivos: `scripts/interface/tema_rpg.gd`, `tooltip_rpg.gd`, `dados_de_to
 ## Pendências de arte (ele pediu mais identidade)
 Molduras trabalhadas com cantoneiras, ícones próprios das habilidades do arco (hoje são letras: o arco clássico não tem arte), fundo com textura discreta,
 cor por elemento nos ícones, HUD com o mesmo tema (`estilo.gd` ainda é o marrom antigo).
+
+## Reorganização do Tab (pedido do José, 13/12)
+O Tab agora tem 4 abas: **Personagem** (personagem 3D, equipamento, atributos, missões como pergaminhos, mochila com filtro e ordenação e a barra de habilidades:
+personagem e inventário são uma tela só), **Talentos**, **Maestria** (a árvore grande; a Maestria velha foi absorvida: o *tronco* é a trilha de 5 passos
+com as habilidades Q, F e R e as passivas, e termina nas subclasses, que se escolhem no fim do tronco sem gastar ponto; clicar numa arma já equipa) e **Missões**
+(um cartão por missão). A aba Inventário e a aba Árvore separadas deixaram de existir; `aba_maestria.gd` foi apagado.

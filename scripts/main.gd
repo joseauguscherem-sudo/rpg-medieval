@@ -229,14 +229,14 @@ func _process(_delta: float) -> void:
 		for no in find_children("*", "", true, false):
 			if no is Ficha:
 				no.abrir(true)
-				if _args["ficha"] == "maestria":
+				if _args["ficha"] == "maestria" or _args["ficha"] == "arvore":
 					no.mostrar_maestria()
 				elif _args["ficha"] == "missoes":
 					no.mostrar_missoes()
 				elif _args["ficha"] == "inventario":
 					no.mostrar_inventario()
-				elif _args["ficha"] == "arvore":
-					no.mostrar_arvore()
+				elif _args["ficha"] == "talentos":
+					no.mostrar_talentos()
 	if _args.has("usar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		jogador.foco = 1.0
 		Input.action_press(_args["usar"])
