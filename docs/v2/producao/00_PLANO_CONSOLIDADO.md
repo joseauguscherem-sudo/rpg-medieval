@@ -1,0 +1,22 @@
+# Plano consolidado — RPG medieval 3D | V2
+## Objetivo e decisões
+Godot 4, Blender, terceira pessoa, fantasia medieval realista estilizada. Nível de personagem 150; maestria 80 é proposta anterior, a confirmar. Sem subclasses fixas: árvores de arma interligadas e ascensão por relíquias, desafios e descobertas. 156 armas são vagas planejadas, não entregas aprovadas. Não confundir raridade com recoloração. O arco anterior está rejeitado. A espada V5 tem geometria provisoriamente aceita, material fosco na viewport e render estourado; corrigir antes de escalar.
+## Produção em fases
+1. Auditar projeto e criar arena DEV mínima com boneco, spawn e reset. Corrigir ESP-001 e testar GLB na mão do personagem.
+2. Validar uma espada, par de adagas, arco redesenhado e cajado; aprovar silhueta, material e animação no jogo.
+3. Criar geradores bpy parametrizados por família e biblioteca PBR compartilhada. Produzir inicial a rara em lotes de quatro, muito rara com peças exclusivas; épica em diante individualmente. Não gerar todo catálogo antes dos pilotos.
+4. Criar animações por família, eventos de combate e biblioteca de VFX; testar habilidades e inimigos na arena. Executar em paralelo apenas quando não houver dependências ou conflitos de arquivos.
+5. Equipamentos vestíveis: validar rig e encaixes; criar kit modular de armaduras, capacetes, luvas, botas, capas, acessórios e mochilas. Quantidades e designs ainda não aprovados.
+6. Integrar progressão, drops, missões e inventário sem reescrever sistemas funcionais. Missões em diário/papel de missão no inventário, acompanhamento opcional no HUD; mochilas aumentam capacidade. Revisar atributos antes de fixar números.
+## Pipeline Blender → Godot
+Conceito aprovado → geometria editável → UV → materiais PBR e bake → rig/encaixes → render 3/4 e ícone transparente → GLB sem luz/câmera → importação e Resource de item → teste na arena → aprovação. Use escala métrica, IDs estáveis, pivô de empunhadura, marcadores de efeitos e encaixes. Reutilize materiais e texturas; não exporte nós procedurais sem bake. Verifique normais, clipping e desempenho. Render com luz lateral suave e exposição inicial -0,7, ajustada por teste; não use render branco V5 como alvo.
+## Modularidade
+Espadas: lâmina, guarda, cabo e pomo; adagas: pares, silhuetas e encaixes; arcos: corpo curvo, empunhadura, reforços, corda deformável e pontos de flecha; cajados: haste, cabeça, cristal e ornamentos. Alterar geometria e acabamento, não só cor. Arco novo: madeira natural, curvatura elegante, proporção coerente com personagem, leitura clara de lado e em terceira pessoa; aprovar conceito antes de produzir variantes.
+## Animação e poderes
+Reutilize rig e ações por família. Combos, ataques pesados, mira, tensionamento, disparo, conjuração, canalização, esquiva e recuperação. Eventos de dano e VFX sincronizados; telegraph legível, janela ativa e recuperação. Poderes de escala extensa, força e destruição devem mudar comportamento e área, não só dano. Separar animação corporal Blender da lógica e VFX Godot. Testar interrupção, troca de arma e morte.
+## Efeitos e impacto
+Fonte indicada pelo usuário: https://particlefx.studio/pt/effects — verificar licença de cada recurso e formato antes de usar; registrar origem, autor e licença. Não pressupor que todo efeito é gratuito ou 3D. Usar flipbooks, GPUParticles3D, shaders, meshes, decals, rastros, áudio licenciado e luz controlada. Módulos de carga, projétil, impacto, onda, área persistente e dissipação. Elementos: fogo, gelo, vento, terra, eletricidade, natureza, arcano, sombra e divino. Ataques de monstros usam infraestrutura comum com comportamento próprio. Destruição visual temporária e física de objetos preparados; terreno real somente em áreas preparadas e após aprovação. Proteger NPCs, missões, navegação e estruturas essenciais. Limitar partículas e corpos físicos, limpar efeitos, medir FPS e tempo de quadro.
+## Arena DEV
+Ver 10_Arena_DEV/ESPECIFICACAO.md. Deve permitir testar qualquer arma, habilidade, inimigo, boss, animação e destruição sem contaminar a campanha. Começar simples e expandir por fases.
+## Aceite e continuidade
+Cada lote exige .blend editável, GLB, texturas, ícone, dados de item, cena de teste e evidências de execução. Comparar com referência e personagem real. Medir desempenho no hardware disponível, registrar problemas e decisões. Atualizar STATUS antes de interromper por tokens. Não declarar implementação concluída sem execução. O usuário aprova designs e números finais. Esta atualização é documentação, não implementação.

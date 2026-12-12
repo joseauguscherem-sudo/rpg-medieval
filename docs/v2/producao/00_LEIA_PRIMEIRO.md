@@ -1,0 +1,2 @@
+# RPG — Produção V2
+Leia 00_PROMPT_MESTRE.md e 00_PLANO_CONSOLIDADO.md primeiro. Esta versão substitui instruções conflitantes anteriores. Extraia a pasta, disponibilize ao Claude e dê acesso ao projeto Godot atualizado e ao Blender local. O Drive não concede acesso automático ao Blender. Nenhum novo asset ou código Godot foi executado nesta atualização. As pranchas antigas de arco estão rejeitadas; não as use como alvo. Os renders V5 são protótipos.

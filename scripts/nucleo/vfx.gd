@@ -46,6 +46,9 @@ const CENAS := {
 	"onda4": [V1 + "mprojectile_wave/mprojectile_wave_vfx_04.tscn", "aberto", 1.0],
 }
 
+## Efeitos que estouram pra branco quando pintados: o brilho (emission) padrão deles é 2; pintado, usa este valor.
+const BRILHO_PINTADO := {"corte": 1.0, "giro": 1.0, "garra": 1.0, "investida": 1.0}
+
 const MAXIMO_LIGADOS := 10          # com muita luta junta, os efeitos extras não aparecem (segura o desempenho)
 
 static var _cenas := {}
@@ -141,6 +144,10 @@ static func _criar(nome: String, cor: Color, escala: float) -> Node3D:
 	if cena == null:
 		return null
 	var no: Node3D = cena.instantiate()
+	# os materiais da cena são compartilhados entre todas as cópias: sem isto, pintar um efeito pintava todos
+	for filho in no.get_children():
+		if (filho is GeometryInstance3D) and filho.material_override is ShaderMaterial:
+			filho.material_override = filho.material_override.duplicate()
 	if "autoplay" in no:
 		no.autoplay = false           # quem toca somos nós, na hora certa
 	if "one_shot" in no:
@@ -148,6 +155,8 @@ static func _criar(nome: String, cor: Color, escala: float) -> Node3D:
 	no.scale = Vector3.ONE * escala
 	if cor.a > 0.0:
 		_pintar(no, cor)
+		if BRILHO_PINTADO.has(nome) and "emission" in no:
+			no.emission = BRILHO_PINTADO[nome]
 	return no
 
 

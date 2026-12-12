@@ -71,7 +71,15 @@ static func classe(id: String) -> ClassData:
 
 static var _modelos := {}
 
+## Armas feitas no Blender (`tools/blender/`): já vêm com textura de verdade (cor, metal+rugosidade, relevo),
+## então não passam pelo acabamento. id da arma -> arquivo em assets/3d/armas/.
+const MODELOS_DO_BLENDER := {"espada": "espada_aprendiz"}
+
 static func modelo(id: String) -> Node3D:
+	if MODELOS_DO_BLENDER.has(id):
+		var do_blender := "res://assets/3d/armas/%s.glb" % MODELOS_DO_BLENDER[id]
+		if ResourceLoader.exists(do_blender):
+			return (load(do_blender) as PackedScene).instantiate() as Node3D
 	# se o arquivo do cajado existir, ele vale no lugar do modelo feito por código
 	var arquivo := "res://assets/3d/cajados/%s.glb" % id
 	if ResourceLoader.exists(arquivo):

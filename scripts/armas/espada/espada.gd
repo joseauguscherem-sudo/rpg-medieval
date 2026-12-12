@@ -47,7 +47,7 @@ func concluir_investida() -> void:
 func _corte(alcance: float, dano: float, cone: float, pausa: float, basico_confirmavel := false, rolagem := 0.0) -> void:
 	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
 	# o arco de luz do golpe (deitado = corte de lado; "rolagem" inclina na diagonal)
-	Vfx.tocar(jogador.get_parent(), "corte", jogador.global_position + Vector3.UP * 1.05 + frente * 0.9, Color("#cfe6ff"), alcance / 2.2, 0.5, frente, rolagem)
+	Vfx.tocar(jogador.get_parent(), "corte", jogador.global_position + Vector3.UP * 1.05 + frente * 0.9, Color("#8cc4ff"), alcance / 2.2, 0.5, frente, rolagem)
 	var alvos := alvos_perto(alcance, cone)
 	_ferir(alvos, dano, pausa)
 	var treino := ferir_treino(jogador.global_position, alcance, cone, dano)
@@ -70,7 +70,7 @@ func _girar() -> void:
 	Efeitos.onda(jogador.get_parent(), jogador.global_position + Vector3.UP * 0.9, Vector3.UP, ACO, raio, 0.28)
 	for giro: float in [0.0, PI]:              # dois arcos de luz fechando o círculo em volta
 		var rumo := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw + giro)
-		Vfx.tocar(jogador.get_parent(), "corte", jogador.global_position + Vector3.UP * 0.95 + rumo * 0.2, Color("#cfe6ff"), raio / 1.7, 0.6, rumo)
+		Vfx.tocar(jogador.get_parent(), "corte", jogador.global_position + Vector3.UP * 0.95 + rumo * 0.2, Color("#8cc4ff"), raio / 1.7, 0.6, rumo)
 	_ferir(alvos_perto(raio, -1.0), 17.0, 0.07)
 	ferir_treino(jogador.global_position, raio, -1.0, 17.0)
 

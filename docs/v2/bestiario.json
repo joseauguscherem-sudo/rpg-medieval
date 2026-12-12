@@ -1,0 +1,1227 @@
+{
+ "fonte": "Bestiário Mestre do RPG Medieval V5 (docx do José, 12/12/2026)",
+ "regioes": [
+  {
+   "id": "01",
+   "nome": "Floresta e Toca",
+   "niveis": "5–70  ·  Trilhas 5–15; boca da toca 20–25 à noite; mata profunda 38–70."
+  },
+  {
+   "id": "02",
+   "nome": "Lago das Brumas, brejo e Charco Venenoso",
+   "niveis": "8–100  ·  Lago e brejo: margem 8–18, diques 25–45, santuário 82. Charco Venenoso: território separado, candidato de nível 100."
+  },
+  {
+   "id": "03",
+   "nome": "Estrada velha e terras dos ogros",
+   "niveis": "15–105  ·  Estrada 15–24; acampamento e posto em ruínas 30–48; Ermo e pedreiras 55–105."
+  },
+  {
+   "id": "04",
+   "nome": "Ruínas e Floresta dos Elfos Negros",
+   "niveis": "20–120  ·  Bordas 20–38; ruína e clareiras 45–75; santuário interior 100–120."
+  },
+  {
+   "id": "05",
+   "nome": "Picos Gelados",
+   "niveis": "35–145  ·  Pé da serra 35–60; garganta e matilha 65–90; toca opcional 118; cume 135–145."
+  },
+  {
+   "id": "06",
+   "nome": "Cinzas e serra de tempestade",
+   "niveis": "45–150  ·  Cinzas 45–70; encosta 78–110; arenas elementais 120–145; cratera final 150."
+  }
+ ],
+ "inimigos": [
+  {
+   "nome": "Lobo Grandão",
+   "nivel": 5,
+   "obs_nivel": "",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Referência de porte da família escura; confirmar o arquivo exato da opção aprovada antes de modelar."
+   ],
+   "anatomia": "Quadrúpede de peito largo, cernelha alta, patas firmes e focinho de adulto; pelo cinza escuro em tufos curtos. Rig quadrúpede; articular orelhas e mandíbula.",
+   "combate": "Bote de Flanco: achata as orelhas, fixa o rumo e salta em linha. A esquiva lateral abre o flanco na aterrissagem.",
+   "ataques": [
+    {
+     "nome": "Bote de Flanco",
+     "como_funciona": "abaixa as orelhas, trava o rumo e morde em linha. Esquive pro lado e ataque na aterrissagem."
+    },
+    {
+     "nome": "Rasteira de Garra",
+     "como_funciona": "ergue uma pata e raspa um arco baixo à frente. Recue um passo."
+    }
+   ],
+   "prompt_blender": "Modele Lobo Grandão como personagem 3D de RPG medieval, com geometria e volume reais. Quadrúpede de peito largo, cernelha alta, patas firmes e focinho de adulto; pelo cinza escuro em tufos curtos. Rig quadrúpede; articular orelhas e mandíbula. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Bote de Flanco: achata as orelhas, fixa o rumo e salta em linha. A esquiva lateral abre o flanco na aterrissagem. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe este encontro em Godot 4, em cena isolada, com parâmetros de ataque expostos. Janela inicial: aviso ≈0,7 s de orelhas baixas + arranhão, salto em uma faixa curta de cerca de 5 m, recuperação ≈0,9 s. Blender: transferência de peso ao ombro e aterrissagem. Godot: poeira baixa, som lateral e faixa fina, sem área persistente. Entregue aviso, pico e dissipação como estágios distintos e confirme o funcionamento com partículas reduzidas."
+  },
+  {
+   "nome": "Javali de Ardósia",
+   "nivel": 9,
+   "obs_nivel": "",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Corpo baixo e barril firme, cabeça triangular com presas curtas, crista de placas cinza. Rig quadrúpede; queixo e placas separáveis.",
+   "combate": "Raspa o casco e investe em linha; o focinho fica preso se atingir certas raízes.",
+   "ataques": [
+    {
+     "nome": "Arado de Raiz",
+     "como_funciona": "raspa o casco e investe reto. Desvie lateralmente; se acertar uma raiz, fica preso."
+    },
+    {
+     "nome": "Tranco de Presa",
+     "como_funciona": "vira o focinho antes de empurrar em meia-lua. Passe pelo lado da cauda."
+    }
+   ],
+   "prompt_blender": "Modele Javali de Ardósia como personagem 3D de RPG medieval, com geometria e volume reais. Corpo baixo e barril firme, cabeça triangular com presas curtas, crista de placas cinza. Rig quadrúpede; queixo e placas separáveis. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Raspa o casco e investe em linha; o focinho fica preso se atingir certas raízes. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Javali de Ardósia em cena isolada de Godot 4: Raspa o casco e investe em linha; o focinho fica preso se atingir certas raízes. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Corvo de Campanário",
+   "nivel": 12,
+   "obs_nivel": "",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Ave de nuca longa, bico curvo e asas com pontas falhadas; penas pretas foscas. Rig de duas asas e pescoço.",
+   "combate": "Mergulha quando a sombra cruza o caminho e precisa pousar no chão pra recuperar o fôlego.",
+   "ataques": [
+    {
+     "nome": "Rasante do Sino",
+     "como_funciona": "guincho e sombra anunciam a faixa do mergulho. Saia da sombra e ataque no pouso."
+    },
+    {
+     "nome": "Cortina de Penas",
+     "como_funciona": "abre as asas no chão e reduz a visão num cone curto. Circule pelo lado oposto."
+    }
+   ],
+   "prompt_blender": "Modele Corvo de Campanário como personagem 3D de RPG medieval, com geometria e volume reais. Ave de nuca longa, bico curvo e asas com pontas falhadas; penas pretas foscas. Rig de duas asas e pescoço. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Mergulha quando a sombra cruza o caminho e precisa pousar no chão pra recuperar o fôlego. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Corvo de Campanário em cena isolada de Godot 4: Mergulha quando a sombra cruza o caminho e precisa pousar no chão pra recuperar o fôlego. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Roedor de Raiz",
+   "nivel": 14,
+   "obs_nivel": "",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Baixo e comprido, quatro patas curtas, focinho rombo e unha de escavador, dorso terroso. Rig curto e animação específica de cavar.",
+   "combate": "Túneis curtos sob a serapilheira; o monte de folhas andando denuncia onde sai.",
+   "ataques": [
+    {
+     "nome": "Saída do Túnel",
+     "como_funciona": "folhas em movimento revelam a saída onde morde. Espere fora da trilha e acerte quando ele emerge."
+    },
+    {
+     "nome": "Arranque dos Incisivos",
+     "como_funciona": "bate os dentes duas vezes antes de cruzar uma faixa curta. Desvie e ataque na freada."
+    }
+   ],
+   "prompt_blender": "Modele Roedor de Raiz como personagem 3D de RPG medieval, com geometria e volume reais. Baixo e comprido, quatro patas curtas, focinho rombo e unha de escavador, dorso terroso. Rig curto e animação específica de cavar. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Túneis curtos sob a serapilheira; o monte de folhas andando denuncia onde sai. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Roedor de Raiz em cena isolada de Godot 4: Túneis curtos sob a serapilheira; o monte de folhas andando denuncia onde sai. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Cervo de Chifres Partidos",
+   "nivel": 23,
+   "obs_nivel": "",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Quadrúpede alto, silhueta de galhada assimétrica com um lado quebrado, pelagem cinza com barro. Galhadas rígidas presas ao crânio.",
+   "combate": "Galhadas largas anunciam uma varredura; sair pelo lado estreito deixa a traseira aberta.",
+   "ataques": [
+    {
+     "nome": "Foice de Galhada",
+     "como_funciona": "raspa o chifre no chão e varre a frente. Passe pelo lado do chifre quebrado."
+    },
+    {
+     "nome": "Coice de Tronco",
+     "como_funciona": "firma os quadris e chuta para trás. Mude de traseira para flanco."
+    }
+   ],
+   "prompt_blender": "Modele Cervo de Chifres Partidos como personagem 3D de RPG medieval, com geometria e volume reais. Quadrúpede alto, silhueta de galhada assimétrica com um lado quebrado, pelagem cinza com barro. Galhadas rígidas presas ao crânio. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Galhadas largas anunciam uma varredura; sair pelo lado estreito deixa a traseira aberta. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Cervo de Chifres Partidos em cena isolada de Godot 4: Galhadas largas anunciam uma varredura; sair pelo lado estreito deixa a traseira aberta. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Lobisomem da Toca",
+   "nivel": 25,
+   "obs_nivel": "",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Minichefe da antecâmara, na faixa proposta de 20–25. Só aparece à noite. A luta não revela nem libera automaticamente as condições do chefe secreto.",
+    "Revisão atlética V3; pendente de aprovação. Substitui as artes volumosas anteriores."
+   ],
+   "anatomia": "Bípede atlético em V, abdômen plano, pernas digitígradas longas e pelo curto no tronco. Rig humanoide adaptado; forma de lobo no focinho, garras e cauda.",
+   "combate": "Frenesi da Toca: ombro gira antes de cada uma das duas garras; depois o terceiro avanço mira uma última vez e perde o apoio se errar. Deixa janela no lado do apoio.",
+   "ataques": [
+    {
+     "nome": "Garra em Dois Tempos",
+     "como_funciona": "o ombro recua antes de duas meias-luas com pausa. Ataque depois do segundo corte."
+    },
+    {
+     "nome": "Salto de Caça",
+     "como_funciona": "flexiona as pernas e marca um círculo de pouso. Saia do círculo e aproveite a aterrissagem."
+    },
+    {
+     "nome": "Estilhaço da Toca",
+     "como_funciona": "raspa e arremessa pedras em leque com frestas. Fique entre as faixas."
+    },
+    {
+     "nome": "Frenesi",
+     "como_funciona": "o rugido avisa três golpes com rumo travado. Se errar o último, ele perde o apoio."
+    }
+   ],
+   "prompt_blender": "Modele Lobisomem da Toca como personagem 3D de RPG medieval, com geometria e volume reais. Bípede atlético em V, abdômen plano, pernas digitígradas longas e pelo curto no tronco. Rig humanoide adaptado; forma de lobo no focinho, garras e cauda. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Frenesi da Toca: ombro gira antes de cada uma das duas garras; depois o terceiro avanço mira uma última vez e perde o apoio se errar. Deixa janela no lado do apoio. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe este encontro em Godot 4, em cena isolada, com parâmetros de ataque expostos. Crie três toques com ritmo 1–2–pausa–3 e aviso de ombro perceptível em cada giro. Trave a direção de cada golpe no fim do seu aviso, sem corrigir durante o contato. No terceiro erro, deixe a mão apoiar no barro por tempo suficiente para um golpe curto. VFX: trilha de garras comprimida à altura das mãos; destaque no som e pose, não em uma explosão. Entregue aviso, pico e dissipação como estágios distintos e confirme o funcionamento com partículas reduzidas."
+  },
+  {
+   "nome": "Urso da Casca",
+   "nivel": 38,
+   "obs_nivel": "",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Peito pesado, patas anteriores largas e placas orgânicas de casca nas omoplatas. Rig para transição quatro apoios/bípede.",
+   "combate": "Fica de pé e bate com as duas patas; atacar cedo pega a batida, contornar pega o lado descoberto.",
+   "ataques": [
+    {
+     "nome": "Duas Patas na Casca",
+     "como_funciona": "mostra o peito e bate duas vezes na frente. Flanqueie e bata após a segunda."
+    },
+    {
+     "nome": "Abraço de Casca",
+     "como_funciona": "abre as patas antes de um agarrão curto frontal. Recue e volte quando fecha em falso."
+    }
+   ],
+   "prompt_blender": "Modele Urso da Casca como personagem 3D de RPG medieval, com geometria e volume reais. Peito pesado, patas anteriores largas e placas orgânicas de casca nas omoplatas. Rig para transição quatro apoios/bípede. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Fica de pé e bate com as duas patas; atacar cedo pega a batida, contornar pega o lado descoberto. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Urso da Casca em cena isolada de Godot 4: Fica de pé e bate com as duas patas; atacar cedo pega a batida, contornar pega o lado descoberto. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Lenhador Oco",
+   "nivel": 60,
+   "obs_nivel": "",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Porte humano, tronco em casca oca, antebraços espessos, raízes nos calcanhares. Rig humanoide e machado fictício como prop visual separado.",
+   "combate": "Arrasta o machado preso numa raiz; a preparação levanta lascas e o peso deixa o tronco aberto após o golpe.",
+   "ataques": [
+    {
+     "nome": "Corte do Cerne",
+     "como_funciona": "torce o tronco e solta lascas antes do arco diagonal. Passe pelo lado sem lâmina."
+    },
+    {
+     "nome": "Raiz Enroscada",
+     "como_funciona": "puxa a ferramenta presa e uma raiz chicoteia em linha. Saia da faixa e ataque enquanto ele se solta."
+    }
+   ],
+   "prompt_blender": "Modele Lenhador Oco como personagem 3D de RPG medieval, com geometria e volume reais. Porte humano, tronco em casca oca, antebraços espessos, raízes nos calcanhares. Rig humanoide e machado fictício como prop visual separado. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Arrasta o machado preso numa raiz; a preparação levanta lascas e o peso deixa o tronco aberto após o golpe. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Lenhador Oco em cena isolada de Godot 4: Arrasta o machado preso numa raiz; a preparação levanta lascas e o peso deixa o tronco aberto após o golpe. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Chefe secreto da Matilha",
+   "nivel": 70,
+   "obs_nivel": "provisório",
+   "regiao": "Floresta e Toca",
+   "notas": [
+    "Exploração de silhueta. Não define nome, origem nem condição de aparição.",
+    "Nome, origem, visual final e gatilho ficam para aprovação. Não aparece só por ser noite nem por derrotar o Lobisomem. A arena deve funcionar isolada, sem definir ainda uma missão, item ou horário obrigatório."
+   ],
+   "anatomia": "Ideia de silhueta: fera ancestral quadrúpede, comprida e baixa, com ombros que se movem de forma alternada e focinho largo. Deve parecer outra espécie, não um Lobisomem maior.",
+   "combate": "Ideia de combate: o Primeiro Uivo apaga sinais falsos e deixa visível o caminho seguro pelo som e por ondulações no chão. Em seguida a fera cruza a arena e reaparece pela fissura cujo contorno tremeu; o erro de investida abre o flanco. Não é só subir vida e dano da luta do nível 25.",
+   "ataques": [
+    {
+     "nome": "Cerco dos Ecos",
+     "como_funciona": "três uivos e três pegadas indicam o caminho. Dois ecos cruzam em turnos, e a terceira trilha fica livre."
+    },
+    {
+     "nome": "Mordida do Silêncio",
+     "como_funciona": "os sons caem e o focinho baixa antes do bote reto. Esquive de lado e puna na freada."
+    },
+    {
+     "nome": "Passo sem Rastro",
+     "como_funciona": "pegadas desenham uma meia-lua que se fecha. Cruze pela abertura antes do avanço."
+    },
+    {
+     "nome": "Último Uivo",
+     "como_funciona": "encadeia passagem da matilha e bote, um perigo ativo por vez. O último erro abre o flanco. Gatilho de aparição segue em aberto."
+    }
+   ],
+   "prompt_blender": "Faça somente um blockout novo do chefe secreto, como quadrúpede comprido e baixo, com pernas anteriores fortes e cabeça larga. Posicione-o ao lado do Lobisomem em escala de jogo para comparar as silhuetas. Entregue vistas e .blend de teste. Não fixe a direção artística nem o gatilho de aparição.",
+   "prompt_vfx": "Em cena isolada, monte Primeiro Uivo com pulso sonoro e ondas no chão que ajudem a ler a rota segura; depois, avise a fissura de saída que vai tremer antes da investida. Controle dano separado das partículas e exponha a recuperação. Ative a luta apenas de forma manual na cena de teste, sem regra de spawn definitiva."
+  },
+  {
+   "nome": "Sapo Gigante",
+   "nivel": 8,
+   "obs_nivel": "",
+   "regiao": "Lago das Brumas, brejo e Charco Venenoso",
+   "notas": [
+    "Estudo visual antigo, não aprovado; usar só para discutir a papada e a língua."
+   ],
+   "anatomia": "Anfíbio rente ao solo, coxas largas, olhos pequenos afundados e pele escura úmida. Mandíbula, papada e língua em controles distintos.",
+   "combate": "Papada prepara a língua-arpão, depois volta a respirar com a boca aberta se erra. Visual novo ainda em aberto.",
+   "ataques": [
+    {
+     "nome": "Língua-Arpão",
+     "como_funciona": "contrai a papada e puxa em linha estreita. Desvie de lado e bata enquanto recolhe a língua."
+    },
+    {
+     "nome": "Salto de Lama",
+     "como_funciona": "agacha antes do salto e marca a chegada. Saia do círculo e retorne pela borda seca."
+    }
+   ],
+   "prompt_blender": "Modele Sapo Gigante como personagem 3D de RPG medieval, com geometria e volume reais. Anfíbio rente ao solo, coxas largas, olhos pequenos afundados e pele escura úmida. Mandíbula, papada e língua em controles distintos. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Papada prepara a língua-arpão, depois volta a respirar com a boca aberta se erra. Visual novo ainda em aberto. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Sapo Gigante em cena isolada de Godot 4: Papada prepara a língua-arpão, depois volta a respirar com a boca aberta se erra. Visual novo ainda em aberto. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Carrapato de Turfa",
+   "nivel": 12,
+   "obs_nivel": "",
+   "regiao": "Lago das Brumas, brejo e Charco Venenoso",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Baixo e redondo, ventre inflável, pernas angulares escuras e dorso de turfa. Rig de pernas com shape key para inflar o ventre.",
+   "combate": "Gruda no chão e bloqueia passagem; infla antes de saltar, mostrando a barriga menos protegida.",
+   "ataques": [
+    {
+     "nome": "Pulo de Turfa",
+     "como_funciona": "infla o abdômen antes de saltar no ponto marcado. O ventre fica exposto na queda."
+    },
+    {
+     "nome": "Crosta Pegajosa",
+     "como_funciona": "finca as patas antes de criar um anel lento. Saia antes de a borda fechar."
+    }
+   ],
+   "prompt_blender": "Modele Carrapato de Turfa como personagem 3D de RPG medieval, com geometria e volume reais. Baixo e redondo, ventre inflável, pernas angulares escuras e dorso de turfa. Rig de pernas com shape key para inflar o ventre. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Gruda no chão e bloqueia passagem; infla antes de saltar, mostrando a barriga menos protegida. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Carrapato de Turfa em cena isolada de Godot 4: Gruda no chão e bloqueia passagem; infla antes de saltar, mostrando a barriga menos protegida. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Espírito das Águas",
+   "nivel": 17,
+   "obs_nivel": "",
+   "regiao": "Lago das Brumas, brejo e Charco Venenoso",
+   "notas": [],
+   "anatomia": "Torso fino, braços longos, rosto em ondulação vertical; núcleo opaco, transparência só nas pontas. Rig bípede com abas simplificadas.",
+   "combate": "Jato estreito, redemoinho no chão e ondulações que denunciam onde reaparece.",
+   "ataques": [
+    {
+     "nome": "Jato de Pressão",
+     "como_funciona": "ergue as mãos e dispara uma linha curta. Saia de lado e aproxime."
+    },
+    {
+     "nome": "Nó do Redemoinho",
+     "como_funciona": "dois círculos e ondulações avisam o puxão. Cruze a abertura e ataque onde o corpo reaparece."
+    }
+   ],
+   "prompt_blender": "Modele Espírito das Águas como personagem 3D de RPG medieval, com geometria e volume reais. Torso fino, braços longos, rosto em ondulação vertical; núcleo opaco, transparência só nas pontas. Rig bípede com abas simplificadas. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Jato estreito, redemoinho no chão e ondulações que denunciam onde reaparece. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Espírito das Águas em cena isolada de Godot 4: Jato estreito, redemoinho no chão e ondulações que denunciam onde reaparece. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Moreia do Lodo",
+   "nivel": 25,
+   "obs_nivel": "",
+   "regiao": "Lago das Brumas, brejo e Charco Venenoso",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Cabeça romba, eixo comprido, nadadeira dorsal rasgada e ventres de lama. Cadeia curta de ossos ao longo do tronco.",
+   "combate": "Só se vê a esteira na água; salta na margem e arrasta o corpo de volta à poça, criando abertura.",
+   "ataques": [
+    {
+     "nome": "Corte sob a Margem",
+     "como_funciona": "as bolhas param e ela morde da água em meia-lua. Recue da margem e acerte no retorno."
+    },
+    {
+     "nome": "Rabo de Enxurrada",
+     "como_funciona": "a água sobe na lateral da poça e a cauda varre aquele lado. Troque de margem seca."
+    }
+   ],
+   "prompt_blender": "Modele Moreia do Lodo como personagem 3D de RPG medieval, com geometria e volume reais. Cabeça romba, eixo comprido, nadadeira dorsal rasgada e ventres de lama. Cadeia curta de ossos ao longo do tronco. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Só se vê a esteira na água; salta na margem e arrasta o corpo de volta à poça, criando abertura. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Moreia do Lodo em cena isolada de Godot 4: Só se vê a esteira na água; salta na margem e arrasta o corpo de volta à poça, criando abertura. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Caranguejo de Comporta",
+   "nivel": 35,
+   "obs_nivel": "",
+   "regiao": "Lago das Brumas, brejo e Charco Venenoso",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Casco achatado de ferragem envelhecida, seis pernas de apoio e pinças desiguais; cada pinça tem dobradiça própria.",
+   "combate": "Fecha a frente blindada; depois da investida, uma pinça fica presa e o flanco abre.",
+   "ataques": [
+    {
+     "nome": "Travão de Pinça",
+     "como_funciona": "ergue a pinça maior e investe lateralmente num retângulo. Procure o flanco quando a pinça prende."
+    },
+    {
+     "nome": "Carapaça de Refluxo",
+     "como_funciona": "bate o casco duas vezes e uma onda frontal empurra. Circule antes do segundo baque."
+    }
+   ],
+   "prompt_blender": "Modele Caranguejo de Comporta como personagem 3D de RPG medieval, com geometria e volume reais. Casco achatado de ferragem envelhecida, seis pernas de apoio e pinças desiguais; cada pinça tem dobradiça própria. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Fecha a frente blindada; depois da investida, uma pinça fica presa e o flanco abre. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Caranguejo de Comporta em cena isolada de Godot 4: Fecha a frente blindada; depois da investida, uma pinça fica presa e o flanco abre. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Árvore Anciã",
+   "nivel": 45,
+   "obs_nivel": "",
+   "regiao": "Lago das Brumas, brejo e Charco Venenoso",
+   "notas": [],
+   "anatomia": "Tronco oco inclinado, braço de galho assimétrico, raízes grossas; casca áspera e fungos foscos. Rig rígido por segmentos.",
+   "combate": "Racha a casca antes de prender com raízes; o galho fica fincado quando erra o esmagamento.",
+   "ataques": [
+    {
+     "nome": "Esmagamento de Galho",
+     "como_funciona": "casca range e a mão sobe antes de bater numa faixa. Se errar, fica fincada."
+    },
+    {
+     "nome": "Nó das Raízes",
+     "como_funciona": "nervuras no chão avisam duas faixas de raízes. Use o corredor livre e acerte o tronco."
+    }
+   ],
+   "prompt_blender": "Modele Árvore Anciã como personagem 3D de RPG medieval, com geometria e volume reais. Tronco oco inclinado, braço de galho assimétrico, raízes grossas; casca áspera e fungos foscos. Rig rígido por segmentos. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Racha a casca antes de prender com raízes; o galho fica fincado quando erra o esmagamento. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Árvore Anciã em cena isolada de Godot 4: Racha a casca antes de prender com raízes; o galho fica fincado quando erra o esmagamento. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Guardião das Águas Fundas",
+   "nivel": 82,
+   "obs_nivel": "",
+   "regiao": "Lago das Brumas, brejo e Charco Venenoso",
+   "notas": [],
+   "anatomia": "Monólito humanoide de três braços, máscara sem olhos e tecidos de junco; água só nas bordas. Lanterna, auréola e sinos em objetos separados.",
+   "combate": "Nível da Maré: lanterna e marcas do cais avisam dois alagamentos em sequência. Passe ao terceiro cais. Na fase 2, tocar o sino correto abre o corredor raso e baixa o chefe para combate corpo a corpo.",
+   "ataques": [
+    {
+     "nome": "Nível da Maré",
+     "como_funciona": "a lanterna marca dois cais, que alagam em sequência. O terceiro permanece seco e o Guardião desce à borda."
+    },
+    {
+     "nome": "Arco da Lanterna",
+     "como_funciona": "o reflexo mostra a meia-lua onde a onda chega. Saia pelo lado marcado como seco."
+    },
+    {
+     "nome": "Contracorrente",
+     "como_funciona": "juncos inclinam antes de uma faixa puxar. Mova-se perpendicularmente."
+    },
+    {
+     "nome": "Juramento Submerso",
+     "como_funciona": "o sino com símbolo próprio e sem eco abre uma faixa rasa até o chefe."
+    }
+   ],
+   "prompt_blender": "Modele Guardião das Águas Fundas como personagem 3D de RPG medieval, com geometria e volume reais. Monólito humanoide de três braços, máscara sem olhos e tecidos de junco; água só nas bordas. Lanterna, auréola e sinos em objetos separados. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Nível da Maré: lanterna e marcas do cais avisam dois alagamentos em sequência. Passe ao terceiro cais. Na fase 2, tocar o sino correto abre o corredor raso e baixa o chefe para combate corpo a corpo. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe este encontro em Godot 4, em cena isolada, com parâmetros de ataque expostos. Use três cais. Levante a lanterna e marque com anéis gravados os dois que vão alagar, em sequência: deve existir uma rota seca ao terceiro do início ao fim. Fase 2: o sino com marca de formato distinto e sem eco abre a faixa rasa; tocar o errado repete o aviso e não trava a luta. Blender: lanterna, sinos, cais e planos. Godot: planos de altura animada, áreas independentes e uma onda grande por mudança; sem simulação de fluido. Entregue aviso, pico e dissipação como estágios distintos e confirme o funcionamento com partículas reduzidas."
+  },
+  {
+   "nome": "Dragão do Veneno",
+   "nivel": 100,
+   "obs_nivel": "",
+   "regiao": "Lago das Brumas, brejo e Charco Venenoso",
+   "notas": [
+    "Estudo visual, pendente de aprovação."
+   ],
+   "anatomia": "Corpo de enguia com quatro patas baixas, asas reduzidas e bolsas dorsais. Rig serpentino; bolsas extensíveis com material fosco.",
+   "combate": "Chefe de território. Poças cortam rotas; as bolsas dorsais enchem antes da baforada.",
+   "ataques": [
+    {
+     "nome": "Baforada de Brejo",
+     "como_funciona": "bolsas incham antes de um cone de ácido. Passe pelo lado seco."
+    },
+    {
+     "nome": "Poça de Esporos",
+     "como_funciona": "círculos ganham borda e viram poças. Guarde um corredor livre."
+    },
+    {
+     "nome": "Cauda de Junco",
+     "como_funciona": "arrasta folhas antes de varrer atrás. Volte pela pata dianteira."
+    },
+    {
+     "nome": "Muda Tóxica",
+     "como_funciona": "placas caem em setores alternados. Depois da muda, o ventre fica ao alcance no pouso."
+    }
+   ],
+   "prompt_blender": "Modele Dragão do Veneno como personagem 3D de RPG medieval, com geometria e volume reais. Corpo de enguia com quatro patas baixas, asas reduzidas e bolsas dorsais. Rig serpentino; bolsas extensíveis com material fosco. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Chefe de território. Poças cortam rotas; as bolsas dorsais enchem antes da baforada. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Dragão do Veneno em cena isolada de Godot 4: Chefe de território. Poças cortam rotas; as bolsas dorsais enchem antes da baforada. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Bandido Espadachim",
+   "nivel": 15,
+   "obs_nivel": "",
+   "regiao": "Estrada velha e terras dos ogros",
+   "notas": [],
+   "anatomia": "Humano adulto, couro encerado, máscara costurada e uma ombreira de metal. Reusar esqueleto humano; separar roupa e equipamento fictício.",
+   "combate": "Corte baixo pressiona; a estocada longa trava a direção quando o ombro gira.",
+   "ataques": [
+    {
+     "nome": "Rasteira de Aço",
+     "como_funciona": "baixa o joelho e risca o chão antes de um arco baixo. Recue do arco."
+    },
+    {
+     "nome": "Estocada Travada",
+     "como_funciona": "gira o ombro, fixa uma faixa e avança reto. Desvie e ataque na recuperação."
+    }
+   ],
+   "prompt_blender": "Modele Bandido Espadachim como personagem 3D de RPG medieval, com geometria e volume reais. Humano adulto, couro encerado, máscara costurada e uma ombreira de metal. Reusar esqueleto humano; separar roupa e equipamento fictício. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Corte baixo pressiona; a estocada longa trava a direção quando o ombro gira. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Bandido Espadachim em cena isolada de Godot 4: Corte baixo pressiona; a estocada longa trava a direção quando o ombro gira. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Bandido Atirador",
+   "nivel": 20,
+   "obs_nivel": "",
+   "regiao": "Estrada velha e terras dos ogros",
+   "notas": [],
+   "anatomia": "Humano de silhueta fina, capuz pontudo e tecido carvão. Rig humanoide; adereço de arqueiro separado nos encaixes das mãos.",
+   "combate": "Obriga a buscar cobertura. A flecha incendiária cai onde a marca aparece, não onde o jogador correu depois.",
+   "ataques": [
+    {
+     "nome": "Mira de Cinza",
+     "como_funciona": "a linha deixa de seguir no último pulso e a flecha cruza a faixa. Use cobertura ou saia de lado."
+    },
+    {
+     "nome": "Flecha Incendiária",
+     "como_funciona": "aponta o arco pro alto e marca um disco de brasa. Saia e aproxime na recarga."
+    }
+   ],
+   "prompt_blender": "Modele Bandido Atirador como personagem 3D de RPG medieval, com geometria e volume reais. Humano de silhueta fina, capuz pontudo e tecido carvão. Rig humanoide; adereço de arqueiro separado nos encaixes das mãos. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Obriga a buscar cobertura. A flecha incendiária cai onde a marca aparece, não onde o jogador correu depois. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Bandido Atirador em cena isolada de Godot 4: Obriga a buscar cobertura. A flecha incendiária cai onde a marca aparece, não onde o jogador correu depois. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Bandido do Escudo",
+   "nivel": 30,
+   "obs_nivel": "",
+   "regiao": "Estrada velha e terras dos ogros",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Humano compacto, guarda quadrada e tecido gasto. Rig humanoide e escudo fictício separado; silhueta frontal distinta do espadachim.",
+   "combate": "Guardião de corredor. Abre um lado do escudo antes da ombrada; a proteção gira mais lenta que o jogador.",
+   "ataques": [
+    {
+     "nome": "Ombrada de Ferro",
+     "como_funciona": "abre o lado do escudo e avança empurrando em faixa. Contorne pelo lado aberto."
+    },
+    {
+     "nome": "Varredura da Guarda",
+     "como_funciona": "bate duas vezes na borda antes do arco frontal. Passe pelas costas após o aviso."
+    }
+   ],
+   "prompt_blender": "Modele Bandido do Escudo como personagem 3D de RPG medieval, com geometria e volume reais. Humano compacto, guarda quadrada e tecido gasto. Rig humanoide e escudo fictício separado; silhueta frontal distinta do espadachim. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Guardião de corredor. Abre um lado do escudo antes da ombrada; a proteção gira mais lenta que o jogador. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Bandido do Escudo em cena isolada de Godot 4: Guardião de corredor. Abre um lado do escudo antes da ombrada; a proteção gira mais lenta que o jogador. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Esqueleto dos Sinos",
+   "nivel": 32,
+   "obs_nivel": "",
+   "regiao": "Estrada velha e terras dos ogros",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Ossatura de fantasia fina, placas pequenas nas costelas e sinos baixos; objetos rígidos, sem deformar osso.",
+   "combate": "Montado com placas de ossos que tilintam antes do primeiro golpe. A guarda se abre no segundo giro.",
+   "ataques": [
+    {
+     "nome": "Tinido de Ossos",
+     "como_funciona": "costelas tilintam e o cotovelo ergue antes do cone frontal. Dê um passo de lado."
+    },
+    {
+     "nome": "Segunda Badalada",
+     "como_funciona": "dois toques avisam giro de curto alcance. Recue no segundo e entre com a guarda aberta."
+    }
+   ],
+   "prompt_blender": "Modele Esqueleto dos Sinos como personagem 3D de RPG medieval, com geometria e volume reais. Ossatura de fantasia fina, placas pequenas nas costelas e sinos baixos; objetos rígidos, sem deformar osso. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Montado com placas de ossos que tilintam antes do primeiro golpe. A guarda se abre no segundo giro. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Esqueleto dos Sinos em cena isolada de Godot 4: Montado com placas de ossos que tilintam antes do primeiro golpe. A guarda se abre no segundo giro. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Capitão dos Bandidos",
+   "nivel": 48,
+   "obs_nivel": "",
+   "regiao": "Estrada velha e terras dos ogros",
+   "notas": [],
+   "anatomia": "Humano alto, máscara lisa de ferro, manto assimétrico e chaves grandes. Rig humanoide; manto por ossos simples.",
+   "combate": "Minichefe. Fumaça, chute e corte cruzado; o som e o contorno mantêm o último golpe visível.",
+   "ataques": [
+    {
+     "nome": "Véu de Piche",
+     "como_funciona": "bate o pé e a borda da fumaça aparece. Vá à borda e leia contorno e passos."
+    },
+    {
+     "nome": "Chute de Travessia",
+     "como_funciona": "planta um pé e empurra numa faixa curta. Contorne pela lateral."
+    },
+    {
+     "nome": "Corte Cruzado",
+     "como_funciona": "duas marcas diagonais avisam os golpes em X. Use a cunha livre e puna o segundo erro."
+    },
+    {
+     "nome": "Fase 2",
+     "como_funciona": "armadilhas marcadas estreitam a luta sem tapar o único corredor."
+    }
+   ],
+   "prompt_blender": "Modele Capitão dos Bandidos como personagem 3D de RPG medieval, com geometria e volume reais. Humano alto, máscara lisa de ferro, manto assimétrico e chaves grandes. Rig humanoide; manto por ossos simples. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Minichefe. Fumaça, chute e corte cruzado; o som e o contorno mantêm o último golpe visível. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Capitão dos Bandidos em cena isolada de Godot 4: Minichefe. Fumaça, chute e corte cruzado; o som e o contorno mantêm o último golpe visível. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Ogro Arremessador",
+   "nivel": 61,
+   "obs_nivel": "",
+   "regiao": "Estrada velha e terras dos ogros",
+   "notas": [],
+   "anatomia": "Ogro magro e alto, escápulas salientes, mãos largas e cesto lateral. Rig humanoide alto; cesto e pedras em malhas separadas.",
+   "combate": "A pedra faz sombra no chão; perto dele, o pisão substitui o arremesso.",
+   "ataques": [
+    {
+     "nome": "Pedregulho de Vigia",
+     "como_funciona": "ergue a pedra e a sombra fixa cresce onde cai. Saia do disco."
+    },
+    {
+     "nome": "Pisão de Repulsão",
+     "como_funciona": "levanta um pé antes da onda curta. Recue e volte depois da batida."
+    }
+   ],
+   "prompt_blender": "Modele Ogro Arremessador como personagem 3D de RPG medieval, com geometria e volume reais. Ogro magro e alto, escápulas salientes, mãos largas e cesto lateral. Rig humanoide alto; cesto e pedras em malhas separadas. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: A pedra faz sombra no chão; perto dele, o pisão substitui o arremesso. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Ogro Arremessador em cena isolada de Godot 4: A pedra faz sombra no chão; perto dele, o pisão substitui o arremesso. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Ogro Esmagador",
+   "nivel": 80,
+   "obs_nivel": "",
+   "regiao": "Estrada velha e terras dos ogros",
+   "notas": [],
+   "anatomia": "Ogro baixo para a própria raça, ombros desiguais, cabeça funda e colar rochoso. Rig humanoide largo; clava como adereço de jogo.",
+   "combate": "A clava afunda se erra; é a recuperação longa que recompensa desviar no último momento.",
+   "ataques": [
+    {
+     "nome": "Clava Fincada",
+     "como_funciona": "ergue o braço e marca uma faixa de impacto. Se errar, a clava prende e abre o flanco."
+    },
+    {
+     "nome": "Investida Cega",
+     "como_funciona": "baixa a cabeça e avança reto. Saia para o lado de um marco que o faz tropeçar."
+    }
+   ],
+   "prompt_blender": "Modele Ogro Esmagador como personagem 3D de RPG medieval, com geometria e volume reais. Ogro baixo para a própria raça, ombros desiguais, cabeça funda e colar rochoso. Rig humanoide largo; clava como adereço de jogo. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: A clava afunda se erra; é a recuperação longa que recompensa desviar no último momento. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Ogro Esmagador em cena isolada de Godot 4: A clava afunda se erra; é a recuperação longa que recompensa desviar no último momento. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Vigia do Sino Rachado",
+   "nivel": 105,
+   "obs_nivel": "",
+   "regiao": "Estrada velha e terras dos ogros",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Armadura fina e alta, sino de ferro preso ao peito e viseira aberta. Um pivô para o badalo; movimento humanoide.",
+   "combate": "Chama o bando após três toques interrompíveis; um encontro sobre prioridade, não sobre dano bruto.",
+   "ataques": [
+    {
+     "nome": "Chamado do Bando",
+     "como_funciona": "três toques e marcas no sino. Interrompa no badalo antes dos reforços."
+    },
+    {
+     "nome": "Onda Rachada",
+     "como_funciona": "inclina o sino e avisa uma faixa sonora de repulsão. Passe ao outro lado."
+    }
+   ],
+   "prompt_blender": "Modele Vigia do Sino Rachado como personagem 3D de RPG medieval, com geometria e volume reais. Armadura fina e alta, sino de ferro preso ao peito e viseira aberta. Um pivô para o badalo; movimento humanoide. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Chama o bando após três toques interrompíveis; um encontro sobre prioridade, não sobre dano bruto. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Vigia do Sino Rachado em cena isolada de Godot 4: Chama o bando após três toques interrompíveis; um encontro sobre prioridade, não sobre dano bruto. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Elfo Negro Assassino",
+   "nivel": 28,
+   "obs_nivel": "",
+   "regiao": "Ruínas e Floresta dos Elfos Negros",
+   "notas": [],
+   "anatomia": "Alto, braços alongados, máscara de fibra pálida e traje de espinhos flexíveis; manter a referência esguia aprovada. Rig humanoide.",
+   "combate": "A sombra marca o destino do teleporte. Dois cortes distintos antes da abertura.",
+   "ataques": [
+    {
+     "nome": "Passo de Sombra",
+     "como_funciona": "a pegada marca o destino do teleporte sem dano. Vire pra marca, não siga a origem."
+    },
+    {
+     "nome": "Lâminas Gêmeas",
+     "como_funciona": "ergue as mãos uma de cada vez e corta em dois ângulos. Puna depois do segundo golpe."
+    }
+   ],
+   "prompt_blender": "Modele Elfo Negro Assassino como personagem 3D de RPG medieval, com geometria e volume reais. Alto, braços alongados, máscara de fibra pálida e traje de espinhos flexíveis; manter a referência esguia aprovada. Rig humanoide. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: A sombra marca o destino do teleporte. Dois cortes distintos antes da abertura. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Elfo Negro Assassino em cena isolada de Godot 4: A sombra marca o destino do teleporte. Dois cortes distintos antes da abertura. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Aranha de Vidral",
+   "nivel": 36,
+   "obs_nivel": "",
+   "regiao": "Ruínas e Floresta dos Elfos Negros",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Carapaça facetada baixa, oito pernas finas e teias em triângulo; três pares de juntas por perna simplificados.",
+   "combate": "Marca dois pontos com fios opacos; corta um deles e a ponte da aranha cede. Desce ao nível do chão.",
+   "ataques": [
+    {
+     "nome": "Ponte de Vidro",
+     "como_funciona": "dois pontos aparecem antes de a teia fechar a travessia. Quebre uma ponta para derrubar a aranha."
+    },
+    {
+     "nome": "Agulhas no Escuro",
+     "como_funciona": "ergue o abdômen e marca três faixas. Fique entre os riscos."
+    }
+   ],
+   "prompt_blender": "Modele Aranha de Vidral como personagem 3D de RPG medieval, com geometria e volume reais. Carapaça facetada baixa, oito pernas finas e teias em triângulo; três pares de juntas por perna simplificados. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Marca dois pontos com fios opacos; corta um deles e a ponte da aranha cede. Desce ao nível do chão. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Aranha de Vidral em cena isolada de Godot 4: Marca dois pontos com fios opacos; corta um deles e a ponte da aranha cede. Desce ao nível do chão. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Armadura Vazia",
+   "nivel": 45,
+   "obs_nivel": "",
+   "regiao": "Ruínas e Floresta dos Elfos Negros",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Placas de ferro fosco sobre vazio aparente; elmo não liga visualmente ao ombro. Rig rígido peça a peça, elmo independente.",
+   "combate": "Dá um passo com a couraça fechada; o elmo se separa por instantes quando ataca.",
+   "ataques": [
+    {
+     "nome": "Passo de Couraça",
+     "como_funciona": "as placas se juntam antes da ombrada curta. Esquive lateralmente."
+    },
+    {
+     "nome": "Elmo Suspenso",
+     "como_funciona": "fenda no pescoço abre e o elmo cai em círculo pequeno. Saia e ataque o tronco desprotegido."
+    }
+   ],
+   "prompt_blender": "Modele Armadura Vazia como personagem 3D de RPG medieval, com geometria e volume reais. Placas de ferro fosco sobre vazio aparente; elmo não liga visualmente ao ombro. Rig rígido peça a peça, elmo independente. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Dá um passo com a couraça fechada; o elmo se separa por instantes quando ataca. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Armadura Vazia em cena isolada de Godot 4: Dá um passo com a couraça fechada; o elmo se separa por instantes quando ataca. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Elfo Negro Arcanista",
+   "nivel": 52,
+   "obs_nivel": "",
+   "regiao": "Ruínas e Floresta dos Elfos Negros",
+   "notas": [],
+   "anatomia": "Figura ereta, máscara vertical, aros quebrados atrás da cabeça e linho escuro. Rig humanoide; aros e cajado separado.",
+   "combate": "Domo com uma saída legível; perde mobilidade enquanto canaliza.",
+   "ataques": [
+    {
+     "nome": "Domo da Fenda",
+     "como_funciona": "os aros alinham antes da borda de lentidão. Use a abertura ou interrompa o gesto."
+    },
+    {
+     "nome": "Cristal Sombrio",
+     "como_funciona": "três pontos em linha avisam o projétil. Saia perpendicularmente e aproxime na recarga."
+    }
+   ],
+   "prompt_blender": "Modele Elfo Negro Arcanista como personagem 3D de RPG medieval, com geometria e volume reais. Figura ereta, máscara vertical, aros quebrados atrás da cabeça e linho escuro. Rig humanoide; aros e cajado separado. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Domo com uma saída legível; perde mobilidade enquanto canaliza. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Elfo Negro Arcanista em cena isolada de Godot 4: Domo com uma saída legível; perde mobilidade enquanto canaliza. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Fada Rasga-Véu",
+   "nivel": 62,
+   "obs_nivel": "",
+   "regiao": "Ruínas e Floresta dos Elfos Negros",
+   "notas": [],
+   "anatomia": "Fae esguia, corpo de quitina, quatro asas rasgadas horizontais e fios nos dedos; rig leve das asas e pose de queda visível.",
+   "combate": "Costura da Trilha: pontos nos troncos e som de corda avisam o fio. Saia pela abertura ou acerte uma ponta. A fada cai ao alcance de arma curta.",
+   "ataques": [
+    {
+     "nome": "Costura da Trilha",
+     "como_funciona": "pontos nos troncos e som anunciam o fio perigoso. Use a abertura ou corte a ponta para derrubá-la."
+    },
+    {
+     "nome": "Retalho Cortante",
+     "como_funciona": "dobra as asas antes do rasante curto. Ataque no pouso."
+    }
+   ],
+   "prompt_blender": "Modele Fada Rasga-Véu como personagem 3D de RPG medieval, com geometria e volume reais. Fae esguia, corpo de quitina, quatro asas rasgadas horizontais e fios nos dedos; rig leve das asas e pose de queda visível. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Costura da Trilha: pontos nos troncos e som de corda avisam o fio. Saia pela abertura ou acerte uma ponta. A fada cai ao alcance de arma curta. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe este encontro em Godot 4, em cena isolada, com parâmetros de ataque expostos. Modele âncoras nos troncos, rig de asas e pose de queda. Em Godot, marque as pontas e dê ≈1 s de aviso; o fio é uma malha simples, não tecido simulado. Quebrar uma ponta põe a fada no chão por ≈1,3 s. Use brilho baixo no fio e um retalho luminoso maior só na ruptura. Entregue aviso, pico e dissipação como estágios distintos e confirme o funcionamento com partículas reduzidas."
+  },
+  {
+   "nome": "Escrivã Cega",
+   "nivel": 70,
+   "obs_nivel": "",
+   "regiao": "Ruínas e Floresta dos Elfos Negros",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Costas curvadas, olhos cobertos, mesa portátil curta e pena no pulso. Rig humanoide com controles da mão e da mesa.",
+   "combate": "Desenha um selo aberto, depois fecha ao carimbar. Sair pela abertura ou interromper a escrita.",
+   "ataques": [
+    {
+     "nome": "Selo Inacabado",
+     "como_funciona": "traça um círculo aberto e carimba apenas no fim. Saia pela abertura ou interrompa a mão."
+    },
+    {
+     "nome": "Linha de Rasura",
+     "como_funciona": "risca duas vezes e dispara no segundo risco. Cruze a linha depois do corte."
+    }
+   ],
+   "prompt_blender": "Modele Escrivã Cega como personagem 3D de RPG medieval, com geometria e volume reais. Costas curvadas, olhos cobertos, mesa portátil curta e pena no pulso. Rig humanoide com controles da mão e da mesa. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Desenha um selo aberto, depois fecha ao carimbar. Sair pela abertura ou interromper a escrita. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Escrivã Cega em cena isolada de Godot 4: Desenha um selo aberto, depois fecha ao carimbar. Sair pela abertura ou interromper a escrita. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Vigia da Casca",
+   "nivel": 103,
+   "obs_nivel": "",
+   "regiao": "Ruínas e Floresta dos Elfos Negros",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Caçador quadrúpede de madeira escura com quatro pernas longas, máscara de nó rachada e omoplatas destacadas. Rig quadrúpede e troncos separados do corpo.",
+   "combate": "Batida de Dentro: um tronco estufa e emite pancadas abafadas antes de o monstro sair dele. A faixa lateral é segura; a criatura sai com as patas dianteiras expostas.",
+   "ataques": [
+    {
+     "nome": "Batida de Dentro",
+     "como_funciona": "um tronco estufa antes da investida. Saia de lado e bata nas patas dianteiras."
+    },
+    {
+     "nome": "Raiz de Recuo",
+     "como_funciona": "bate o casco e abre fendas em ferradura. A abertura da ferradura fica livre."
+    }
+   ],
+   "prompt_blender": "Modele Vigia da Casca como personagem 3D de RPG medieval, com geometria e volume reais. Caçador quadrúpede de madeira escura com quatro pernas longas, máscara de nó rachada e omoplatas destacadas. Rig quadrúpede e troncos separados do corpo. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Batida de Dentro: um tronco estufa e emite pancadas abafadas antes de o monstro sair dele. A faixa lateral é segura; a criatura sai com as patas dianteiras expostas. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Vigia da Casca em cena isolada de Godot 4: Batida de Dentro: um tronco estufa e emite pancadas abafadas antes de o monstro sair dele. A faixa lateral é segura; a criatura sai com as patas dianteiras expostas. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Sacristã do Último Repique",
+   "nivel": 120,
+   "obs_nivel": "",
+   "regiao": "Ruínas e Floresta dos Elfos Negros",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Hábito rígido e estreito, braço de correntes e cintura de badalos. Três sinos de arena com pivôs distintos.",
+   "combate": "Chefe opcional. Ondas de sino vão em sequência; soltar uma trava acessível a pé cria abertura.",
+   "ataques": [
+    {
+     "nome": "Primeiro Repique",
+     "como_funciona": "o badalo inclina e os arcos marcam ondas sequenciais. Passe pelo setor que acabou de resolver."
+    },
+    {
+     "nome": "Corrente de Ofício",
+     "como_funciona": "ergue o braço e varre em semicírculo curto. Saia pelo flanco e retorne."
+    },
+    {
+     "nome": "Trava do Último Sino",
+     "como_funciona": "o selo protege a Sacristã. Solte a trava no chão ou interrompa o badalo."
+    },
+    {
+     "nome": "Fase 2",
+     "como_funciona": "alterna onda e selo sem fechar o único setor seguro."
+    }
+   ],
+   "prompt_blender": "Modele Sacristã do Último Repique como personagem 3D de RPG medieval, com geometria e volume reais. Hábito rígido e estreito, braço de correntes e cintura de badalos. Três sinos de arena com pivôs distintos. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Chefe opcional. Ondas de sino vão em sequência; soltar uma trava acessível a pé cria abertura. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Sacristã do Último Repique em cena isolada de Godot 4: Chefe opcional. Ondas de sino vão em sequência; soltar uma trava acessível a pé cria abertura. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Cabra de Cornija",
+   "nivel": 35,
+   "obs_nivel": "",
+   "regiao": "Picos Gelados",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Quadrúpede compacto, cascos fendidos e chifres de basalto assimétricos; patas traseiras fortes, rig de salto curto.",
+   "combate": "Raspa o casco três vezes e salta ao último ponto marcado. Quase não muda de rumo no ar.",
+   "ataques": [
+    {
+     "nome": "Salto de Cornija",
+     "como_funciona": "três raspadas marcam a chegada fixa. Saia após travar o destino e acerte no pouso."
+    },
+    {
+     "nome": "Gancho de Basalto",
+     "como_funciona": "inclina a galhada antes da varredura que empurra. Contorne pelo outro lado."
+    }
+   ],
+   "prompt_blender": "Modele Cabra de Cornija como personagem 3D de RPG medieval, com geometria e volume reais. Quadrúpede compacto, cascos fendidos e chifres de basalto assimétricos; patas traseiras fortes, rig de salto curto. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Raspa o casco três vezes e salta ao último ponto marcado. Quase não muda de rumo no ar. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Cabra de Cornija em cena isolada de Godot 4: Raspa o casco três vezes e salta ao último ponto marcado. Quase não muda de rumo no ar. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Lobo Branco",
+   "nivel": 38,
+   "obs_nivel": "",
+   "regiao": "Picos Gelados",
+   "notas": [],
+   "anatomia": "Peito cheio, patas de neve largas, pescoço forte e pelagem branca espessa; sem espinhos de gelo. Rig quadrúpede da família, com pose de raspar.",
+   "combate": "Trinco de Gelo: duas placas ganham contorno rachado; estalos avisam que a segunda rompe primeiro. A rocha firme permanece segura; as patas do lobo atolam após a segunda quebra.",
+   "ataques": [
+    {
+     "nome": "Mordida de Flanco",
+     "como_funciona": "baixa o focinho e vira a orelha antes da mordida no lado marcado. Recue e acerte o ombro oposto."
+    },
+    {
+     "nome": "Trinco de Gelo",
+     "como_funciona": "duas placas racham, mas a segunda rompe primeiro. Pise na rocha firme e puna as patas atoladas."
+    }
+   ],
+   "prompt_blender": "Modele Lobo Branco como personagem 3D de RPG medieval, com geometria e volume reais. Peito cheio, patas de neve largas, pescoço forte e pelagem branca espessa; sem espinhos de gelo. Rig quadrúpede da família, com pose de raspar. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Trinco de Gelo: duas placas ganham contorno rachado; estalos avisam que a segunda rompe primeiro. A rocha firme permanece segura; as patas do lobo atolam após a segunda quebra. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe este encontro em Godot 4, em cena isolada, com parâmetros de ataque expostos. Teste duas zonas rachadas com dois estalos antes do contato. Quebre a segunda primeiro; indique rocha firme antes de tocar o efeito. As patas atolam por ≈1,1 s. Blender: postura de raspar e dois estados de placa. Godot: duas áreas e troca visual sem alterar terreno; reduzir as partículas de neve sem tirar a leitura da rachadura. Entregue aviso, pico e dissipação como estágios distintos e confirme o funcionamento com partículas reduzidas."
+  },
+  {
+   "nome": "Viúva do Degelo",
+   "nivel": 64,
+   "obs_nivel": "",
+   "regiao": "Picos Gelados",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Aranha baixa muito larga, placas de gelo opacas nos ombros e oito pernas curtas; rig de pernas distinto via poses da Vidral.",
+   "combate": "Ovo de Inverno: sopra névoa sobre ovos colados no teto de gelo. Sombreado no chão antecipa a queda; não é a mesma teia de ponte da Aranha de Vidral.",
+   "ataques": [
+    {
+     "nome": "Ovo de Inverno",
+     "como_funciona": "névoa e sombras marcam ovos despencando. Mude de disco e ataque quando ela olha pra cima."
+    },
+    {
+     "nome": "Presa de Geada",
+     "como_funciona": "ergue duas patas antes da picada reta que desacelera. Desvie diagonalmente e acerte a pata presa."
+    }
+   ],
+   "prompt_blender": "Modele Viúva do Degelo como personagem 3D de RPG medieval, com geometria e volume reais. Aranha baixa muito larga, placas de gelo opacas nos ombros e oito pernas curtas; rig de pernas distinto via poses da Vidral. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Ovo de Inverno: sopra névoa sobre ovos colados no teto de gelo. Sombreado no chão antecipa a queda; não é a mesma teia de ponte da Aranha de Vidral. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Viúva do Degelo em cena isolada de Godot 4: Ovo de Inverno: sopra névoa sobre ovos colados no teto de gelo. Sombreado no chão antecipa a queda; não é a mesma teia de ponte da Aranha de Vidral. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Lobo Alfa Branco",
+   "nivel": 80,
+   "obs_nivel": "",
+   "regiao": "Picos Gelados",
+   "notas": [],
+   "anatomia": "Frente mais baixa e larga, juba pesada de neve, orelha fendida e focinho marcado. Mesmo rig base com proporções próprias.",
+   "combate": "Caçada a Dois: uivo e peito baixo anunciam investidas alternadas de dois lobos de apoio. Contorne pelo corredor contrário ao primeiro e alcance o Alfa enquanto ele vira.",
+   "ataques": [
+    {
+     "nome": "Caçada a Dois",
+     "como_funciona": "uiva antes de dois lobos cruzarem em turnos. Use o corredor contrário ao primeiro."
+    },
+    {
+     "nome": "Guarda da Garganta",
+     "como_funciona": "golpeia a neve antes da meia-lua de empurrão. Passe por trás do ombro plantado."
+    }
+   ],
+   "prompt_blender": "Modele Lobo Alfa Branco como personagem 3D de RPG medieval, com geometria e volume reais. Frente mais baixa e larga, juba pesada de neve, orelha fendida e focinho marcado. Mesmo rig base com proporções próprias. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Caçada a Dois: uivo e peito baixo anunciam investidas alternadas de dois lobos de apoio. Contorne pelo corredor contrário ao primeiro e alcance o Alfa enquanto ele vira. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Lobo Alfa Branco em cena isolada de Godot 4: Caçada a Dois: uivo e peito baixo anunciam investidas alternadas de dois lobos de apoio. Contorne pelo corredor contrário ao primeiro e alcance o Alfa enquanto ele vira. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Peregrino da Neve",
+   "nivel": 86,
+   "obs_nivel": "",
+   "regiao": "Picos Gelados",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Coluna alta sob capa dura, máscara de feltro e gelo nos pés; rig humanoide e bordas da capa por três controles.",
+   "combate": "Sombra de capa congelada lança um vento que empurra; posições atrás dos marcos ficam seguras.",
+   "ataques": [
+    {
+     "nome": "Vento sem Pegadas",
+     "como_funciona": "manto estica e avisa uma rajada comprida. Abrigue-se atrás de marco de pedra."
+    },
+    {
+     "nome": "Passo Branco",
+     "como_funciona": "três pegadas revelam onde reaparece para cruzar com a capa. Contorne o último ponto."
+    }
+   ],
+   "prompt_blender": "Modele Peregrino da Neve como personagem 3D de RPG medieval, com geometria e volume reais. Coluna alta sob capa dura, máscara de feltro e gelo nos pés; rig humanoide e bordas da capa por três controles. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Sombra de capa congelada lança um vento que empurra; posições atrás dos marcos ficam seguras. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Peregrino da Neve em cena isolada de Godot 4: Sombra de capa congelada lança um vento que empurra; posições atrás dos marcos ficam seguras. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Carniçal do Gelo Fino",
+   "nivel": 105,
+   "obs_nivel": "",
+   "regiao": "Picos Gelados",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Torso espalmado, braços de nado e pescoço baixo; pelo curto úmido. Rig adaptado a rastejar e emergir, placa independente.",
+   "combate": "Debaixo da Placa: pressão e estalos mostram o ponto de saída. Sair para pedra firme deixa a criatura encalhada por instantes.",
+   "ataques": [
+    {
+     "nome": "Debaixo da Placa",
+     "como_funciona": "estalos seguem sob o gelo até a emergência com agarrão. Saia pra rocha e puna quando encalha."
+    },
+    {
+     "nome": "Braço do Degelo",
+     "como_funciona": "raspa a margem antes de varrer na borda. Recue pra terra e ataque o ombro."
+    }
+   ],
+   "prompt_blender": "Modele Carniçal do Gelo Fino como personagem 3D de RPG medieval, com geometria e volume reais. Torso espalmado, braços de nado e pescoço baixo; pelo curto úmido. Rig adaptado a rastejar e emergir, placa independente. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Debaixo da Placa: pressão e estalos mostram o ponto de saída. Sair para pedra firme deixa a criatura encalhada por instantes. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Carniçal do Gelo Fino em cena isolada de Godot 4: Debaixo da Placa: pressão e estalos mostram o ponto de saída. Sair para pedra firme deixa a criatura encalhada por instantes. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Lobisomem Branco",
+   "nivel": 118,
+   "obs_nivel": "",
+   "regiao": "Picos Gelados",
+   "notas": [
+    "Revisão atlética V3; pendente de aprovação."
+   ],
+   "anatomia": "Bípede atlético, cintura estreita, ombros fortes e musculatura visível sob pelo rente claro. Rig humanoide digitígrado; sem barriga redonda.",
+   "combate": "Dente da Geada: arrasta uma placa na parede; surgem dois cones laterais e a faixa central segue livre. A garra fica presa após o golpe.",
+   "ataques": [
+    {
+     "nome": "Dente da Geada",
+     "como_funciona": "risca a parede antes dos cones laterais. O meio fica livre e a garra prende."
+    },
+    {
+     "nome": "Trilha de Estilhaços",
+     "como_funciona": "trava a direção antes de arrancar e deixar estilhaços no rastro. Não cruze até dispersar."
+    },
+    {
+     "nome": "Salto do Teto",
+     "como_funciona": "farelo marca o círculo de chegada. Saia e puna o pouso."
+    },
+    {
+     "nome": "Fase 2",
+     "como_funciona": "alterna Dente e Salto sem sobrepor áreas seguras."
+    }
+   ],
+   "prompt_blender": "Modele Lobisomem Branco como personagem 3D de RPG medieval, com geometria e volume reais. Bípede atlético, cintura estreita, ombros fortes e musculatura visível sob pelo rente claro. Rig humanoide digitígrado; sem barriga redonda. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Dente da Geada: arrasta uma placa na parede; surgem dois cones laterais e a faixa central segue livre. A garra fica presa após o golpe. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe este encontro em Godot 4, em cena isolada, com parâmetros de ataque expostos. Risque a placa com a garra. Mostre os dois cones laterais e deixe uma faixa central firme; use duas rachaduras que crescem de dentro para fora. A garra presa tem pose clara de recuperação. Blender: shape dos painéis rachados, pose de retirada. Godot: dois setores e placa em dois estados, sem simular quebra neste primeiro teste. Entregue aviso, pico e dissipação como estágios distintos e confirme o funcionamento com partículas reduzidas."
+  },
+  {
+   "nome": "Dragão do Gelo",
+   "nivel": 145,
+   "obs_nivel": "",
+   "regiao": "Picos Gelados",
+   "notas": [
+    "Revisão visual: musculatura nos ombros e coxas, flancos mais estreitos e focinho de predador. Quatro patas de apoio, duas asas separadas."
+   ],
+   "anatomia": "Dragão colossal e musculoso, com ombros e coxas fortes, abdômen firme e recolhido, pescoço projetado à frente e cabeça angular de predador. Pele de ardósia escura com geada nas placas, sem carapaça redonda. Quatro patas completas suportam o peso; duas asas dorsais separadas nunca servem de apoio. Crie quatro cadeias de pernas, controles independentes para as asas e controles para pescoço, mandíbula e cauda.",
+   "combate": "Parede de Vento: asas e neve avisam a origem da rajada; muretas quebram o empurrão, e o dragão pousa quando recolhe as asas. Fileiras avisadas de estalactites mantêm saídas alternadas.",
+   "ataques": [
+    {
+     "nome": "Parede de Vento",
+     "como_funciona": "finca quatro patas e abre as duas asas. Use muretas contra a rajada e acerte o pescoço quando baixar."
+    },
+    {
+     "nome": "Passagem Estreita",
+     "como_funciona": "estalos e marcas avisam estalactites alternadas. Cruze por onde já caiu."
+    },
+    {
+     "nome": "Pisão da Geleira",
+     "como_funciona": "a pata sobe e o gelo racha em anel. Saia do anel e alcance o flanco plantado."
+    },
+    {
+     "nome": "Bafo de Névoa Fria",
+     "como_funciona": "a garganta fosca avisa cone travado de lentidão. Flanqueie pelo pescoço."
+    },
+    {
+     "nome": "Fase 2",
+     "como_funciona": "combina vento e queda sem fechar a última cobertura."
+    }
+   ],
+   "prompt_blender": "Modele Dragão do Gelo como personagem 3D de RPG medieval, com geometria e volume reais. Dragão colossal e musculoso, com ombros e coxas fortes, abdômen firme e recolhido, pescoço projetado à frente e cabeça angular de predador. Pele de ardósia escura com geada nas placas, sem carapaça redonda. Quatro patas completas suportam o peso; duas asas dorsais separadas nunca servem de apoio. Crie quatro cadeias de pernas, controles independentes para as asas e controles para pescoço, mandíbula e cauda. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Parede de Vento: asas e neve avisam a origem da rajada; muretas quebram o empurrão, e o dragão pousa quando recolhe as asas. Fileiras avisadas de estalactites mantêm saídas alternadas. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe este encontro em Godot 4, em cena isolada, com parâmetros de ataque expostos. Estabeleça direção da rajada por uma asa e uma cunha de neve rasteira. Muretas quebram o empurrão, fileiras de estalactites alternam centro e borda sem fechar as duas opções. O dragão recolhe as asas e baixa a cabeça após a combinação. Blender: pose de voo, muretas e estalactites. Godot: áreas direcionais, ventania sonora e partículas curtas. Sem destruição por padrão; uma mureta secundária pode mudar de estado depois da fase, nunca a única cobertura. Entregue aviso, pico e dissipação como estágios distintos e confirme o funcionamento com partículas reduzidas."
+  },
+  {
+   "nome": "Salamandra de Brasa",
+   "nivel": 48,
+   "obs_nivel": "",
+   "regiao": "Cinzas e serra de tempestade",
+   "notas": [],
+   "anatomia": "Réptil comprido rente ao chão, cauda longa, focinho achatado e fissuras de brasa discretas. Rig próprio, sem reaproveitar o sapo.",
+   "combate": "Cauda de Estopa: risca uma meia-lua e acende a faixa só depois. Cruze antes de fechar ou contorne a ponta. Recuperação quando a cauda esfria.",
+   "ataques": [
+    {
+     "nome": "Cauda de Estopa",
+     "como_funciona": "risca a meia-lua que acende com atraso. Atravesse cedo ou use a ponta."
+    },
+    {
+     "nome": "Cuspe de Resina",
+     "como_funciona": "enche o papo e solta uma poça que chia antes de arder. Saia da mancha e acerte o lado do focinho."
+    }
+   ],
+   "prompt_blender": "Modele Salamandra de Brasa como personagem 3D de RPG medieval, com geometria e volume reais. Réptil comprido rente ao chão, cauda longa, focinho achatado e fissuras de brasa discretas. Rig próprio, sem reaproveitar o sapo. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Cauda de Estopa: risca uma meia-lua e acende a faixa só depois. Cruze antes de fechar ou contorne a ponta. Recuperação quando a cauda esfria. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Salamandra de Brasa em cena isolada de Godot 4: Cauda de Estopa: risca uma meia-lua e acende a faixa só depois. Cruze antes de fechar ou contorne a ponta. Recuperação quando a cauda esfria. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Quebra-Cornija",
+   "nivel": 52,
+   "obs_nivel": "",
+   "regiao": "Cinzas e serra de tempestade",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Ave de asa enorme, pernas pequenas e pescoço em placas; usa olho e bico visíveis, rig de voo curto e pouso baixo.",
+   "combate": "Ave das passarelas. Desce pela faixa sinalizada pelo grito, depois pousa baixo e fica ao alcance das armas curtas.",
+   "ataques": [
+    {
+     "nome": "Mergulho de Beiral",
+     "como_funciona": "grito e sombra avisam rasante na passarela. Saia e ataque no pouso baixo."
+    },
+    {
+     "nome": "Asa de Cascalho",
+     "como_funciona": "sacode uma asa e lança lascas em leque. Aproxime pela outra asa."
+    }
+   ],
+   "prompt_blender": "Modele Quebra-Cornija como personagem 3D de RPG medieval, com geometria e volume reais. Ave de asa enorme, pernas pequenas e pescoço em placas; usa olho e bico visíveis, rig de voo curto e pouso baixo. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Ave das passarelas. Desce pela faixa sinalizada pelo grito, depois pousa baixo e fica ao alcance das armas curtas. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Quebra-Cornija em cena isolada de Godot 4: Ave das passarelas. Desce pela faixa sinalizada pelo grito, depois pousa baixo e fica ao alcance das armas curtas. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Cultista das Chamas",
+   "nivel": 62,
+   "obs_nivel": "",
+   "regiao": "Cinzas e serra de tempestade",
+   "notas": [],
+   "anatomia": "Humanoide alto sob hábito encerado, máscara preta de argila, braços finos. Rig humanoide; braseiros como props independentes.",
+   "combate": "Pavio de Pedra: dois braseiros pulsam antes de conectar calor. Apagar um deles ou interromper a canalização corta a faixa.",
+   "ataques": [
+    {
+     "nome": "Pavio de Pedra",
+     "como_funciona": "braseiros pulsam antes do elo queima-corredor. Apague um deles ou interrompa a canalização."
+    },
+    {
+     "nome": "Círculo da Oferenda",
+     "como_funciona": "um aro cresce aos pés e incendeia o interior. Saia pela borda."
+    }
+   ],
+   "prompt_blender": "Modele Cultista das Chamas como personagem 3D de RPG medieval, com geometria e volume reais. Humanoide alto sob hábito encerado, máscara preta de argila, braços finos. Rig humanoide; braseiros como props independentes. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Pavio de Pedra: dois braseiros pulsam antes de conectar calor. Apagar um deles ou interromper a canalização corta a faixa. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Cultista das Chamas em cena isolada de Godot 4: Pavio de Pedra: dois braseiros pulsam antes de conectar calor. Apagar um deles ou interromper a canalização corta a faixa. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Vigia de Vidro Fosco",
+   "nivel": 75,
+   "obs_nivel": "",
+   "regiao": "Cinzas e serra de tempestade",
+   "notas": [
+    "Conceito novo para o blockout; ainda não aprovado."
+   ],
+   "anatomia": "Humanoide largo de manto rígido e viseira grande, fosca, com dobradiça. Rig simples e anteparo refletor independente.",
+   "combate": "Três pulsos avisam o disparo. Cobertura o bloqueia; um anteparo marcado o rebate e abre o peito.",
+   "ataques": [
+    {
+     "nome": "Feixe do Terceiro Pulso",
+     "como_funciona": "a viseira anuncia um feixe reto. Use cobertura ou rebata pelo anteparo marcado."
+    },
+    {
+     "nome": "Varredura de Lente",
+     "como_funciona": "vira a viseira e anuncia o arco lento. Passe atrás do eixo enquanto retorna."
+    }
+   ],
+   "prompt_blender": "Modele Vigia de Vidro Fosco como personagem 3D de RPG medieval, com geometria e volume reais. Humanoide largo de manto rígido e viseira grande, fosca, com dobradiça. Rig simples e anteparo refletor independente. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Três pulsos avisam o disparo. Cobertura o bloqueia; um anteparo marcado o rebate e abre o peito. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Vigia de Vidro Fosco em cena isolada de Godot 4: Três pulsos avisam o disparo. Cobertura o bloqueia; um anteparo marcado o rebate e abre o peito. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Brutamontes de Brasa",
+   "nivel": 90,
+   "obs_nivel": "",
+   "regiao": "Cinzas e serra de tempestade",
+   "notas": [],
+   "anatomia": "Ogro pesado, punhos achatados, placas grossas com duas fendas no tórax. Rig robusto com controles de abertura nas placas.",
+   "combate": "Forno no Peito: fendas abrem em sequência antes de jatos frontais. Pedra lateral ou flanco protege; as costas ficam descobertas.",
+   "ataques": [
+    {
+     "nome": "Forno no Peito",
+     "como_funciona": "fendas do tórax abrem antes dos jatos frontais. Use pedra ou passe pelas costas."
+    },
+    {
+     "nome": "Punho de Escória",
+     "como_funciona": "braço solta vapor antes de rachar a faixa. Desvie e puna enquanto o punho afunda."
+    }
+   ],
+   "prompt_blender": "Modele Brutamontes de Brasa como personagem 3D de RPG medieval, com geometria e volume reais. Ogro pesado, punhos achatados, placas grossas com duas fendas no tórax. Rig robusto com controles de abertura nas placas. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Forno no Peito: fendas abrem em sequência antes de jatos frontais. Pedra lateral ou flanco protege; as costas ficam descobertas. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Brutamontes de Brasa em cena isolada de Godot 4: Forno no Peito: fendas abrem em sequência antes de jatos frontais. Pedra lateral ou flanco protege; as costas ficam descobertas. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Dragão do Fogo",
+   "nivel": 125,
+   "obs_nivel": "",
+   "regiao": "Cinzas e serra de tempestade",
+   "notas": [
+    "Estudo visual; entrada regular separada de Ignarok."
+   ],
+   "anatomia": "Dragão pesado e rente ao solo; cabeça de pá, quatro patas, asas curtas e basalto seco com garganta âmbar. Rig e proporções diferentes de Ignarok.",
+   "combate": "Bafo do Basalto: garganta acende, sopro trava em cone e cauda deixa risco no chão antes da varredura. O peito fica acessível pelo flanco.",
+   "ataques": [
+    {
+     "nome": "Bafo do Basalto",
+     "como_funciona": "garganta acende e o cone trava. Flanqueie pelo peito."
+    },
+    {
+     "nome": "Cauda de Bigorna",
+     "como_funciona": "a cauda risca o sulco da varredura. Volte pela dianteira."
+    },
+    {
+     "nome": "Pata na Caldeira",
+     "como_funciona": "ombro sobe e forma uma fissura em meia-lua. Saia pelo lado não marcado."
+    },
+    {
+     "nome": "Fase 2",
+     "como_funciona": "encadeia cauda e pisão com um aviso separado entre os dois."
+    }
+   ],
+   "prompt_blender": "Modele Dragão do Fogo como personagem 3D de RPG medieval, com geometria e volume reais. Dragão pesado e rente ao solo; cabeça de pá, quatro patas, asas curtas e basalto seco com garganta âmbar. Rig e proporções diferentes de Ignarok. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Bafo do Basalto: garganta acende, sopro trava em cone e cauda deixa risco no chão antes da varredura. O peito fica acessível pelo flanco. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Dragão do Fogo em cena isolada de Godot 4: Bafo do Basalto: garganta acende, sopro trava em cone e cauda deixa risco no chão antes da varredura. O peito fica acessível pelo flanco. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Dragão do Raio",
+   "nivel": 140,
+   "obs_nivel": "",
+   "regiao": "Cinzas e serra de tempestade",
+   "notas": [
+    "Estudo visual, pendente. Wyvern com duas pernas e duas asas."
+   ],
+   "anatomia": "Wyvern de duas pernas, asas como membros dianteiros, cauda bifurcada e penugem escura no pescoço. Rig de duas pernas e duas asas, sem braços extras.",
+   "combate": "Passagem do Trovão: sombra e linha travada avisam rasante, seguidos de descarga. Um rasante perdido termina em pouso curto.",
+   "ataques": [
+    {
+     "nome": "Passagem do Trovão",
+     "como_funciona": "sombra e linha anunciam descarga após o rasante. Saia de lado e aproveite o pouso."
+    },
+    {
+     "nome": "Forquilha Estática",
+     "como_funciona": "dois pulsos abrem linhas laterais. Fique no meio durante a descarga."
+    },
+    {
+     "nome": "Pouso de Tempestade",
+     "como_funciona": "anel irregular surge antes do impacto. Saia do anel e volte na pausa."
+    },
+    {
+     "nome": "Fase 2",
+     "como_funciona": "a ordem dos pulsos muda com aviso próprio."
+    }
+   ],
+   "prompt_blender": "Modele Dragão do Raio como personagem 3D de RPG medieval, com geometria e volume reais. Wyvern de duas pernas, asas como membros dianteiros, cauda bifurcada e penugem escura no pescoço. Rig de duas pernas e duas asas, sem braços extras. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Passagem do Trovão: sombra e linha travada avisam rasante, seguidos de descarga. Um rasante perdido termina em pouso curto. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe o golpe assinatura de Dragão do Raio em cena isolada de Godot 4: Passagem do Trovão: sombra e linha travada avisam rasante, seguidos de descarga. Um rasante perdido termina em pouso curto. Faça pose + som no aviso, forma clara no chão ou no ar antes do dano, um impacto visível e recuperação aberta. Use colisão separada do VFX; nada de destruição nesta primeira versão."
+  },
+  {
+   "nome": "Ignarok",
+   "nivel": 150,
+   "obs_nivel": "",
+   "regiao": "Cinzas e serra de tempestade",
+   "notas": [
+    "Estudo visual, pendente. Projetar escala pela câmera e acesso ao ponto fraco.",
+    "Referências de produção"
+   ],
+   "anatomia": "Dragão colossal de pescoço elevado, chifres assimétricos de obsidiana e asas rasgadas muito largas; mandíbula, pescoço e asas em controles separados.",
+   "combate": "Forno da Cratera: inspira cinzas e varre setores. Pilar quebra a linha do sopro. Círculos anunciam meteoros; depois do rasante da fase 2, o pouso abre acesso a pescoço e pata.",
+   "ataques": [
+    {
+     "nome": "Forno da Cratera",
+     "como_funciona": "cinzas são puxadas antes do sopro por setores. Quebre a linha atrás de um pilar."
+    },
+    {
+     "nome": "Queda de Cinzas",
+     "como_funciona": "círculos ficam nítidos antes dos meteoros em grupos. Atravesse onde já caiu."
+    },
+    {
+     "nome": "Rasante da Caldeira",
+     "como_funciona": "sombra avisa a faixa de avanço e o pouso. Saia de lado e acerte pata ou pescoço."
+    },
+    {
+     "nome": "Fase 2",
+     "como_funciona": "encaixa rasantes entre salvas. Quebra de pilar só na variante com abrigo redundante."
+    }
+   ],
+   "prompt_blender": "Modele Ignarok como personagem 3D de RPG medieval, com geometria e volume reais. Dragão colossal de pescoço elevado, chifres assimétricos de obsidiana e asas rasgadas muito largas; mandíbula, pescoço e asas em controles separados. Use a referência da ficha se houver, sem usar a imagem como sprite. Crie pose neutra, locomoção, aviso do golpe, ataque e recuperação para esta mecânica: Forno da Cratera: inspira cinzas e varre setores. Pilar quebra a linha do sopro. Círculos anunciam meteoros; depois do rasante da fase 2, o pouso abre acesso a pescoço e pata. Entregue o .blend editável, o .glb animado e vistas de frente e perfil. Faça em arquivo novo.",
+   "prompt_vfx": "Prototipe este encontro em Godot 4, em cena isolada, com parâmetros de ataque expostos. O sopro começa com ≈1,5 s puxando cinzas e mostrando um arco grande; um pilar já visível corta o sopro. Fase 2: sombra grande avisa o rasante, círculos anunciam meteoros; limite os impactos simultâneos e faça o dragão pousar ao final. Blender: preparação das asas e da mandíbula, malha de onda e pilares em dois estados. Godot: áreas por setor, poeira baixa e brasas. Padrão sem quebra. Variante: só pilares marcados, malha e colisão trocam no fim do golpe, poucos fragmentos cosméticos, sempre há abrigo restante. Entregue aviso, pico e dissipação como estágios distintos e confirme o funcionamento com partículas reduzidas."
+  }
+ ]
+}

@@ -6,3 +6,4 @@ screenshots/*
 !screenshots/.gdignore
 __pycache__/
 tools/gh/
+*.blend1

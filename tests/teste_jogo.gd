@@ -1949,11 +1949,29 @@ func _testa_acabamento() -> void:
 			no_cajado += 1 if mat is StandardMaterial3D and mat.albedo_texture != null else 0
 	_checa("o cajado de gelo ganha textura", no_cajado >= 3, "%d partes" % no_cajado)
 	cajado.free()
-	var espada := ArmasIniciais.modelo("espada")
+	var adaga := ArmasIniciais.modelo("adaga")
 	var por_codigo := 0
-	for malha: MeshInstance3D in espada.find_children("*", "MeshInstance3D", true, false):
+	for malha: MeshInstance3D in adaga.find_children("*", "MeshInstance3D", true, false):
 		por_codigo += 1 if malha.material_override is StandardMaterial3D and (malha.material_override as StandardMaterial3D).albedo_texture != null else 0
-	_checa("a espada feita por código também", por_codigo >= 3, "%d partes" % por_codigo)
+	_checa("a adaga feita por código também ganha textura", por_codigo >= 3, "%d partes" % por_codigo)
+	adaga.free()
+	# a espada do aprendiz vem do Blender (assets/3d/armas): textura própria de cor, relevo e metal+rugosidade, 1 material só
+	var espada := ArmasIniciais.modelo("espada")
+	var partes_blender := 0
+	var com_mapas := 0
+	var materiais := {}
+	for malha: MeshInstance3D in espada.find_children("*", "MeshInstance3D", true, false):
+		partes_blender += 1
+		for s in malha.mesh.get_surface_count():
+			var mat := malha.mesh.surface_get_material(s)
+			if mat is StandardMaterial3D and mat.albedo_texture != null and mat.normal_texture != null and mat.roughness_texture != null and mat.metallic_texture != null:
+				com_mapas += 1
+			materiais[mat] = true
+	_checa("a espada do aprendiz é o modelo do Blender (7 partes, mapas de cor, relevo, rugosidade e metal)", partes_blender == 7 and com_mapas == 7, "%d partes, %d com mapas" % [partes_blender, com_mapas])
+	_checa("a espada do aprendiz divide um material só", materiais.size() == 1, "%d materiais" % materiais.size())
+	_checa("a espada tem marcadores de empunhadura e ponta (ponta a 1,14 m)",
+		espada.find_child("Marcador_Empunhadura", true, false) != null and espada.find_child("Marcador_Ponta", true, false) != null
+		and is_equal_approx((espada.find_child("Marcador_Ponta", true, false) as Node3D).position.y, 1.14))
 	espada.free()
 	_checa("a mesma cor e o mesmo papel dividem o material", Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas") \
 		== Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas"))
