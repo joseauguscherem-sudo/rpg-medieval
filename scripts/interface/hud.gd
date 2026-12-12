@@ -370,7 +370,7 @@ func _atualizar_ajuda() -> void:
 	_arma_ajuda = jogador.arma + jogador.caminho[jogador.arma]
 	_tinha_arma = not jogador.sem_arma
 	_tempo_habilidade = 0.0
-	var texto := "WASD · andar      Ctrl · correr      Espaço · pular\nC · agachar      Alt · esquiva\nM · mapa      Tab · personagem      H · fechar"
+	var texto := "WASD · andar      Ctrl · correr      Espaço · pular\nC · agachar      Alt · esquiva      G · montar\nM · mapa      Tab · personagem      H · fechar"
 	if not jogador.sem_arma:
 		var nomes := jogador.nomes_habilidades()
 		texto += "\n\nQ · %s\nE · %s\nF · %s\nR · %s\nShift · %s" % [nomes[0], nomes[1], nomes[2], nomes[3], nomes[4]]

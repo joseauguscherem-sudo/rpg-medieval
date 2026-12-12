@@ -36,6 +36,10 @@ var atributos := {"vida": 0, "forca": 0, "mira": 0, "foco": 0, "resistencia": 0,
 var pontos := 0
 var moedas := 0
 var licencas := {}                    # licenças da Guilda já compradas
+var montarias := {}                   # montarias compradas no estábulo (id → true)
+var montaria_ativa := ""              # a que o G chama
+var _montaria: Montaria               # o bicho em que está montado (null = a pé)
+var _cd_montaria := 0.0
 var baus := {}                        # baús esvaziados: id → hora (relógio do PC) em que foi
 var minerio := 0                   # cai dos bandidos, elfos, ogros e dragões; o ferreiro usa
 var pocoes := {"vida": 0, "foco": 0, "resistencia": 0, "velocidade": 0}
@@ -746,6 +750,7 @@ func marcar_agressor(quem: Node3D, nome: String, golpe: String) -> void:
 
 
 func _cair() -> void:
+	desmontar(false)
 	poderes_da_forja.carga_dos_touros = 0.0
 	cego = 0.0
 	_empurrado = Vector3.ZERO
@@ -802,7 +807,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 
+## Montado só dá pra andar: nada de arma, habilidade, dash nem mira.
+func _sem_combate(i: Dictionary) -> Dictionary:
+	if _montaria != null:
+		for chave in ["dash", "segurar_dash", "esquivar", "atirar", "clique", "especial", "carregar", "prender", "veneno", "chuva",
+				"mirar", "agachar", "cancelar", "subir", "descer"]:
+			i[chave] = false
+	return i
+
+
 func _ler_intencao() -> Dictionary:
+	return _sem_combate(_intencao_crua())
+
+
+func _intencao_crua() -> Dictionary:
 	if em_menu:                       # com a ficha aberta o boneco fica parado
 		return {"mov": Vector2.ZERO, "pular": false, "dash": false, "segurar_dash": false, "correr": false, "agachar": false, "esquivar": false, "subir": false, "descer": false, "mirar": false,
 			"atirar": false, "clique": false, "carregar": false, "prender": false, "veneno": false,
@@ -830,6 +848,7 @@ func _ler_intencao() -> Dictionary:
 		"chuva": Input.is_action_just_pressed("hab_r"),
 		"cancelar": Input.is_action_just_pressed("mirar"),
 		"pocao": _pocao_pedida(),
+		"montar": Input.is_action_just_pressed("montar"),
 	}
 
 
@@ -924,6 +943,62 @@ func melhorar_peca(espaco: String) -> String:
 	return "Pronto: %s +%d." % [peca["nome"], peca["melhoria"]]
 
 
+# ---------------------------------------------------------------- montaria
+
+func montado() -> bool:
+	return _montaria != null
+
+
+## G: se está montado, desce; senão chama a montaria escolhida e monta.
+func alternar_montaria() -> void:
+	if _montaria != null:
+		desmontar()
+		return
+	if montaria_ativa.is_empty() or not montarias.get(montaria_ativa, false):
+		avisar.emit("Tu ainda não tem montaria. O estábulo fica logo depois do portão sul de Oakhaven.", Color("#f4bd88"))
+		return
+	montar_em(montaria_ativa)
+
+
+func montar_em(id: String) -> bool:
+	if _montaria != null or morto or em_menu or _cd_montaria > 0.0 or nuvem != null:
+		return false
+	if _combate > 0.0:
+		avisar.emit("Não dá pra montar no meio da luta.", Color("#f4bd88"))
+		return false
+	if not Montaria.TODAS.has(id) or not montarias.get(id, false):
+		return false
+	combate_arma.cancelar()
+	combate_arma.encerrar()
+	_fim_do_impulso()
+	_limpar_sombra()
+	_dispensar_clones()
+	agachado = false
+	_tentar_agachar(false)
+	atirando = false
+	carregando = false
+	carga = 0.0
+	_montaria = Montaria.new()
+	_montaria.especie = id
+	visual.add_child(_montaria)
+	boneco.position.y = Montaria.ALTURA_DA_SELA
+	Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.6, Color("#e8dcc0"), 16, 2.0, false)
+	Som.tocar(self, "pulo", -4.0)
+	_cd_montaria = 0.6
+	return true
+
+
+func desmontar(com_efeito := true) -> void:
+	if _montaria == null:
+		return
+	_montaria.queue_free()
+	_montaria = null
+	boneco.position.y = 0.0
+	_cd_montaria = 0.6
+	if com_efeito:
+		Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.6, Color("#e8dcc0"), 12, 1.6, false)
+
+
 # ---------------------------------------------------------------- dons dos acessórios
 
 ## Soma da força do dom "id" nas peças vestidas (0 se nenhuma tem).
@@ -1005,6 +1080,9 @@ func _aplicar(i: Dictionary, delta: float) -> void:
 	_resistindo = maxf(0.0, _resistindo - delta)
 	_ligeiro = maxf(0.0, _ligeiro - delta)
 	_segunda_chance = maxf(0.0, _segunda_chance - delta)
+	_cd_montaria = maxf(0.0, _cd_montaria - delta)
+	if i.get("montar", false) and not em_menu:
+		alternar_montaria()
 	if dom("dash_infinito") > 0.0:
 		recarga_dash = 0.0
 		_recarga_esquiva = 0.0
@@ -1433,12 +1511,14 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 	if lento > 0.0:
 		vel *= 0.6
 	vel *= combate_arma.velocidade_mult()
+	if _montaria != null:
+		vel *= Montaria.TODAS[_montaria.especie]["mult"]
 	var alvo := dir * vel
 	var acel := ACELERACAO if is_on_floor() else ACELERACAO * 0.4
 	velocity.x = move_toward(velocity.x, alvo.x, acel * delta)
 	velocity.z = move_toward(velocity.z, alvo.z, acel * delta)
 
-	if correndo and _combate > 0.0 and dom("folego_infinito") <= 0.0:
+	if correndo and _combate > 0.0 and dom("folego_infinito") <= 0.0 and _montaria == null:
 		vigor -= CUSTO_CORRIDA_POR_SEG * delta
 		_tempo_sem_gastar = 0.0
 	else:
@@ -1670,6 +1750,9 @@ func _process(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, fov_alvo + _soco, t)
 	var distancia := 0.0 if mirando else DIST_CAMERA_NORMAL
 	var altura_camera := ALTURA_CABECA if mirando else ALTURA_OMBRO
+	if _montaria != null and not morto:            # a cavalo a câmera sobe e se afasta um pouco
+		distancia += 1.4
+		altura_camera += 0.75
 	if morto:                       # a câmera sobe e se afasta devagar, mostrando o corpo no chão
 		distancia = 6.8
 		altura_camera = ALTURA_OMBRO + 1.6
@@ -1742,6 +1825,9 @@ func _atualizar_desenho(delta: float) -> void:
 		nome = "pular" if velocity.y > 1.0 else "cair"
 	elif andando:
 		nome = "correr" if correndo else "andar"
+	if _montaria != null and not morto:
+		nome = "montado"
+		_montaria.atualizar(Vector2(velocity.x, velocity.z).length(), no_ar)
 	var com_arco := (atirando or carregando) and not morto
 	var local := visual.global_basis.inverse() * velocity
 	var puxada := carga * 2.0 if carregando else curva_de_puxada(_t_tiro) if _t_tiro >= 0.0 else 1.0

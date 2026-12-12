@@ -24,6 +24,7 @@ extends Node3D
 ##   --semnevoa              desliga a névoa (foto do mundo inteiro de cima)
 ##   --morrer=quadros        o personagem morre esse tanto de quadros antes da foto
 ##   --acessorios            já veste anel, brincos, acessório e capa (foto dos dons)
+##   --montado=cavalo        já nasce montado (cavalo ou zebra)
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -206,6 +207,10 @@ func _process(_delta: float) -> void:
 	if _args.has("usar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		jogador.foco = 1.0
 		Input.action_press(_args["usar"])
+	if _args.has("montado") and _frames == 3:
+		jogador.montarias[_args["montado"]] = true
+		jogador.montaria_ativa = _args["montado"]
+		jogador.montar_em(_args["montado"])
 	if _args.has("acessorios") and _frames == 2:
 		for espaco: String in Dons.ESPACOS:
 			jogador.equipamento[espaco] = Itens.criar(espaco, 3, 10)

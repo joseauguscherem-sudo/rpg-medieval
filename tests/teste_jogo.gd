@@ -123,6 +123,7 @@ func _rodar() -> void:
 	await _testa_baus()
 	await _testa_dons()
 	_testa_acabamento()
+	await _testa_montaria()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
@@ -1899,6 +1900,82 @@ func _testa_acabamento() -> void:
 	espada.free()
 	_checa("a mesma cor e o mesmo papel dividem o material", Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas") \
 		== Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas"))
+
+
+## Montaria: compra com nível e moedas, G monta e desce, anda bem mais rápido, não luta montado.
+func _testa_montaria() -> void:
+	j.invulneravel = false
+	j.montarias = {}
+	j.montaria_ativa = ""
+	j.moedas = 0
+	j.nivel = 1
+	_checa("sem moedas e sem nível não compra o cavalo", Montaria.comprar(j, "cavalo") != "" and not j.montarias.get("cavalo", false))
+	j.nivel = 6
+	j.moedas = 360
+	_checa("compra o cavalo", Montaria.comprar(j, "cavalo") == "" and j.moedas == 10 and j.montaria_ativa == "cavalo")
+	_checa("não vende o mesmo cavalo duas vezes", Montaria.comprar(j, "cavalo") != "")
+	_checa("a zebra pede nível mais alto", Montaria.impedimento(j, "zebra").contains("nível"))
+	_checa("o Dalen vende no estábulo de Oakhaven", Povo.GENTE.has("dalen") and Povo.GENTE["dalen"].get("montarias", false))
+
+	# a pé: quanto anda em 1,5 s correndo
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j._combate = 0.0
+	var ini := j.global_position
+	Input.action_press("frente")
+	Input.action_press("correr")
+	await _espera(1.5)
+	Input.action_release("frente")
+	Input.action_release("correr")
+	var a_pe := ini.distance_to(j.global_position)
+
+	# no meio da luta não monta
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	j._combate = 5.0
+	_checa("não monta no meio da luta", not j.montar_em("cavalo") and not j.montado())
+	j._combate = 0.0
+	await _toque("montar")
+	await _espera(0.3)
+	_checa("G chama o cavalo e monta", j.montado() and j.boneco.position.y > 0.5)
+	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+	ini = j.global_position
+	j.vigor = j.vigor_max
+	j._combate = 3.0
+	Input.action_press("frente")
+	Input.action_press("correr")
+	await _espera(1.5)
+	Input.action_release("frente")
+	Input.action_release("correr")
+	var a_cavalo := ini.distance_to(j.global_position)
+	_checa("a cavalo anda bem mais rápido", a_cavalo > a_pe * 1.5, "%.1f m contra %.1f m" % [a_cavalo, a_pe])
+	_checa("e não gasta fôlego", j.vigor >= j.vigor_max - 1.0, "%.0f / %.0f" % [j.vigor, j.vigor_max])
+	j._combate = 0.0
+
+	# montado não luta
+	var antes := _flechas().size()
+	Input.action_press("atacar")
+	await _espera(0.6)
+	Input.action_release("atacar")
+	Input.action_press("hab_e")
+	await _espera(0.6)
+	Input.action_release("hab_e")
+	_checa("montado não atira nem usa habilidade", _flechas().size() == antes)
+	_checa("o cavalo anda e para (animação)", j._montaria != null and j._montaria.tocador != null)
+
+	await _toque("montar")
+	await _espera(0.3)
+	_checa("G de novo desce", not j.montado() and j.boneco.position.y == 0.0)
+	await _espera(0.7)
+	await _toque("montar")
+	await _espera(0.3)
+	_checa("e monta outra vez", j.montado())
+	j.vida = 5.0
+	j.receber_dano(500.0, false)
+	_checa("quem cai desce do cavalo", j.morto and not j.montado())
+	await _espera(3.5)
+	j.montarias = {}
+	j.montaria_ativa = ""
+	j.moedas = 0
+	j.nivel = 1
 
 
 func _testa_comerciantes() -> void:

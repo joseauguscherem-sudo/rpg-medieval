@@ -27,6 +27,11 @@ const GENTE := {
 	"rosa": {"nome": "Rosa", "cidade": "oakhaven", "pos": Vector3(-3.0, 0, 9.0), "roupa": "mulher", "tom": Color(0.85, 0.55, 0.55),
 		"rota": [Vector3(-3.0, 0, 9.0), Vector3(1.0, 0, 13.0), Vector3(-1.0, 0, 18.0)],
 		"falas": ["A alquimista faz poção boa. Cara, mas boa.", "Meu marido jura que viu fumaça saindo da montanha do norte."]},
+	"dalen": {"nome": "Dalen", "titulo": "Cavalariço do Estábulo", "cidade": "oakhaven", "pos": Vector3(9.8, 0, 38.0), "giro": -PI / 2.0,
+		"roupa": "viajante", "tom": Color(0.62, 0.45, 0.3), "cabelo": Color("#5a3a22"), "montarias": true,
+		"falas": ["Cavalo bom não se discute: se compra. Quem anda a pé numa terra desse tamanho sofre.",
+			"Aperta G e a montaria vem. Aperta G de novo e tu desce. Ninguém monta no meio da luta, nem eu.",
+			"A zebra? Mais brava e mais rápida. Vale cada moeda, se tu aguentar o preço."]},
 	"iara": {"nome": "Iara", "titulo": "Escrivã da Guilda", "cidade": "oakhaven", "pos": Vector3(6.6, 0, -15.6), "giro": -PI / 2.0,
 		"roupa": "mulher", "tom": Color(0.45, 0.75, 0.6), "cabelo": Color("#3a2a20"), "licencas": true,
 		"falas": ["A Guilda abre portas, mas só pra quem paga.", "Baú trancado guarda coisa boa. Sem licença, só dá pra olhar.",
@@ -250,9 +255,39 @@ func _entrada(recado := "") -> void:
 		for lid: String in Licencas.TODAS:
 			if not Licencas.tem(jogador, lid):
 				_resposta("%s   (%d moedas)" % [Licencas.TODAS[lid]["nome"], Licencas.TODAS[lid]["preco"]], _oferta.bind(lid), Color("#9ed6ff"))
+	if dados.get("montarias", false):
+		for mid: String in Montaria.TODAS:
+			var m: Dictionary = Montaria.TODAS[mid]
+			if not jogador.montarias.get(mid, false):
+				_resposta("%s   (%d moedas, nível %d)" % [m["nome"], m["preco"], m["nivel"]], _oferta_montaria.bind(mid), Color("#c6e8a0"))
+			elif jogador.montaria_ativa != mid:
+				_resposta("Usar o(a) %s" % String(m["nome"]).to_lower(), _escolher_montaria.bind(mid), Color("#c6e8a0"))
 	if dados["falas"].size() > 1:
 		_resposta("Me conta alguma coisa.", _papo)
 	_resposta("Até mais.", fechar)
+
+
+func _oferta_montaria(id: String) -> void:
+	var m: Dictionary = Montaria.TODAS[id]
+	_fala.text = "%s\n\n%s\nPreço: %d moedas. Vale a partir do nível %d." % [m["nome"], m["texto"], m["preco"], m["nivel"]]
+	_limpar()
+	_resposta("Comprar", _comprar_montaria.bind(id), Color("#ffd86a"))
+	_resposta("Deixa pra lá.", _entrada)
+
+
+func _comprar_montaria(id: String) -> void:
+	var motivo := Montaria.comprar(jogador, id)
+	if motivo.is_empty():
+		Som.tocar(jogador, "nivel", -8.0, 0.0)
+		_entrada("Negócio fechado. Aperta G que ela vem. Cuida bem.")
+	else:
+		_entrada(motivo)
+
+
+func _escolher_montaria(id: String) -> void:
+	jogador.montaria_ativa = id
+	Progresso.salvar(jogador)
+	_entrada("Combinado: agora o G chama o(a) %s." % String(Montaria.TODAS[id]["nome"]).to_lower())
 
 
 func _oferta(id: String) -> void:

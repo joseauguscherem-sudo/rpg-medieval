@@ -22,6 +22,7 @@ const ESTADOS := {
 	"pousar": ["Jump_Land", 1.8],
 	"rolar": ["Roll", 1.0],
 	"morto": ["Death01", 1.0],
+	"montado": ["Sitting_Idle", 1.0],              # cavaleiro: sentado no lombo
 }
 
 var estado := ""
