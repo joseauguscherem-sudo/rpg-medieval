@@ -234,7 +234,13 @@ func _testa_tiros() -> void:
 			Input.action_press("mirar")
 			await _espera(0.6)
 		var alvo := Alvo.new()
-		alvo.position = CAMPO + Vector3(0.0 if mirando else Jogador.OMBRO_NORMAL, 0, -dist)   # mirando, a mira sai do olhar dele (câmera de lado); sem mirar, a câmera fica no ombro direito
+		var x_do_alvo := Jogador.OMBRO_NORMAL
+		if mirando:                                   # câmera de lado: o alvo fica onde o raio do centro da tela passa a essa distância
+			var meio := j.get_viewport().get_visible_rect().size / 2.0
+			var raio_o := j.camera.project_ray_origin(meio)
+			var raio_d := j.camera.project_ray_normal(meio)
+			x_do_alvo = raio_o.x + raio_d.x * ((CAMPO.z - dist - raio_o.z) / raio_d.z) - CAMPO.x
+		alvo.position = CAMPO + Vector3(x_do_alvo, 0, -dist)
 		mundo.add_child(alvo)
 		await _espera(0.2)
 		var mira := j.ponto_mirado()
@@ -247,9 +253,14 @@ func _testa_tiros() -> void:
 			_checa("na mira a câmera gira pro lado e mostra o personagem de perfil puxando o arco", not j.maos.visible and j.boneco.visible
 				and j.braco.spring_length > 2.0 and j._orbita > Jogador.ORBITA_MIRA * 0.8 and j.camera.fov < Jogador.FOV_NORMAL - 5.0,
 				"distância %.1f, giro %.2f, fov %.0f" % [j.braco.spring_length, j._orbita, j.camera.fov])
+			var frente_da_camera := -j.camera.global_basis.z
+			var frente_do_corpo := Vector3.FORWARD.rotated(Vector3.UP, j._yaw)
+			var desvio := rad_to_deg(frente_da_camera.angle_to(frente_do_corpo))
+			_checa("de lado, mas a câmera olha pra frente: o centro da tela é a mira (desvio da frente < 12°)", desvio < 12.0 and j.camera.global_position.distance_to(j.global_position) > 2.5,
+				"%.1f° de desvio" % desvio)
 			var tela := j.get_viewport().get_visible_rect().size
-			_checa("a mira na tela vai no ponto onde a flecha cai (não no centro)", j.centro_da_mira(tela).distance_to(tela / 2.0) > 20.0,
-				"%.0f px do centro" % j.centro_da_mira(tela).distance_to(tela / 2.0))
+			var ponto_na_tela := j.camera.unproject_position(j.ponto_mirado())
+			_checa("a flecha cai no centro da tela (onde está a mira)", ponto_na_tela.distance_to(tela / 2.0) < 6.0, "%.1f px do centro" % ponto_na_tela.distance_to(tela / 2.0))
 			Input.action_release("mirar")
 		alvo.queue_free()
 		for f in _flechas():
