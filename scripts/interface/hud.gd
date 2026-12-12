@@ -402,7 +402,7 @@ func _montar_habilidades() -> void:
 	_roda = roda
 	roda.jogador = jogador
 	roda.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ancorar(roda, Control.PRESET_CENTER_BOTTOM, Rect2(-146, -80, 292, 68))
+	_ancorar(roda, Control.PRESET_CENTER_BOTTOM, Rect2(-226, -80, 452, 68))
 	add_child(roda)
 
 

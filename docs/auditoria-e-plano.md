@@ -36,11 +36,11 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 | Mundo vivo, spawn de monstros | `Ecologia` | feito, testado |
 | Morte sem ver o personagem torto | câmera de morte + fade | feito |
 | Ver embaixo do chão | rede de segurança no jogador (volta pra cima do relevo) | feito |
-| Mais de 8 habilidades | 5 da arma + 3 de acessórios (anel, amuleto, capa), cada um com 1 habilidade própria | a fazer |
-| Acessórios com habilidade | slots novos na ficha do Tab; drop em baús e bichos; Forja melhora | a fazer |
+| Mais de 8 habilidades | 5 da arma + 3 de acessórios (anel Z, acessório X, capa V), cada peça com 1 habilidade própria (9 no total, `itens/poderes.gd`) | feito, testado |
+| Acessórios com habilidade | peças novas nascem com poder; baús da vila dão logo um; casas Z X V na barra | feito (falta mostrar a descrição na ficha do Tab) |
 | Montarias | cavalo comprado no estábulo; corre mais, não luta; chama com tecla | a fazer |
-| Baús e "vasculhar" | segurar tecla: quadradinhos vão enchendo e revelando item por item | a fazer |
-| Licenças | comprar licença pra abrir baú trancado, inspecionar ruína, etc. | a fazer |
+| Baús e "vasculhar" | segurar E: quadradinhos enchem e revelam item por item (`itens/baus.gd`, 32 baús no mapa) | feito, testado |
+| Licenças | Arrombador (120), Explorador (260), Mestre (900), vendidas pela Iara, escrivã da Guilda em Oakhaven | feito, testado |
 | Cidade própria (sem virar jogo de gerenciamento) | comprar terreno, 3 prédios úteis (armazém, estábulo, oficina) | a fazer |
 | Animações e texturas | baixar UAL 2, ligar nas habilidades; roupa com textura | a fazer |
 | Inimigos com IA e habilidades diferentes | comportamento por espécie + 6 espécies novas | a fazer |

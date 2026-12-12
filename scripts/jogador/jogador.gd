@@ -35,10 +35,17 @@ const ATRIBUTOS := {
 var atributos := {"vida": 0, "forca": 0, "mira": 0, "foco": 0, "resistencia": 0, "durabilidade": 0, "sorte": 0}
 var pontos := 0
 var moedas := 0
+var licencas := {}                    # licenças da Guilda já compradas
+var baus := {}                        # baús esvaziados: id → hora (relógio do PC) em que foi
 var minerio := 0                   # cai dos bandidos, elfos, ogros e dragões; o ferreiro usa
 var pocoes := {"vida": 0, "foco": 0, "resistencia": 0, "velocidade": 0}
 var _resistindo := 0.0             # tônico de casca de pedra
 var _ligeiro := 0.0                # passos leves
+var recarga_poder := [0.0, 0.0, 0.0]  # habilidades dos acessórios: anel (Z), acessório (X), capa (V)
+var furia := 0.0                      # segundos de fúria (poder de acessório)
+var furia_bonus := 0.0
+var escudo_de_luz := 0.0              # segundos de escudo de luz (poder de acessório)
+var vento := 0.0                      # segundos de vento leve (poder de acessório)
 var _espera_pocao := 0.0
 var arma := "arco"
 var arma_escolhida := false
@@ -648,7 +655,8 @@ func ganhar_xp(base: int, nivel_monstro: int) -> int:
 func multiplicador_dano() -> float:
 	var da_arma := 1.0 + DANO_POR_NIVEL_DE_ARMA * (nivel_arma() - 1)
 	var do_alto := 1.0 + BONUS_DA_NUVEM if nuvem != null and nuvem.carregada else 1.0
-	return (1.0 + 0.05 * atributos["forca"]) * da_arma * (1.0 + bonus("dano")) * do_alto
+	var da_furia := 1.0 + furia_bonus if furia > 0.0 else 1.0
+	return (1.0 + 0.05 * atributos["forca"]) * da_arma * (1.0 + bonus("dano")) * do_alto * da_furia
 
 
 func receber_dano(quanto: float, fisico_direto := true) -> void:
@@ -675,6 +683,8 @@ func receber_dano(quanto: float, fisico_direto := true) -> void:
 		quanto *= 1.35
 	if _resistindo > 0.0:
 		quanto *= 0.75
+	if escudo_de_luz > 0.0:
+		quanto *= 0.5
 	vida = maxf(1.0 if durabilidade_de_teste else 0.0, vida - quanto)
 	_sem_dano = 0.0
 	marcar_combate()
@@ -735,6 +745,9 @@ func marcar_agressor(quem: Node3D, nome: String, golpe: String) -> void:
 
 
 func _cair() -> void:
+	furia = 0.0
+	escudo_de_luz = 0.0
+	vento = 0.0
 	poderes_da_forja.carga_dos_touros = 0.0
 	cego = 0.0
 	_empurrado = Vector3.ZERO
@@ -819,6 +832,7 @@ func _ler_intencao() -> Dictionary:
 		"chuva": Input.is_action_just_pressed("hab_r"),
 		"cancelar": Input.is_action_just_pressed("mirar"),
 		"pocao": _pocao_pedida(),
+		"poder": _poder_pedido(),
 	}
 
 
@@ -913,9 +927,42 @@ func melhorar_peca(espaco: String) -> String:
 	return "Pronto: %s +%d." % [peca["nome"], peca["melhoria"]]
 
 
+## Usa a habilidade do acessório vestido (0 anel, 1 acessório, 2 capa), se estiver pronta.
+func usar_poder(indice: int) -> bool:
+	var peca: Dictionary = equipamento.get(Poderes.ESPACOS[indice], {})
+	if morto or peca.is_empty() or recarga_poder[indice] > 0.0:
+		return false
+	var id := Poderes.da_peca(peca)
+	if id.is_empty():
+		return false
+	recarga_poder[indice] = Poderes.recarga(id, peca)
+	Poderes.usar(self, id, peca)
+	_marcar_combate_se_tem_alvo()
+	return true
+
+
+func _marcar_combate_se_tem_alvo() -> void:
+	if not Alvos.perto(get_parent(), global_position, 12.0).is_empty():
+		marcar_combate()
+
+
+func _poder_pedido() -> int:
+	for k in 3:
+		if Input.is_action_just_pressed("poder_%d" % (k + 1)):
+			return k
+	return -1
+
+
 func _aplicar(i: Dictionary, delta: float) -> void:
 	_resistindo = maxf(0.0, _resistindo - delta)
 	_ligeiro = maxf(0.0, _ligeiro - delta)
+	furia = maxf(0.0, furia - delta)
+	escudo_de_luz = maxf(0.0, escudo_de_luz - delta)
+	vento = maxf(0.0, vento - delta)
+	for k in 3:
+		recarga_poder[k] = maxf(0.0, recarga_poder[k] - delta)
+	if i.get("poder", -1) >= 0 and not em_menu:
+		usar_poder(i["poder"])
 	_espera_pocao = maxf(0.0, _espera_pocao - delta)
 	if i.get("pocao", "") != "" and not em_menu:
 		beber(i["pocao"])
@@ -1324,6 +1371,8 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 	var vel := (vel_corrida if correndo else vel_corrida * FATOR_ANDAR) * (1.0 + clampf(bonus("passo"), -0.20, 0.05))
 	if _ligeiro > 0.0:
 		vel *= 1.2
+	if vento > 0.0:
+		vel *= 1.4
 	if agachado:
 		vel *= 0.49
 	if mirando or com_arco:

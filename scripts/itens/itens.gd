@@ -50,8 +50,11 @@ static func criar(espaco: String, raridade: int, nivel: int) -> Dictionary:
 		var v: float = base[1][chave] * escala * randf_range(0.85, 1.15)
 		bonus[chave] = roundf(v) if chave in ["vida", "vigor"] else snappedf(v, 0.005)
 	var nomes: Array = base[0]
-	return {"espaco": espaco, "raridade": raridade, "nivel": nivel,
+	var peca := {"espaco": espaco, "raridade": raridade, "nivel": nivel,
 		"nome": nomes.pick_random(), "bonus": bonus}
+	if Poderes.ESPACOS.has(espaco):
+		peca["poder"] = Poderes.sortear(espaco)             # anel, acessório e capa trazem uma habilidade
+	return peca
 
 
 const MELHORIA_MAXIMA := 5
@@ -103,4 +106,7 @@ static func resumo(item: Dictionary) -> String:
 	if b.has("passo"):
 		var passo := roundi(b["passo"] * 100.0)
 		partes.append("%+d%% movimento" % passo)
+	if Poderes.ESPACOS.has(item["espaco"]):
+		var id := Poderes.da_peca(item)
+		partes.append("[%s] %s" % [Poderes.TECLAS[Poderes.ESPACOS.find(item["espaco"])], Poderes.TODOS[id]["nome"]])
 	return " · ".join(partes)

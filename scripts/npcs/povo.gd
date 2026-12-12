@@ -27,6 +27,10 @@ const GENTE := {
 	"rosa": {"nome": "Rosa", "cidade": "oakhaven", "pos": Vector3(-3.0, 0, 9.0), "roupa": "mulher", "tom": Color(0.85, 0.55, 0.55),
 		"rota": [Vector3(-3.0, 0, 9.0), Vector3(1.0, 0, 13.0), Vector3(-1.0, 0, 18.0)],
 		"falas": ["A alquimista faz poção boa. Cara, mas boa.", "Meu marido jura que viu fumaça saindo da montanha do norte."]},
+	"iara": {"nome": "Iara", "titulo": "Escrivã da Guilda", "cidade": "oakhaven", "pos": Vector3(6.6, 0, -15.6), "giro": -PI / 2.0,
+		"roupa": "mulher", "tom": Color(0.45, 0.75, 0.6), "cabelo": Color("#3a2a20"), "licencas": true,
+		"falas": ["A Guilda abre portas, mas só pra quem paga.", "Baú trancado guarda coisa boa. Sem licença, só dá pra olhar.",
+			"Tem ruína por aí que ninguém inspecionou direito. A Licença de Explorador resolve."]},
 	"bia": {"nome": "Bia", "cidade": "oakhaven", "pos": Vector3(6.5, 0, -10.4), "giro": -PI / 2.0, "roupa": "mulher", "tom": Color(0.95, 0.8, 0.4),
 		"falas": ["Maçã fresca! Quase toda.", "Depois que os bandidos fecharam a estrada, sobra fruta e falta freguês."]},
 	"gil": {"nome": "Gil", "cidade": "oakhaven", "pos": Vector3(-5.9, 0, 1.8), "giro": -2.2, "tom": Color(0.6, 0.45, 0.3), "cabelo": Color(0.6, 0.6, 0.6),
@@ -242,9 +246,30 @@ func _entrada(recado := "") -> void:
 				_resposta("!  %s   (pra nível %d)" % [q["nome"], q["nivel"]], _ver.bind(m), Color("#ffd86a"))
 			"ativa":
 				_resposta("…  %s   %s" % [q["nome"], Missoes.progresso(jogador, m)], _lembrar.bind(m), Color("#c9c2b0"))
+	if dados.get("licencas", false):
+		for lid: String in Licencas.TODAS:
+			if not Licencas.tem(jogador, lid):
+				_resposta("%s   (%d moedas)" % [Licencas.TODAS[lid]["nome"], Licencas.TODAS[lid]["preco"]], _oferta.bind(lid), Color("#9ed6ff"))
 	if dados["falas"].size() > 1:
 		_resposta("Me conta alguma coisa.", _papo)
 	_resposta("Até mais.", fechar)
+
+
+func _oferta(id: String) -> void:
+	var l: Dictionary = Licencas.TODAS[id]
+	_fala.text = "%s\n\n%s\nPreço: %d moedas. Vale a partir do nível %d." % [l["nome"], l["texto"], l["preco"], l["nivel"]]
+	_limpar()
+	_resposta("Comprar", _comprar_licenca.bind(id), Color("#ffd86a"))
+	_resposta("Deixa pra lá.", _entrada)
+
+
+func _comprar_licenca(id: String) -> void:
+	var motivo := Licencas.comprar(jogador, id)
+	if motivo.is_empty():
+		Som.tocar(jogador, "nivel", -8.0, 0.0)
+		_entrada("Pronto, está no registro. %s" % Licencas.TODAS[id]["texto"])
+	else:
+		_entrada(motivo)
 
 
 func _papo() -> void:
@@ -257,7 +282,7 @@ func _ver(id: String) -> void:
 	var q: Dictionary = Missoes.TODAS[id]
 	_fala.text = "%s\n\nPrêmio: %s." % [q["texto"], Missoes.texto_do_premio(id)]
 	if jogador.nivel + 3 < q["nivel"]:
-		_fala.text += "\n(Recomendado nível %d: tu está no %d.)" % [q["nivel"], jogador.nivel]
+		_fala.text += "\n(Recomendado nível %d: você está no %d.)" % [q["nivel"], jogador.nivel]
 	_limpar()
 	_resposta("Aceito.", _aceitar.bind(id), Color("#ffd86a"))
 	_resposta("Agora não.", _entrada)
@@ -282,7 +307,7 @@ func _entregar(id: String) -> void:
 	jogador.avisar.emit("Missão cumprida: %s" % Missoes.TODAS[id]["nome"], Color("#8fe08f"))
 	Som.tocar(jogador, "nivel", -8.0, 0.0)
 	_com.sinalizar(Missoes.marcador(jogador, _com.id))
-	_entrada("%s\n\nRecebeste: %s." % [Missoes.TODAS[id]["fim"], premio])
+	_entrada("%s\n\nVocê recebeu: %s." % [Missoes.TODAS[id]["fim"], premio])
 
 
 func _limpar() -> void:

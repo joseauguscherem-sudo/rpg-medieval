@@ -4,6 +4,7 @@ extends Control
 
 const LADO := 52.0
 const LADO_MENOR := 44.0
+const LADO_PODER := 40.0
 const VAO := 8.0
 const APAGADO := Color(0.55, 0.55, 0.55)
 const CLARO := Color(0.95, 0.9, 0.72)
@@ -27,6 +28,10 @@ func _draw() -> void:
 		var casa := Rect2(x, LADO - lado, lado, lado)
 		x += lado + VAO
 		_casa(casa, i, tinta, arco)
+	x += 12.0                                      # as três dos acessórios: Z, X, V
+	for k in 3:
+		_poder(Rect2(x, LADO - LADO_PODER, LADO_PODER, LADO_PODER), k)
+		x += LADO_PODER + VAO - 2.0
 
 
 func _casa(casa: Rect2, i: int, tinta: Color, arco: bool) -> void:
@@ -70,6 +75,31 @@ func _casa(casa: Rect2, i: int, tinta: Color, arco: bool) -> void:
 	if i == 4 and jogador.nuvem != null:
 		_texto(meio + Vector2(0, 5), "%d" % ceili(jogador.nuvem.tempo), 15, Color("#bfe4f5"))
 	# a tecla embaixo da casa
+	_texto(Vector2(meio.x, casa.end.y + 13.0), tecla, 11, Estilo.FRACO)
+
+
+## Casa da habilidade de um acessório: vazia sem peça, colorida com a cor do poder quando há.
+func _poder(casa: Rect2, k: int) -> void:
+	var meio := casa.get_center()
+	var peca: Dictionary = jogador.equipamento.get(Poderes.ESPACOS[k], {})
+	var id := Poderes.da_peca(peca) if not peca.is_empty() else ""
+	var tecla: String = Poderes.TECLAS[k]
+	if id.is_empty():
+		draw_style_box(Estilo.caixa(Color(Estilo.PAINEL, 0.55), Color(Estilo.LINHA, 0.3), 4, 1), casa)
+		_texto(meio + Vector2(0, 5), "–", 15, Color(Estilo.FRACO, 0.5))
+		_texto(Vector2(meio.x, casa.end.y + 13.0), tecla, 11, Color(Estilo.FRACO, 0.6))
+		return
+	var cor: Color = Poderes.TODOS[id]["cor"]
+	var recarga: float = jogador.recarga_poder[k]
+	var pronta := recarga <= 0.0
+	draw_style_box(Estilo.caixa(Estilo.PAINEL, cor if pronta else Color(Estilo.LINHA, 0.55), 4, 2 if pronta else 1), casa)
+	draw_circle(meio, casa.size.x * 0.27, Color(cor, 0.9 if pronta else 0.35))
+	draw_arc(meio, casa.size.x * 0.27, 0, TAU, 20, Color(1, 1, 1, 0.5 if pronta else 0.2), 1.5, true)
+	_texto(meio + Vector2(0, 5), String(Poderes.TODOS[id]["nome"]).substr(0, 1), 15, Color(0.08, 0.07, 0.05) if pronta else Estilo.FRACO)
+	if recarga > 0.0:
+		var total: float = Poderes.recarga(id, peca)
+		draw_rect(Rect2(casa.position.x + 2.0, casa.position.y + 2.0, casa.size.x - 4.0, (casa.size.y - 4.0) * clampf(recarga / total, 0.0, 1.0)), Color(0, 0, 0, 0.62))
+		_texto(meio + Vector2(0, 6), "%.0f" % ceilf(recarga), 15, Estilo.TEXTO)
 	_texto(Vector2(meio.x, casa.end.y + 13.0), tecla, 11, Estilo.FRACO)
 
 

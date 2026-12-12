@@ -120,6 +120,8 @@ func _rodar() -> void:
 	await _testa_mundo()
 	await _testa_relevo()
 	await _testa_ecologia()
+	await _testa_baus()
+	await _testa_poderes()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
@@ -1469,7 +1471,7 @@ func _testa_ecologia() -> void:
 	var no_ar := []
 	var na_agua := []
 	var raros := {}
-	for ponto: Vector2 in [Vector2(0, 150), Vector2(-120, -120), Vector2(330, -200)]:
+	for ponto: Vector2 in [Vector2(0, 110), Vector2(40, -300), Vector2(330, -200)]:
 		await _por(Vector3(ponto.x, 0, ponto.y))
 		for passo in 14:
 			eco._espera = 0.0
@@ -1536,6 +1538,162 @@ func _testa_ecologia() -> void:
 	casa.queue_free()
 	await _espera(0.5)
 	j.invulneravel = false
+
+
+## Baús: estão no mundo, pedem licença, e vasculhar leva tempo e dá o que tem dentro.
+func _testa_baus() -> void:
+	var gerente: Baus
+	for n in mundo.get_children():
+		if n is Baus:
+			gerente = n
+	_checa("todos os baús têm lugar no mundo", gerente != null and gerente.baus.size() == Baus.LOCAIS.size(),
+		"%d de %d" % [gerente.baus.size() if gerente else 0, Baus.LOCAIS.size()])
+	var presos := []
+	for b: Bau in gerente.baus:
+		if b.global_position.y < -0.4:
+			presos.append(b.id)
+		for id: String in Povo.GENTE:
+			var q: Vector3 = Povo.GENTE[id]["pos"]
+			if Vector2(q.x, q.z).distance_to(Vector2(b.global_position.x, b.global_position.z)) < 2.0:
+				presos.append("%s em cima de %s" % [b.id, id])
+	_checa("nenhum baú debaixo d'água nem em cima de morador", presos.is_empty(), str(presos))
+	var tiers := [0, 0, 0]
+	for b: Bau in gerente.baus:
+		tiers[b.tier] += 1
+	_checa("tem baú comum, trancado e selado", tiers[0] > 5 and tiers[1] > 5 and tiers[2] > 3, str(tiers))
+
+	# licenças
+	var trancado: Bau
+	for b: Bau in gerente.baus:
+		if b.id == "oak_taverna":
+			trancado = b
+	j.licencas = {}
+	j.moedas = 0
+	j.nivel = 1
+	_checa("baú trancado pede a Licença de Arrombador", gerente._falta_licenca(trancado) == "arrombador")
+	_checa("sem moedas e sem nível não dá pra comprar", Licencas.comprar(j, "arrombador") != "" and not Licencas.tem(j, "arrombador"))
+	j.nivel = 5
+	j.moedas = 500
+	_checa("a de Mestre pede as outras antes", Licencas.impedimento(j, "mestre").contains("Antes"))
+	_checa("compra a de Arrombador", Licencas.comprar(j, "arrombador") == "" and j.moedas == 380 and gerente._falta_licenca(trancado) == "")
+	_checa("não vende duas vezes", Licencas.comprar(j, "arrombador") != "" and j.moedas == 380)
+
+	# vasculhar um baú comum, de perto, segurando E
+	var comum: Bau
+	for b: Bau in gerente.baus:
+		if b.id == "oak_feira":
+			comum = b
+	comum.conteudo.clear()
+	j.baus.erase(comum.id)
+	var antes_moedas := j.moedas
+	var antes_pecas := j.inventario.size() + j.equipamento.size()
+	var posto := comum.global_position + Vector3(-1.8, 0.05, 0)
+	await _por(posto, Vector3(1, 0, 0), -0.1)
+	Input.action_press("hab_e")
+	await _espera(0.5)
+	_checa("segurando E o baú começa a ser vasculhado e a habilidade E não dispara", not comum.conteudo.is_empty() and _flechas().is_empty(),
+		"%d coisas" % comum.conteudo.size())
+	var ganhou_no_comeco := j.moedas > antes_moedas or j.inventario.size() + j.equipamento.size() > antes_pecas
+	_checa("não entrega tudo de uma vez: leva tempo", not ganhou_no_comeco or comum.revelado.count(true) < comum.conteudo.size())
+	await _espera(14.0)
+	Input.action_release("hab_e")
+	var pecas := j.inventario.size() + j.equipamento.size() - antes_pecas
+	_checa("baú vasculhado fica vazio e aberto", comum.vazio() and comum.aberto)
+	_checa("e deu as peças e as moedas que tinha", pecas >= 1 and j.moedas > antes_moedas, "%d peças, %d moedas" % [pecas, j.moedas - antes_moedas])
+	_checa("o baú esvaziado é lembrado", j.baus.has(comum.id))
+	var moedas_depois := j.moedas
+	Input.action_press("hab_e")
+	await _espera(2.0)
+	Input.action_release("hab_e")
+	_checa("baú vazio não dá nada de novo", j.moedas == moedas_depois)
+
+	# pancada interrompe a busca
+	var outro: Bau
+	for b: Bau in gerente.baus:
+		if b.id == "oak_fundos":
+			outro = b
+	outro.conteudo.clear()
+	await _por(outro.global_position + Vector3(0, 0.05, 1.8), Vector3(0, 0, -1), -0.1)
+	Input.action_press("hab_e")
+	await _espera(0.6)
+	var comecou := gerente._atual == outro
+	j.receber_dano(3.0)
+	await _espera(0.3)
+	_checa("tomar dano interrompe a busca até soltar e apertar de novo", comecou and gerente._atual == null)
+	Input.action_release("hab_e")
+	await _espera(0.2)
+	j.licencas = {}
+	j.moedas = 0
+
+
+## Cada habilidade de acessório faz o que promete, usando a tecla certa e respeitando a recarga.
+func _testa_poderes() -> void:
+	j.invulneravel = false
+	j.durabilidade_de_teste = true
+	var equipado_antes: Dictionary = j.equipamento.duplicate(true)
+	_checa("passa de 8 habilidades: 5 da arma + 3 de acessório", Poderes.ESPACOS.size() + 5 >= 8)
+	var feitos := 0
+	for id: String in Poderes.TODOS:
+		var espaco: String = Poderes.TODOS[id]["espaco"]
+		var k := Poderes.ESPACOS.find(espaco)
+		var peca := Itens.criar(espaco, 2, 10)
+		peca["poder"] = id
+		j.equipamento = {espaco: peca}
+		j.recarga_poder = [0.0, 0.0, 0.0]
+		j.furia = 0.0
+		j.escudo_de_luz = 0.0
+		j.vento = 0.0
+		await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
+		j.vida = 30.0
+		var alvo := _lobo(ARENA + Vector3(0, 0.05, -3.0), 8, 0, 0.0)
+		alvo.preso = 0.0
+		await _espera(0.2)
+		var vida_antes := alvo.vida
+		var dano_antes := j.multiplicador_dano()
+		await _toque("poder_%d" % (k + 1))
+		await _espera(0.15)
+		var ok := false
+		match id:
+			"nova_de_brasa", "geada_do_anel", "raios_do_anel", "manto_de_espinhos":
+				ok = alvo.vida < vida_antes
+				if id in ["geada_do_anel", "manto_de_espinhos"]:
+					ok = ok and alvo.lento > 0.0
+			"luz_curativa":
+				ok = j.vida > 30.0
+			"escudo_de_luz":
+				ok = j.escudo_de_luz > 0.0
+			"furia":
+				ok = j.furia > 0.0 and j.multiplicador_dano() > dano_antes * 1.2
+			"vento_leve":
+				ok = j.vento > 0.0
+			"veu_de_neblina":
+				ok = alvo.preso > 0.0
+		_checa("poder %s (%s) funciona" % [Poderes.TODOS[id]["nome"], Poderes.TECLAS[k]], ok)
+		feitos += ok as int
+		_checa("  e entra em recarga", j.recarga_poder[k] > 0.0, "%.0f s" % j.recarga_poder[k])
+		var recarga_antes: float = j.recarga_poder[k]
+		await _toque("poder_%d" % (k + 1))
+		_checa("  e não dispara de novo durante a recarga", j.recarga_poder[k] <= recarga_antes)
+		alvo.queue_free()
+		await _espera(0.2)
+	_checa("todos os poderes dos acessórios funcionam", feitos == Poderes.TODOS.size(), "%d de %d" % [feitos, Poderes.TODOS.size()])
+	# acessório novo sempre tem poder; o baú da vila dá um
+	var com_poder := 0
+	for n in 60:
+		var a := Itens.sortear(10, 0)
+		if Poderes.ESPACOS.has(a["espaco"]):
+			com_poder += 1 if a.has("poder") and Poderes.TODOS.has(a["poder"]) and Poderes.TODOS[a["poder"]]["espaco"] == a["espaco"] else 0
+		else:
+			com_poder += 1 if not a.has("poder") else 0
+	_checa("anel, acessório e capa nascem com poder do espaço certo; o resto, sem", com_poder == 60, "%d de 60" % com_poder)
+	var velha := {"espaco": "anel", "raridade": 1, "nivel": 3, "nome": "Anel velho", "bonus": {"critico": 0.01}}
+	_checa("peça de antes dos poderes ganha o dela", Poderes.da_peca(velha) != "" and velha.has("poder"))
+	j.equipamento = equipado_antes
+	j.recarga_poder = [0.0, 0.0, 0.0]
+	j.furia = 0.0
+	j.escudo_de_luz = 0.0
+	j.vento = 0.0
+	j.durabilidade_de_teste = false
 
 
 func _testa_comerciantes() -> void:

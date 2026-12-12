@@ -14,6 +14,9 @@ static func configurar() -> void:
 	_tecla("hab_r", [KEY_R])
 	_tecla("hab_f", [KEY_F])
 	_tecla("mapa", [KEY_M])
+	_tecla("poder_1", [KEY_Z])         # habilidade do anel
+	_tecla("poder_2", [KEY_X])         # habilidade do acessório
+	_tecla("poder_3", [KEY_V])         # habilidade da capa
 	_tecla("pocao_1", [KEY_1])
 	_tecla("pocao_2", [KEY_2])
 	_tecla("pocao_3", [KEY_3])
