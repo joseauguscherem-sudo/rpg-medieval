@@ -9,7 +9,7 @@ const PARTES := 4          # pedaços entre dois quadros, pra curva não ficar q
 var arma: Node3D
 var pe := Vector3(0, 0.2, 0)
 var ponta := Vector3(0, 1.12, 0)
-var cor := Color(0.95, 0.95, 0.9)
+var cor := Color(0.8, 0.9, 1.0)
 var ligado := false
 
 var _amostras: Array = []          # [pe, ponta, idade]
@@ -58,5 +58,5 @@ func _vertices(i: int, f: float) -> void:
 	var forca := clampf(1.0 - lerpf(a[2], b[2], f) / VIDA, 0.0, 1.0)
 	_malha.surface_set_color(Color(cor, 0.0))
 	_malha.surface_add_vertex(baixo)
-	_malha.surface_set_color(Color(cor, 0.42 * forca * forca))
+	_malha.surface_set_color(Color(cor, 0.3 * forca * forca))
 	_malha.surface_add_vertex(alto)

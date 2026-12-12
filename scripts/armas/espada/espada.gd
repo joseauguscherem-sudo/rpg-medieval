@@ -44,10 +44,17 @@ func concluir_investida() -> void:
 	_corte(2.65, 12.0, 0.54, 0.07)
 
 
-func _corte(alcance: float, dano: float, cone: float, pausa: float, basico_confirmavel := false, rolagem := 0.0) -> void:
+func _corte(alcance: float, dano: float, cone: float, pausa: float, basico_confirmavel := false, rolagem := 0.0, cor := Color("#9fd2ff")) -> void:
 	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
-	# o arco de luz do golpe (deitado = corte de lado; "rolagem" inclina na diagonal)
-	Vfx.tocar(jogador.get_parent(), "corte", jogador.global_position + Vector3.UP * 1.05 + frente * 0.9, Color("#8cc4ff"), alcance / 2.2, 0.5, frente, rolagem)
+	var final_do_combo := basico_confirmavel and rolagem == 0.0
+	if final_do_combo:
+		cor = Color("#ffe3a6")                       # o terceiro golpe sai quente e maior
+	# o corte de energia sai da lâmina, voa pra frente freando e se desfaz; uma cópia mais fraca vai atrás (rastro)
+	var onde := jogador.global_position + Vector3.UP * 1.05 + frente * 0.55
+	var raio := alcance * (0.6 if final_do_combo else 0.5)
+	var duracao := 0.4 if final_do_combo else 0.3
+	OndaDeCorte.lancar(jogador.get_parent(), onde, frente, cor, raio, alcance * 1.0, duracao, rolagem, 0.0, 1.15 if final_do_combo else 1.0)
+	OndaDeCorte.lancar(jogador.get_parent(), onde, frente, cor, raio * 0.88, alcance * 0.9, duracao, rolagem, 0.05, 0.5)
 	var alvos := alvos_perto(alcance, cone)
 	_ferir(alvos, dano, pausa)
 	var treino := ferir_treino(jogador.global_position, alcance, cone, dano)
@@ -62,15 +69,13 @@ func _pesado() -> void:
 	Efeitos.onda(jogador.get_parent(), onde + Vector3.UP * 0.1, Vector3.UP, BRASA, 1.9 * evolucao, 0.3)
 	Efeitos.explosao(jogador.get_parent(), onde + Vector3.UP * 0.15, Color("#b9925f"), 16, 3.0, false)
 	Vfx.tocar(jogador.get_parent(), "impacto2", onde + Vector3.UP * 0.3, BRASA, 0.9 * evolucao)
-	_corte(3.35 * evolucao, 28.0, 0.60, 0.11)
+	_corte(3.35 * evolucao, 28.0, 0.60, 0.11, false, 0.0, Color("#ffb867"))
 
 
 func _girar() -> void:
 	var raio := 3.15 * jogador.evolucao()
 	Efeitos.onda(jogador.get_parent(), jogador.global_position + Vector3.UP * 0.9, Vector3.UP, ACO, raio, 0.28)
-	for giro: float in [0.0, PI]:              # dois arcos de luz fechando o círculo em volta
-		var rumo := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw + giro)
-		Vfx.tocar(jogador.get_parent(), "corte", jogador.global_position + Vector3.UP * 0.95 + rumo * 0.2, Color("#8cc4ff"), raio / 1.7, 0.6, rumo)
+	OndaDeCorte.girar(jogador.get_parent(), jogador.global_position + Vector3.UP * 0.95, raio, Color("#9fd2ff"))      # dois cortes girando em volta
 	_ferir(alvos_perto(raio, -1.0), 17.0, 0.07)
 	ferir_treino(jogador.global_position, raio, -1.0, 17.0)
 

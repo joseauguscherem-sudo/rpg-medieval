@@ -77,7 +77,13 @@ func _emboscada(alvo: Lobo) -> void:
 func _corte(alcance: float, dano: float, cone: float, veneno := false) -> void:
 	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
 	# três riscos rápidos em volta do alvo, na cor da lâmina (verde se for o corte envenenado)
-	Vfx.tocar(jogador.get_parent(), "garra", jogador.global_position + Vector3.UP * 1.0 + frente * 1.1, VENENO if veneno else LAMINA, 1.1 + alcance * 0.2, 0.6, frente, randf_range(-0.9, 0.9))
+	# três cortes de energia curtos e rápidos, em leque, que saem da lâmina e se desfazem
+	var cor := VENENO if veneno else LAMINA
+	var lado := frente.cross(Vector3.UP)
+	var base := randf_range(-0.9, 0.9)
+	for i in 3:
+		OndaDeCorte.lancar(jogador.get_parent(), jogador.global_position + Vector3.UP * 1.0 + frente * 0.5 + lado * (i - 1) * 0.16, frente, cor,
+			0.55 + alcance * 0.12, alcance * 0.85, 0.2, base + (i - 1) * 0.4, i * 0.025, 0.9)
 	var alvos := alvos_perto(alcance, cone)
 	for alvo in alvos:
 		acertar(alvo, dano, VENENO if veneno else LAMINA, 0.035)

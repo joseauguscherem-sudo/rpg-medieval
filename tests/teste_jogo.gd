@@ -137,6 +137,7 @@ func _rodar() -> void:
 	await _testa_missoes()
 	_testa_organizacao()
 	await _testa_ciclo()
+	await _testa_onda_de_corte()
 	await _testa_arvore()
 	await _testa_interface()
 	await _testa_arena_dev()
@@ -970,6 +971,35 @@ func _testa_bonus_sem_ruido() -> void:
 				limpos = false
 				exemplo = "%s=%s" % [chave, v]
 	_checa("os bônus de bênção e classe não têm ruído de ponto flutuante", limpos, exemplo)
+
+
+## Corte de energia da espada: sai da lâmina, voa pra frente freando, se desfaz e some; não se acumula.
+func _testa_onda_de_corte() -> void:
+	var de := CAMPO + Vector3(0, 1.2, 0)
+	var onda := OndaDeCorte.lancar(mundo, de, Vector3(0, 0, -1), Color("#9fd2ff"), 1.4, 3.0, 0.3)
+	_checa("o corte de energia nasce no ponto da lâmina", onda != null and onda.global_position.distance_to(de) < 0.01)
+	var copia := OndaDeCorte.lancar(mundo, de, Vector3(0, 0, -1), Color("#9fd2ff"), 1.2, 2.7, 0.3, 0.0, 0.05, 0.5)
+	_checa("a copia do rastro nasce escondida (atraso)", not copia.visible)
+	await _espera(0.12)
+	var no_meio := onda.global_position.z
+	_checa("ele voa pra frente", no_meio < de.z - 1.0, "%.2f m" % (de.z - no_meio))
+	_checa("e a copia já apareceu", copia.visible)
+	var vida_no_meio: float = (onda.get_child(0) as MeshInstance3D).material_override.get_shader_parameter("vida")
+	await _espera(0.3)
+	_checa("no fim ele já foi quase todo o caminho e some sozinho", not is_instance_valid(onda) or onda.is_queued_for_deletion() or onda.global_position.z < de.z - 2.6)
+	await _espera(0.3)
+	_checa("o corte se desfaz (a vida do efeito avançou) e é apagado da cena", vida_no_meio > 0.1 and not is_instance_valid(onda))
+	var varias := []
+	for i in 30:
+		varias.append(OndaDeCorte.lancar(mundo, de, Vector3(0, 0, -1), Color.WHITE, 1.0, 2.0))
+	_checa("há um teto de cortes ao mesmo tempo (segura o desempenho)", varias.filter(func(o): return o != null).size() <= OndaDeCorte.MAXIMO)
+	await _espera(0.8)
+	var vivas := mundo.find_children("*", "Node3D", true, false).filter(func(n): return n is OndaDeCorte).size()
+	_checa("depois de um tempo não sobra nenhum", vivas == 0, "%d" % vivas)
+	OndaDeCorte.girar(mundo, de, 3.0, Color("#9fd2ff"))
+	await _espera(0.1)
+	_checa("o giro cria dois cortes em volta", mundo.find_children("*", "Node3D", true, false).filter(func(n): return n is OndaDeCorte).size() == 2)
+	await _espera(0.6)
 
 
 ## Árvore de maestria grande: dados, regras, pontos compartilhados com a trilha, orçamento, save, zoom e clique.
