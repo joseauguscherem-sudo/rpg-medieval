@@ -29,19 +29,19 @@ proíbe repassar, ver `assets/3d/LICENCAS.txt`).
 ## Onde está cada coisa
 `scripts/main.gd` monta o mundo; o resto fica em subpastas por assunto:
 - `jogador/` jogador (movimento, câmera, vida, XP, montaria, dons), boneco 3D, poses, golpes, rastro, roupa.
-- `armas/` combate comum e uma pasta por arma. `classes/` árvore de classes e maestria (`docs/arvore-de-classes.md`).
+- `armas/` combate comum e uma pasta por arma. `classes/` árvore de classes e maestria (`docs/armas-e-classes/arvore-de-classes.md`).
 - `inimigos/`: `lobos/lobo.gd` é a base de todos; `especies.gd` ficha e golpes dos outros (`TRACOS` = jeitos de lutar,
   `tracos.gd`); `monstro.gd` a cabeça deles; `corpos/` humanoide e criatura; `povoador.gd` bandos fixos por região;
   `ecologia.gd` bichos soltos em volta do jogador; `ninhos.gd` lobos da floresta; `divindades.gd` bênção/maldição.
-- `mundo/` o mundo (redondo, vila no centro, raio jogável 622 m; `docs/mapa-novo.md`): `relevo.gd` é a planta (lugares,
+- `mundo/` o mundo (redondo, vila no centro, raio jogável 622 m; `docs/mapa/mapa-novo.md`): `relevo.gd` é a planta (lugares,
   altura do chão em qualquer ponto, estradas, biomas, zona segura); `terreno.gd` chão, água, lava e borda;
   `vegetacao.gd`; `obra.gd` monta construções com o kit `assets/3d/construcao/`; `cidade.gd` Oakhaven; `floresta.gd`;
   `regioes/` uma classe por lugar (ironford, mistwatch, anoes, estabulo, lote...); `terrenos.gd` terrenos à venda;
   `bicho.gd` animais; `mundo_aberto.gd` junta tudo; `atmosfera.gd` clima; `shaders/`.
   **Tudo que anda ou nasce usa `Relevo.altura(x, z)` / `Relevo.no_chao(x, z)` pra y.** Cache do relevo e das cores em
   `%APPDATA%\Godot\app_userdata\RPG Medieval\` (refaz sozinho se o código mudar).
-- `itens/`: `itens.gd` 6 raridades (Comum a Mítico) e bônus; `dons.gd` poderes por raridade: dom único passivo (Épico pra cima, só acessórios) e classe divina/amaldiçoada (alcance e tamanho dos ataques; `docs/raridades-e-poderes.md`); `baus.gd`/`bau.gd`
-  baús e "vasculhar"; `licencas.gd` Guilda; `acabamento.gd` textura de itens e armas (`docs/texturas-itens.md`); `forja.gd`.
+- `itens/`: `itens.gd` 6 raridades (Comum a Mítico) e bônus; `dons.gd` poderes por raridade: dom único passivo (Épico pra cima, só acessórios) e classe divina/amaldiçoada (alcance e tamanho dos ataques; `docs/itens/raridades-e-poderes.md`); `baus.gd`/`bau.gd`
+  baús e "vasculhar"; `licencas.gd` Guilda; `acabamento.gd` textura de itens e armas (`docs/itens/texturas-itens.md`); `forja.gd`.
 - `interface/` HUD, ficha do Tab, aba Maestria, roda de habilidades, mapa. `npcs/` armeiro, comerciantes, `povo.gd`
   (moradores e conversa; morador novo = uma linha em `Povo.GENTE`). `missoes/missoes.gd` (missão nova = uma entrada
   em `Missoes.TODAS`). `nucleo/` entradas, save, som, efeitos; `vfx.gd` efeitos prontos (`assets/BinbunVFX*`, CC0): `Vfx.tocar/anexar/viajar/acerto`, galeria de teste `--vfx=`.
@@ -65,6 +65,11 @@ proíbe repassar, ver `assets/3d/LICENCAS.txt`).
 - Asset novo: anotar origem e licença em `assets/3d/LICENCAS.txt`, modelo em GLB, textura até 1024 px.
   Nada de rascunho, ZIP ou foto dentro do repositório (o git guarda o histórico; apague o que sair do jogo).
 
+## Organização (regra do José, vale pra todo assistente)
+**Uma coisa, um lugar.** Antes de criar ou mexer, ache a pasta do assunto; não existe? cria com `LEIA-ME.md`. **Cidade é uma pasta**
+(`docs/cidades/<cidade>/` com ficha e desenhos; `assets/cidades/<cidade>/` pra arte do jogo). O Claude do chat não mexe em `scripts/` nem `assets/`:
+entrega em `entregas/<assunto>/` e o Claude Code integra. Toda entrega entra em `docs/CONTROLE.md`. Mapa completo e regras: **`docs/ORGANIZACAO.md`**.
+
 ## Decisões do José (não desfazer sem perguntar)
 - **A arma define a família** (espada, adaga, arco, cajado); troca de arma e de subclasse só no Tab, aba **Maestria**
   (cada nível da arma dá 1 ponto; trilha de 5 passos: Q no 1º, F no 3º, R no 5º; completa, abre 2 subclasses).
@@ -80,12 +85,12 @@ proíbe repassar, ver `assets/3d/LICENCAS.txt`).
 - XP pro próximo nível: `40 + 35·(n−1) + 5·(n−1)²`. Lobo: vida `15 + 6·nível`, dano `3 + 1,4·nível`.
   Nível e vida do inimigo só aparecem depois de ele tomar dano; cor pela diferença de nível pro jogador.
 - Controles: WASD anda, Ctrl corre, C agacha, Alt esquiva, Shift mobilidade da arma, Espaço pula, Q/E/F/R habilidades,
-  segurar E perto de NPC/baú/fogueira interage, G monta e desce, Tab ficha, M mapa, H ajuda, F3 desempenho.
+  segurar E perto de NPC/baú/fogueira interage, G monta e desce, Tab ficha (Q e E passam as abas), M mapa, H ajuda, F3 desempenho, **F12 arena de testes** (só em desenvolvimento; F12 de novo volta).
 
-## Documentos (`docs/`)
+## Documentos (`docs/`, uma pasta por assunto; regra em `docs/ORGANIZACAO.md`)
 - **`v2/LEIA-ME.md` a grande atualização de 12/12 (Blender, bestiário de 49 inimigos, catálogo de 156 armas, dungeons): estado e próximos passos.**
-- `visao-do-jogo.md` palavras do José sobre o jogo · `direcao-armas-e-classes.md` armas, classes e equipamento ·
-  `arvore-de-classes.md` subclasses e habilidades · `balanceamento-de-niveis.md` níveis dos inimigos.
-- `auditoria-e-plano.md` **o que falta e a ordem do que fazer** (marcar o que ficar pronto) ·
-  `mapa-novo.md` planta do mundo · `texturas-itens.md` · `modelos-de-inimigos.md` · `forja-playtest.md` ·
-  `motor-godot-ou-unity.md` por que ficar no Godot · `raridades-e-poderes.md` · `onde-conseguir-assets.md` sites grátis e pagos de assets.
+- `jogo/`: `visao-do-jogo.md` palavras do José · `auditoria-e-plano.md` **o que falta e a ordem do que fazer** (marcar o que ficar pronto) · `motor-godot-ou-unity.md`.
+- `mapa/mapa-novo.md` planta do mundo · `cidades/<cidade>/` ficha e desenhos de cada cidade · `masmorras/guildas-e-masmorras.md`.
+- `armas-e-classes/`: `direcao-armas-e-classes.md`, `arvore-de-classes.md` · `itens/`: `raridades-e-poderes.md`, `texturas-itens.md`, `forja-playtest.md`.
+- `inimigos/`: `modelos-de-inimigos.md`, `balanceamento-de-niveis.md` · `efeitos/efeitos-visuais.md` · `interface/diretriz-interface.md` · `animacoes/` · `assets/onde-conseguir-assets.md`.
+- `CONTROLE.md` quem fez o quê (linha nova a cada entrega) · `entregas/` caixa de entrada do Claude do chat.

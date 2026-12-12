@@ -243,7 +243,7 @@ func foi_critico() -> bool:
 
 ## Quantas peças cabem na mochila: cada terreno comprado dá mais espaço.
 func mochila_max() -> int:
-	return MOCHILA + Terrenos.mochila_extra(self)
+	return MOCHILA + Terrenos.mochila_extra(self) + int(bonus("capacidade"))        # a mochila vestida soma espaços
 
 
 ## Item novo: veste se o espaço está vazio, senão vai pra mochila.
@@ -280,8 +280,15 @@ func vestir(indice: int) -> void:
 	if not bloqueio.is_empty():
 		avisar.emit(bloqueio, Color("#f4bd88"))
 		return
-	inventario.remove_at(indice)
 	var espaco: String = peca["espaco"]
+	if espaco == "mochila":                      # trocar por uma menor não pode deixar itens sem lugar
+		var antes := int(equipamento.get("mochila", {}).get("bonus", {}).get("capacidade", 0.0))
+		var depois := int(peca["bonus"].get("capacidade", 0.0))
+		var ocupados := inventario.size() - (0 if equipamento.has("mochila") else 1)
+		if ocupados > mochila_max() - antes + depois:
+			avisar.emit("A mochila menor não comporta tudo: esvazia antes.", Color("#f4bd88"))
+			return
+	inventario.remove_at(indice)
 	if equipamento.has(espaco):
 		var anterior: Dictionary = equipamento[espaco]
 		poderes_da_forja.peca_trocada(anterior.get("id", ""))
@@ -293,9 +300,14 @@ func vestir(indice: int) -> void:
 
 ## Recalcula vida e vigor máximos mantendo a mesma proporção (trocar peça não cura).
 func tirar(espaco: String) -> void:
-	if not equipamento.has(espaco) or inventario.size() >= mochila_max():
+	if not equipamento.has(espaco):
 		return
 	var peca: Dictionary = equipamento[espaco]
+	var espacos_depois := mochila_max() - int(peca["bonus"].get("capacidade", 0.0))     # tirar a mochila encolhe a mochila
+	if inventario.size() + 1 > espacos_depois:
+		if espaco == "mochila":
+			avisar.emit("Esvazia a mochila antes: não cabe tudo sem ela.", Color("#f4bd88"))
+		return
 	equipamento.erase(espaco)
 	poderes_da_forja.peca_trocada(peca.get("id", ""))
 	inventario.append(peca)

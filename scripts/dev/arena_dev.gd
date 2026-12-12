@@ -39,6 +39,24 @@ static func disponivel() -> bool:
 	return OS.is_debug_build()
 
 
+## F12 liga e desliga a arena de dentro do jogo: guarda o progresso, marca o pedido e recarrega a cena.
+## Quem recarrega é o main.gd, que lê "pedida" na hora de montar.
+static var pedida := false
+static var ativa := false
+
+
+static func alternar(j: Jogador) -> void:
+	if ativa:
+		pedida = false
+		ativa = false
+		Ciclo.parado = false
+		Engine.time_scale = 1.0
+	else:
+		if Progresso.ativo and is_instance_valid(j):
+			Progresso.salvar(j)                         # o que tu fez no jogo fica guardado antes de ir pra arena
+		pedida = true
+
+
 ## Monta a arena dentro de "pai" e devolve ela.
 static func montar(pai: Node, classe: ClassData, onde := Vector3(9000, 0, 0)) -> ArenaDev:
 	var a := ArenaDev.new()
@@ -50,6 +68,7 @@ static func montar(pai: Node, classe: ClassData, onde := Vector3(9000, 0, 0)) ->
 
 func _construir(classe: ClassData) -> void:
 	Progresso.ativo = false                           # nada da arena vai pro save
+	ativa = true
 	Ciclo.parado = true
 	Ciclo.hora = 12.0
 	_montar_ambiente()
@@ -170,7 +189,7 @@ func _montar_painel() -> void:
 	caixa.custom_minimum_size = Vector2(330, 0)
 	painel.add_child(caixa)
 	var titulo := Label.new()
-	titulo.text = "ARENA DEV · F2 esconde · nada aqui vai pro save"
+	titulo.text = "ARENA DEV · F2 esconde o painel · F12 volta pro jogo · nada aqui vai pro save"
 	caixa.add_child(titulo)
 	_escolha_arma = OptionButton.new()
 	for id: String in ArmasIniciais.IDS:

@@ -47,12 +47,12 @@ func _ready() -> void:
 	if _args.has("captura") or _args.has("hora"):
 		Ciclo.parado = true
 		Ciclo.hora = float(_args.get("hora", "10")) if _args.get("hora", "") != "" else 10.0
-	if _args.has("arena") and ArenaDev.disponivel():          # ARENA.bat: cena isolada de testes (só em build de desenvolvimento)
+	if (_args.has("arena") or ArenaDev.pedida) and ArenaDev.disponivel():          # F12 ou ARENA.bat: cena isolada de testes (só em build de desenvolvimento)
 		var arena := ArenaDev.montar(self, ARQUEIRO)
 		jogador = arena.jogador
 		if ArmasIniciais.IDS.has(_args.get("arma", "")):
 			jogador.equipar(_args["arma"])
-		if _args["arena"] != "":                                 # --arena=lobisomem,25,2  (id, nível, quantos)
+		if _args.get("arena", "") != "":                         # --arena=lobisomem,25,2  (id, nível, quantos)
 			var p: PackedStringArray = _args["arena"].split(",")
 			arena.invocar(p[0], int(p[1]) if p.size() > 1 else 10, int(p[2]) if p.size() > 2 else 1)
 		if _args.has("painel"):
@@ -212,6 +212,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not jogador.em_menu:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F12 and ArenaDev.disponivel() and not _args.has("captura"):
+		ArenaDev.alternar(jogador)                       # F12: vai pra arena de testes e, de lá, volta pro jogo
+		get_tree().reload_current_scene()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F11:
 		var w := get_window()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN

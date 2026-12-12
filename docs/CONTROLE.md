@@ -1,0 +1,12 @@
+# Controle: quem fez o quê
+
+Registro compartilhado entre os assistentes. **Linha nova a cada entrega**, a mais recente em cima. Quem entrega escreve; quem integra marca "integrado".
+
+| Data | Quem | Assunto | Pasta | O que é | Estado |
+| --- | --- | --- | --- | --- | --- |
+| 12/12 | Claude Code | organização | `docs/` | regra de pastas (`ORGANIZACAO.md`), pastas das cidades, caixa `entregas/`, docs agrupados por assunto | feito |
+| 12/12 | Claude Code | interface | `scripts/interface/`, `docs/interface/` | Tab novo, tooltip universal, inventário com filtros, mochila equipável | feito |
+| 12/12 | Claude Code | arcos | `assets/3d/armas/`, `tools/blender/` | arcos de Carvalho e do Caçador, câmera de mira de lado | feito |
+| 12/12 | Claude Code | masmorra D01 | `scripts/mundo/masmorras/` | Toca dos Lobos por dentro, Lobisomem nível 25 só à noite | feito |
+| 12/12 | Claude Code | arena de testes | `scripts/dev/` | Arena DEV (F12 no jogo, ou `ARENA.bat`) | feito |
+| (a preencher) | Claude chat | animações | `entregas/animacoes/` | estudo de animação por arma e inimigo | aguardando |

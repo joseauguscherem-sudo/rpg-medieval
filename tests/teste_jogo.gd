@@ -988,6 +988,28 @@ func _testa_interface() -> void:
 		var p := TooltipRpg.ajustar(mouse, Vector2(340, 220), tela)
 		dentro = dentro and p.x >= 0.0 and p.y >= 0.0 and p.x + 340.0 <= tela.x and p.y + 220.0 <= tela.y
 	_checa("o tooltip respeita os limites da tela nos quatro cantos", dentro)
+	# mochila equipável: soma espaços e não deixa tirar/trocar se os itens não couberem
+	j.equipamento.clear()
+	j.inventario.clear()
+	var capacidade_base := j.mochila_max()
+	var mochila := Itens.criar("mochila", 3, 10)
+	_checa("a mochila é uma peça com capacidade (tem teto)", mochila["bonus"].get("capacidade", 0.0) >= 6.0 and mochila["bonus"]["capacidade"] <= Itens.CAPACIDADE_MAXIMA, str(mochila["bonus"]))
+	j.equipamento["mochila"] = mochila
+	_checa("vestir a mochila aumenta a capacidade", j.mochila_max() == capacidade_base + int(mochila["bonus"]["capacidade"]), "%d -> %d" % [capacidade_base, j.mochila_max()])
+	for i in j.mochila_max() - 1:
+		j.inventario.append(Itens.criar("botas", 0, 1))
+	j.tirar("mochila")
+	_checa("não dá pra tirar a mochila se os itens não cabem sem ela", j.equipamento.has("mochila"))
+	var menor := Itens.criar("mochila", 0, 1)
+	j.inventario.append(menor)
+	j.vestir(j.inventario.size() - 1)
+	_checa("nem trocar por uma menor que não comporta tudo", j.equipamento["mochila"] == mochila)
+	j.inventario.clear()
+	j.tirar("mochila")
+	_checa("sem itens, tirar a mochila encolhe a capacidade", not j.equipamento.has("mochila") and j.mochila_max() == capacidade_base and j.inventario.size() == 1)
+	j.inventario.clear()
+	_checa("o tooltip da mochila diz quantos espaços dá", "espaços na mochila" in " ".join(Itens.linhas(mochila)))
+	j.equipamento.clear()
 	# o Tab: abas, barra de habilidades, inventário
 	var ficha := Ficha.new()
 	ficha.jogador = j
@@ -1073,6 +1095,15 @@ func _testa_arena_dev() -> void:
 	arena.queue_free()
 	await _espera(0.3)
 	j.camera.make_current()
+	# F12: de dentro do jogo pede a arena; de dentro da arena volta
+	ArenaDev.ativa = false
+	Progresso.ativo = false
+	ArenaDev.alternar(j)
+	_checa("F12 de dentro do jogo pede a arena", ArenaDev.pedida)
+	ArenaDev.ativa = true
+	ArenaDev.alternar(j)
+	_checa("F12 de dentro da arena volta pro jogo", not ArenaDev.pedida and not ArenaDev.ativa)
+	Ciclo.parado = true                       # (o relógio dos testes fica parado)
 	Progresso.ativo = salvo
 
 
@@ -2252,7 +2283,7 @@ func _testa_ciclo() -> void:
 	var todos_icones := true
 	for espaco: String in Itens.ESPACOS:
 		todos_icones = todos_icones and Itens.icone_do_espaco(espaco) != null
-	_checa("os 9 espaços de equipamento têm ícone", todos_icones)
+	_checa("os 10 espaços de equipamento têm ícone (a mochila entrou)", todos_icones and Itens.ESPACOS.size() == 10)
 	_checa("o resumo da peça separa cada bônus numa linha", Itens.linhas({"bonus": {"vida": 10.0, "dano": 0.02}}).size() == 2)
 
 

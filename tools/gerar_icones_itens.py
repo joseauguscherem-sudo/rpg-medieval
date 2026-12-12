@@ -1,4 +1,4 @@
-"""Gera os ícones dos 9 espaços de equipamento (assets/interface/itens/<espaco>.png).
+"""Gera os ícones dos 10 espaços de equipamento (assets/interface/itens/<espaco>.png).
 Desenhados em tons de aço claro pra serem pintados pela cor da raridade dentro do jogo (modulate).
 Uso: python tools/gerar_icones_itens.py   (depois: Godot --headless --import --path .)"""
 import math
@@ -161,6 +161,18 @@ def escudo():
     return i
 
 
+def mochila():
+    i = Icone()
+    i.forma([[(44, 14), (84, 14), (92, 26), (36, 26)]], ESCURO)                      # alça de cima
+    i.forma([[(30, 28), (98, 28), (106, 112), (22, 112)]])                           # corpo
+    i.forma([[(36, 62), (92, 62), (96, 100), (32, 100)]], ESCURO)                    # bolso da frente
+    i.forma([grosso((36, 72), (92, 72), 4)], CLARO, relevo=False, contorno=False)
+    i.forma([retangulo(56, 58, 72, 72)], BRILHO)                                     # fivela
+    i.forma([grosso((26, 40), (18, 96), 7)], ESCURO)                                 # alça do lado
+    i.forma([grosso((102, 40), (110, 96), 7)], ESCURO)
+    return i
+
+
 def acessorio():
     i = Icone()
     i.forma([grosso((22, 14), (64, 60), 5), grosso((106, 14), (64, 60), 5)], ESCURO)
@@ -173,6 +185,6 @@ def acessorio():
 
 if __name__ == "__main__":
     for nome, f in {"capacete": capacete, "colete": colete, "luvas": luvas, "capa": capa, "botas": botas,
-                    "anel": anel, "brinco": brinco, "escudo": escudo, "acessorio": acessorio}.items():
+                    "anel": anel, "brinco": brinco, "escudo": escudo, "acessorio": acessorio, "mochila": mochila}.items():
         f().salvar(nome)
     print("ícones em", os.path.abspath(SAIDA))

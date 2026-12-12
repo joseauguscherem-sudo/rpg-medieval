@@ -5,7 +5,7 @@ madeira, osso e gema. Cada material sai com três mapas que se repetem sem emend
   <nome>_rug.png    rugosidade (quanto mais claro, mais fosco)
 
 Rodar:  python tools/gerar_texturas_itens.py     (grava em assets/texturas/itens/)
-Veja docs/texturas-itens.md.
+Veja docs/itens/texturas-itens.md.
 """
 import os
 import numpy as np

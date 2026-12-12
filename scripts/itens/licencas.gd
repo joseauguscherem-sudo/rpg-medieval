@@ -1,7 +1,7 @@
 class_name Licencas
 ## Licenças das guildas. Baú qualquer um abre; a licença é pra masmorra: cada guilda cuida de alguns lugares e,
 ## sem a licença dela, dá pra entrar mas os guardas da guilda e os monstros vão atrás de ti (a regra de entrada
-## entra junto com as masmorras; ver docs/guildas-e-masmorras.md). Ficam guardadas no jogador (`licencas`).
+## entra junto com as masmorras; ver docs/masmorras/guildas-e-masmorras.md). Ficam guardadas no jogador (`licencas`).
 
 const TODAS := {
 	"cacador": {"nome": "Licença de Caçador", "guilda": "Guilda dos Caçadores de Oakhaven", "preco": 150, "nivel": 3,

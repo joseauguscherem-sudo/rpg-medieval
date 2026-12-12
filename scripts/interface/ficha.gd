@@ -73,7 +73,7 @@ func _ready() -> void:
 const LADO_SLOT := 62.0
 const LADO_MOCHILA := 52.0
 const COLUNA_ESQ := ["capacete", "colete", "luvas", "botas", "escudo"]
-const COLUNA_DIR := ["capa", "anel", "brinco", "acessorio"]
+const COLUNA_DIR := ["capa", "anel", "brinco", "acessorio", "mochila"]
 
 
 func _montar_personagem(abas: TabContainer) -> void:

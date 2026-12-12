@@ -2,9 +2,9 @@ class_name Itens
 ## Peças de equipamento que os monstros deixam cair. Cada peça é um dicionário simples,
 ## fácil de salvar: {espaco, raridade, nivel, nome, bonus: {vida, vigor, dano, defesa, critico}}.
 
-const ESPACOS := ["capacete", "colete", "luvas", "capa", "botas", "anel", "brinco", "escudo", "acessorio"]
+const ESPACOS := ["capacete", "colete", "luvas", "capa", "botas", "anel", "brinco", "escudo", "acessorio", "mochila"]
 const NOMES_ESPACO := {"capacete": "Capacete", "colete": "Colete", "luvas": "Luvas", "capa": "Capa", "acessorio": "Acessório",
-	"botas": "Botas", "anel": "Anel", "brinco": "Brincos", "escudo": "Escudo"}
+	"botas": "Botas", "anel": "Anel", "brinco": "Brincos", "escudo": "Escudo", "mochila": "Mochila"}
 const RARIDADES := ["Comum", "Incomum", "Raro", "Épico", "Lendário", "Mítico"]
 const CORES: Array[Color] = [Color("#d8d8d0"), Color("#7fd46a"), Color("#5aa6f5"), Color("#c084f5"), Color("#ffae3b"), Color("#ff4d6d")]
 const PESOS := [62.0, 25.0, 9.0, 3.2, 0.8, 0.12]
@@ -21,7 +21,10 @@ const BASES := {
 	"brinco": [["Brincos de cobre"], {"vigor": 3.0}],
 	"escudo": [["Escudo de treino"], {"defesa": 0.008}],
 	"acessorio": [["Anel de osso", "Colar de presa", "Amuleto da lua"], {"dano": 0.018, "critico": 0.018}],
+	"mochila": [["Bolsa de couro", "Mochila de viajante", "Mochila de aventureiro"], {"capacidade": 6.0}],      # espaços a mais na mochila
 }
+## O teto de espaços que uma mochila só dá (várias peças não somam: só há um espaço de mochila).
+const CAPACIDADE_MAXIMA := 60.0
 
 
 ## "minimo" é a pior raridade que pode sair; a sorte puxa pras melhores.
@@ -48,7 +51,10 @@ static func criar(espaco: String, raridade: int, nivel: int) -> Dictionary:
 	var bonus := {}
 	for chave in base[1]:
 		var v: float = base[1][chave] * escala * randf_range(0.85, 1.15)
-		bonus[chave] = roundf(v) if chave in ["vida", "vigor"] else float("%.4f" % snappedf(v, 0.005))   # sem ruído de ponto flutuante (o save arredonda)
+		if chave == "capacidade":
+			bonus[chave] = minf(CAPACIDADE_MAXIMA, roundf(v))
+		else:
+			bonus[chave] = roundf(v) if chave in ["vida", "vigor"] else float("%.4f" % snappedf(v, 0.005))   # sem ruído de ponto flutuante (o save arredonda)
 	var nomes: Array = base[0]
 	var peca := {"espaco": espaco, "raridade": raridade, "nivel": nivel,
 		"nome": nomes.pick_random(), "bonus": bonus}
@@ -79,7 +85,7 @@ static func poder(item: Dictionary) -> float:
 	var b: Dictionary = item.get("bonus", {})
 	return b.get("vida", 0.0) / 10.0 + b.get("vigor", 0.0) / 14.0 + b.get("dano", 0.0) * 30.0 \
 		+ b.get("defesa", 0.0) * 35.0 + b.get("critico", 0.0) * 25.0 + b.get("velocidade", 0.0) * 30.0 + b.get("recarga", 0.0) * 25.0 \
-		+ b.get("alcance", 0.0) * 25.0 + b.get("tamanho", 0.0) * 20.0 \
+		+ b.get("alcance", 0.0) * 25.0 + b.get("tamanho", 0.0) * 20.0 + b.get("capacidade", 0.0) / 2.0 \
 		+ (4.0 if not Dons.da_peca(item).is_empty() else 0.0)
 
 
@@ -124,6 +130,8 @@ static func linhas(item: Dictionary) -> Array[String]:
 		partes.append("%s%% alcance dos ataques" % _pct(b["alcance"]))
 	if b.has("tamanho"):
 		partes.append("%s%% tamanho dos ataques" % _pct(b["tamanho"]))
+	if b.has("capacidade"):
+		partes.append("%+d espaços na mochila" % roundi(b["capacidade"]))
 	return partes
 
 

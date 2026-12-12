@@ -3,8 +3,8 @@ class_name DadosTooltip
 ## Cada função devolve o dicionário que o TooltipRpg mostra (titulo, cor, subtitulo, corpo, comparar, rodape).
 
 const NOMES_DE_BONUS := {"vida": "Vida", "vigor": "Vigor", "dano": "Dano", "defesa": "Defesa", "critico": "Crítico", "velocidade": "Velocidade",
-	"alcance": "Alcance", "tamanho": "Tamanho", "longe": "Dano à distância", "passo": "Passo", "recarga": "Recarga"}
-const CHAVES_PLANAS := ["vida", "vigor"]
+	"alcance": "Alcance", "tamanho": "Tamanho", "longe": "Dano à distância", "passo": "Passo", "recarga": "Recarga", "capacidade": "Espaços na mochila"}
+const CHAVES_PLANAS := ["vida", "vigor", "capacidade"]
 const ROTULO_DA_TECLA := ["Q", "E", "F", "R", "Shift"]
 const TIPO_DA_HABILIDADE := ["Habilidade ativa", "Habilidade ativa", "Habilidade ativa", "Habilidade suprema", "Mobilidade"]
 

@@ -26,7 +26,7 @@ Onde a V2 conflita com decisão antiga do `AGENTS.md`, o item está marcado "a c
 - Não comprar nada. Não sobrescrever original. Efeito/arma: conferir **foto no jogo** antes de dizer que ficou bom.
 - Um golpe por vez, comparar a cadência na câmera do jogo.
 
-Diretriz de interface do José (prioritária): `diretriz-interface.md`.
+Diretriz de interface do José (prioritária): `docs/interface/diretriz-interface.md`. Regra de pastas: `docs/ORGANIZACAO.md`.
 
 ## Ordem e estado
 | Passo | Estado |
@@ -39,7 +39,7 @@ Diretriz de interface do José (prioritária): `diretriz-interface.md`.
 | Arena DEV (cena isolada, invocar qualquer inimigo nv 1–150, arma, vida infinita, cooldown zero, congelar IA, velocidade, hora, FPS, dano e DPS) | feito, testado (`ARENA.bat`) |
 | Círculo rúnico de aviso (Decal, estilo Retro Runic) nos golpes grandes dos monstros | feito (`circulo_runico.gd`), falta conferir em foto no ataque de um monstro e nos chefes |
 | **Arcos** ARC-002 Carvalho (arco longo, o que está no jogo) e ARC-003 Caçador (recurvo, pronto em `assets/3d/armas/arco_cacador.glb`, ainda sem loja/drop) feitos no Blender, com corda dinâmica; câmera de mira de lado (gira ~45° e a mira na tela vai onde a flecha cai) | feito, testado |
-| **Tab novo** (diretriz de interface): tema, personagem central, tooltips universais, inventário com filtros e ordenação | feito em parte, ver `docs/v2/diretriz-interface.md` (falta a árvore de maestria) |
+| **Tab novo** (diretriz de interface): tema, personagem central, tooltips universais, inventário com filtros e ordenação | feito em parte, ver `docs/interface/diretriz-interface.md` (falta a árvore de maestria) |
 | Troca das habilidades dos inimigos pelas 121 do bestiário, com aviso no chão | a fazer, por região |
 | Troca das habilidades das armas, efeitos grandes (círculos rúnicos, pilares) | a fazer |
 | Catálogo de 156 armas (geradores modulares) | depois dos pilotos |

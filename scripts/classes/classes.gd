@@ -1,5 +1,5 @@
 class_name Classes
-## A arma é a família; cada família tem caminhos (ver docs/arvore-de-classes.md).
+## A arma é a família; cada família tem caminhos (ver docs/armas-e-classes/arvore-de-classes.md).
 ## [id, nome, arma, tier (maestria sugerida no desenho), já dá pra jogar]
 const CAMINHOS := {
 	"cajado": [["elemental", "Elemental", "Quatro Ventos", 1, true], ["glacial", "Glacial", "Cetro da Geada", 8, true],

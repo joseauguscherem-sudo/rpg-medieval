@@ -12,7 +12,7 @@ Dê dois cliques:
    - **GitHub Copilot** (já aparece instalado no teu PC): abra o chat dele no modo agente.
    - **Codex** (da conta do ChatGPT; há uso no plano grátis).
    - **Antigravity** (do Google, tem cota grátis semanal).
-3. Escreva: *"Leia o AGENTS.md e a docs/auditoria-e-plano.md. Quero fazer: ..."*
+3. Escreva: *"Leia o AGENTS.md e a docs/jogo/auditoria-e-plano.md. Quero fazer: ..."*
 4. No fim de cada mudança, peça: *"Rode os testes e me mostre uma foto do jogo."*
 
 Os limites grátis mudam com frequência; confira no site de cada um.
@@ -26,4 +26,4 @@ Abra a pasta `rpg` e diga "continua o RPG". Ele lê o AGENTS.md.
 
 ## Salvar no GitHub
 Dois cliques em `SALVAR-NO-GITHUB.bat` (cria um repositório privado na primeira vez).
-O que falta fazer está em `docs/auditoria-e-plano.md`.
+O que falta fazer está em `docs/jogo/auditoria-e-plano.md`.

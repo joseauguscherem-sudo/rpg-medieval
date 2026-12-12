@@ -1,7 +1,7 @@
 class_name Relevo
 ## A planta do mundo e o relevo: fonte única de onde fica cada lugar, da altura do chão em
 ## qualquer ponto, das estradas e dos biomas. A vila é o centro; quanto mais longe, mais difícil.
-## Ver docs/mapa-novo.md. Direção: norte é -z, leste é +x.
+## Ver docs/mapa/mapa-novo.md. Direção: norte é -z, leste é +x.
 
 const CENTRO := Vector2(0, -15)
 const RAIO := 622.0                 # até onde se anda (depois disso são as montanhas da borda)
