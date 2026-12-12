@@ -15,7 +15,7 @@ func basico() -> void:
 	_combo = (_combo + 1) % 3 if Time.get_ticks_msec() < _fim_combo else 0
 	_fim_combo = Time.get_ticks_msec() + 1250
 	var estilo: String = ["corte", "reves", "final"][_combo]
-	preparar(estilo, _corte.bind(2.85, 12.0 + _combo * 3.0, 0.05, 0.09 if _combo == 2 else 0.05, true))
+	preparar(estilo, _corte.bind(2.85, 12.0 + _combo * 3.0, 0.05, 0.09 if _combo == 2 else 0.05, true, [-0.7, 0.7, 0.0][_combo]))
 
 
 func especial(n: int) -> bool:
@@ -44,7 +44,10 @@ func concluir_investida() -> void:
 	_corte(2.65, 12.0, 0.54, 0.07)
 
 
-func _corte(alcance: float, dano: float, cone: float, pausa: float, basico_confirmavel := false) -> void:
+func _corte(alcance: float, dano: float, cone: float, pausa: float, basico_confirmavel := false, rolagem := 0.0) -> void:
+	var frente := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw)
+	# o arco de luz do golpe (deitado = corte de lado; "rolagem" inclina na diagonal)
+	Vfx.tocar(jogador.get_parent(), "corte", jogador.global_position + Vector3.UP * 1.05 + frente * 0.9, Color("#cfe6ff"), alcance / 2.2, 0.5, frente, rolagem)
 	var alvos := alvos_perto(alcance, cone)
 	_ferir(alvos, dano, pausa)
 	var treino := ferir_treino(jogador.global_position, alcance, cone, dano)
@@ -65,6 +68,9 @@ func _pesado() -> void:
 func _girar() -> void:
 	var raio := 3.15 * jogador.evolucao()
 	Efeitos.onda(jogador.get_parent(), jogador.global_position + Vector3.UP * 0.9, Vector3.UP, ACO, raio, 0.28)
+	for giro: float in [0.0, PI]:              # dois arcos de luz fechando o círculo em volta
+		var rumo := Vector3.FORWARD.rotated(Vector3.UP, jogador._yaw + giro)
+		Vfx.tocar(jogador.get_parent(), "corte", jogador.global_position + Vector3.UP * 0.95 + rumo * 0.2, Color("#cfe6ff"), raio / 1.7, 0.6, rumo)
 	_ferir(alvos_perto(raio, -1.0), 17.0, 0.07)
 	ferir_treino(jogador.global_position, raio, -1.0, 17.0)
 

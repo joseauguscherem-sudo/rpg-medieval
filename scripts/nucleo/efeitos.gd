@@ -258,6 +258,7 @@ static func golpe_de_garra(pai: Node, onde: Vector3, direcao: Vector3) -> void:
 		_corte(pai, lugar, fora, Color(1.0, 0.45, 0.1), i * 0.035)
 		_corte(pai, lugar, miolo, Color(1.0, 0.95, 0.75), i * 0.035)
 	explosao(pai, onde, Color(1.0, 0.6, 0.2), 14, 4.5, false)
+	Vfx.tocar(pai, "garra", onde, Color(1.0, 0.32, 0.22), 1.35, 0.7, direcao, randf_range(-0.5, 0.5))
 
 
 ## Duas meias-luas se fechando como uma boca.

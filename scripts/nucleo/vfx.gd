@@ -65,7 +65,7 @@ static func acerto(pai: Node, onde: Vector3, dano: float, cor := Color(0, 0, 0, 
 
 ## Toca o efeito em "onde" (mundo). "cor" (se tiver alfa > 0) pinta o efeito; "escala" aumenta ou diminui.
 ## Efeitos "unico" somem sozinhos; os "aberto" fecham e somem depois de "duracao" (padrão: o da tabela).
-static func tocar(pai: Node, nome: String, onde: Vector3, cor := Color(0, 0, 0, 0), escala := 1.0, duracao := -1.0, rumo := Vector3.ZERO) -> Node3D:
+static func tocar(pai: Node, nome: String, onde: Vector3, cor := Color(0, 0, 0, 0), escala := 1.0, duracao := -1.0, rumo := Vector3.ZERO, rolagem := 0.0) -> Node3D:
 	if _ligados >= MAXIMO_LIGADOS:
 		return null
 	var no := _criar(nome, cor, escala)
@@ -77,6 +77,8 @@ static func tocar(pai: Node, nome: String, onde: Vector3, cor := Color(0, 0, 0, 
 	no.global_position = onde
 	if rumo.length() > 0.05:            # a frente do efeito aponta pra "rumo" (golpe de arma, rajada)
 		no.look_at(onde + rumo, Vector3.RIGHT if absf(rumo.normalized().y) > 0.97 else Vector3.UP)
+	if rolagem != 0.0:                  # gira em volta da frente: o corte deitado vira corte na diagonal
+		no.rotate_object_local(Vector3(0, 0, -1), rolagem)
 	_ligar(no, CENAS[nome][1])
 	_ligados += 1
 	var tempo: float = duracao if duracao > 0.0 else CENAS[nome][2]

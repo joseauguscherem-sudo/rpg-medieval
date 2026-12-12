@@ -556,6 +556,7 @@ func _executar(delta: float) -> void:
 				_feito = true
 				Efeitos.onda(mundo, global_position + Vector3.UP * 0.2, Vector3.UP, cor, _golpe["raio"], 0.45)
 				Efeitos.explosao(mundo, global_position + Vector3.UP * 0.3, cor, 34, 5.5, false)
+				Vfx.tocar(mundo, "explosao", global_position + Vector3.UP * 0.4, cor, clampf(_golpe["raio"] / 2.2, 1.0, 3.2))
 				Som.no_mundo(mundo, "explosao", global_position, -6.0)
 				if _perto_de(global_position, _golpe["raio"]):
 					EfeitosMonstro.ferir(jogador, _pacote(-1.0, true))
@@ -569,6 +570,7 @@ func _executar(delta: float) -> void:
 				_feito = true
 				Efeitos.onda(mundo, global_position + Vector3.UP * 0.15, Vector3.UP, cor, _golpe["raio"], 0.4)
 				Efeitos.explosao(mundo, global_position + Vector3.UP * 0.3, cor, 30, 4.0, false)
+				Vfx.tocar(mundo, "explosao2", global_position + Vector3.UP * 0.4, cor, clampf(_golpe["raio"] / 2.4, 0.9, 3.0))
 				if _perto_de(global_position, _golpe["raio"]):
 					EfeitosMonstro.ferir(jogador, _pacote(-1.0, true))
 					jogador.tremer(0.08)
