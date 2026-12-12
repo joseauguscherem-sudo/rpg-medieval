@@ -119,6 +119,7 @@ func _rodar() -> void:
 	await _testa_monstros()
 	await _testa_mundo()
 	await _testa_relevo()
+	await _testa_ecologia()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
@@ -1221,7 +1222,7 @@ func _testa_historico() -> void:
 	await _espera(0.1)
 	l.dano_area(9999.0, Color.WHITE)
 	await _espera(0.1)
-	_checa("o histórico anota o abate", hud._historico.get_child_count() == 1 and hud._historico.get_child(0).text.begins_with("Tu derrotaste Lobo"))
+	_checa("o histórico anota o abate", hud._historico.get_child_count() == 1 and hud._historico.get_child(0).text.begins_with("Você derrotou Lobo"))
 	var assassino := _alvo_parado(2.0, 20)
 	await _espera(0.1)
 	assassino._marcar_golpe("mordida")
@@ -1452,6 +1453,89 @@ func _testa_relevo() -> void:
 	await _espera(1.2)
 	_checa("pisar na lava queima", j.vida < j.vida_max, "vida %.0f" % j.vida)
 	j.vida = j.vida_max
+
+
+## Bichos soltos: aparecem em volta, mais fortes quanto mais longe da vila, nunca em cidade, somem e voltam.
+func _testa_ecologia() -> void:
+	j.invulneravel = true
+	var casa := Node3D.new()
+	root.add_child(casa)
+	var eco := Ecologia.new()
+	eco.jogador = j
+	casa.add_child(eco)
+	eco.set_process(false)
+	var medias := []
+	var dentro := []
+	var no_ar := []
+	var na_agua := []
+	var raros := {}
+	for ponto: Vector2 in [Vector2(0, 150), Vector2(-120, -120), Vector2(330, -200)]:
+		await _por(Vector3(ponto.x, 0, ponto.y))
+		for passo in 14:
+			eco._espera = 0.0
+			eco.atualizar()
+		var soma := 0.0
+		var n := 0
+		for g: Dictionary in eco.grupos:
+			for m in g["membros"]:
+				var p: Vector3 = m.global_position
+				soma += m.nivel
+				n += 1
+				if Relevo.seguro(p):
+					dentro.append(str(Vector2(p.x, p.z)))
+				if absf(p.y - Relevo.altura(p.x, p.z)) > 4.0:
+					no_ar.append("%s %.1f" % [g["especie"], p.y - Relevo.altura(p.x, p.z)])
+				if Relevo.no_lago(Vector2(p.x, p.z)) < 1.0 and Relevo.altura(p.x, p.z) < Relevo.AGUA_DO_LAGO:
+					na_agua.append(g["especie"])
+				raros[g["especie"]] = true
+		_checa("em volta de %s há %d grupos soltos" % [ponto, Ecologia.ALVO], eco.grupos.size() == Ecologia.ALVO, "%d grupos, %d bichos" % [eco.grupos.size(), n])
+		medias.append(soma / maxf(1.0, n))
+		# o jogador anda uns 400 m: o que ficou pra trás some
+		var antigos: Array = []
+		for g: Dictionary in eco.grupos:
+			antigos.append_array(g["membros"])
+		await _por(Vector3(-300, 0, 330))
+		eco.atualizar()
+		await _espera(0.3)
+		var restaram := antigos.filter(func(m): return is_instance_valid(m) and not m.is_queued_for_deletion()).size()
+		_checa("quem ficou pra trás some", restaram == 0, "%d de %d ficaram" % [restaram, antigos.size()])
+		for g: Dictionary in eco.grupos:
+			for m in g["membros"]:
+				if is_instance_valid(m):
+					m.queue_free()
+		eco.grupos.clear()
+		await _espera(0.2)
+	_checa("a ecologia nunca põe bicho em cidade", dentro.is_empty(), str(dentro.slice(0, 3)))
+	_checa("nasce tudo em cima do chão", no_ar.is_empty(), str(no_ar.slice(0, 3)))
+	_checa("ninguém nasce dentro do lago", na_agua.is_empty(), str(na_agua))
+	_checa("quanto mais longe da vila, mais forte o bicho solto", medias[0] < medias[1] and medias[1] < medias[2],
+		"níveis médios %s" % str(medias))
+	# matou? vem outro grupo, em outro lugar
+	await _por(Vector3(0, 0, 150))
+	eco.grupos.clear()
+	for passo in 8:
+		eco._espera = 0.0
+		eco.atualizar()
+	var antes_centros := eco.grupos.map(func(g): return g["centro"])
+	for g: Dictionary in eco.grupos:
+		for m in g["membros"]:
+			m.dano_area(99999.0, Color.WHITE)
+	await _espera(0.3)
+	for g: Dictionary in eco.grupos:
+		for m in g["membros"]:
+			if is_instance_valid(m):
+				m._t_morto = 99.0
+	eco.atualizar()
+	await _espera(0.2)
+	eco.atualizar()
+	_checa("grupo derrotado é recolhido", eco.grupos.size() < Ecologia.ALVO, "%d grupos" % eco.grupos.size())
+	for passo in 8:
+		eco._espera = 0.0
+		eco.atualizar()
+	_checa("e outro aparece no lugar", eco.grupos.size() == Ecologia.ALVO and not eco.grupos.any(func(g): return antes_centros.has(g["centro"])))
+	casa.queue_free()
+	await _espera(0.5)
+	j.invulneravel = false
 
 
 func _testa_comerciantes() -> void:

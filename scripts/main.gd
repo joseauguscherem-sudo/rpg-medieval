@@ -22,6 +22,7 @@ extends Node3D
 ##   --missoes=a,b           começa com essas missões aceitas
 ##   --camera=x,y,z,ax,ay,az  câmera livre em (x,y,z) olhando pra (ax,ay,az), sem a interface
 ##   --semnevoa              desliga a névoa (foto do mundo inteiro de cima)
+##   --morrer=quadros        o personagem morre esse tanto de quadros antes da foto
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -204,6 +205,9 @@ func _process(_delta: float) -> void:
 	if _args.has("usar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		jogador.foco = 1.0
 		Input.action_press(_args["usar"])
+	if _args.has("morrer") and _frames == int(_args.get("quadros", "90")) - int(_args["morrer"]):
+		jogador.vida = 0.0
+		jogador._cair()
 	if _args.has("dash") and _frames == int(_args.get("quadros", "90")) - 11:
 		Input.action_press("dash")
 	if _frames == int(_args.get("quadros", "90")):

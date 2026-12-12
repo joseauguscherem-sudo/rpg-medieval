@@ -24,6 +24,7 @@ var _cheio_carga: StyleBoxFlat
 var _aviso: Label
 var _tempo_aviso := 0.0
 var _ferida: ColorRect
+var _fade: ColorRect                 # escurece a tela quando o personagem cai
 var _escuro: ColorRect            # cegueira (escuridão e fumaça)
 var _ajuda: PanelContainer
 const PODERES_EQUIPADOS := {
@@ -51,6 +52,11 @@ func _ready() -> void:
 	_ferida.color = Color(0.8, 0.05, 0.05, 0.0)
 	_ferida.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ferida)
+	_fade = ColorRect.new()
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.color = Color(0, 0, 0, 0.0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade)
 	_escuro = ColorRect.new()
 	_escuro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_escuro.color = Color(0.06, 0.03, 0.1, 0.0)
@@ -163,7 +169,7 @@ func _ready() -> void:
 	jogador.subiu_de_nivel.connect(func(n): mostrar_aviso("Nível %d" % n, Estilo.DESTAQUE, 2.5))
 	jogador.morreu.connect(func(): mostrar_aviso("Você caiu... voltando pra cidade", Color(1.0, 0.5, 0.4), 3.0))
 	jogador.avisar.connect(noticia)
-	jogador.abateu.connect(func(quem): registrar("Tu derrotaste %s" % quem, Color("#8fe08f")))
+	jogador.abateu.connect(func(quem): registrar("Você derrotou %s" % quem, Color("#8fe08f")))
 	jogador.morreu.connect(_registrar_morte)
 	noticia.call_deferred("H mostra os controles", Estilo.FRACO)
 
@@ -171,7 +177,7 @@ func _ready() -> void:
 func _registrar_morte() -> void:
 	var quem: Dictionary = jogador.ultimo_agressor
 	if quem.is_empty():
-		registrar("Tu caíste", Color("#ff7a6b"))
+		registrar("Você caiu", Color("#ff7a6b"))
 		return
 	var texto := "%s te matou com %s" % [quem["nome"], quem["golpe"].to_lower()]
 	if not quem["visivel"]:
@@ -300,6 +306,8 @@ func _process(delta: float) -> void:
 	_tempo_aviso -= delta
 	_aviso.visible = _tempo_aviso > 0.0
 	_ferida.color.a = move_toward(_ferida.color.a, 0.18 if jogador.morto else 0.0, delta)
+	var escuro := clampf((jogador._t_caido - 1.5) / 1.3, 0.0, 1.0) if jogador.morto else 0.0
+	_fade.color.a = move_toward(_fade.color.a, escuro, delta * (1.0 if jogador.morto else 1.2))
 	_escuro.color.a = move_toward(_escuro.color.a, 0.78 if jogador.cego > 0.0 else 0.0, delta * 3.0)
 
 	if _arma_ajuda != jogador.arma + jogador.caminho[jogador.arma] or _tinha_arma == jogador.sem_arma:

@@ -1,0 +1,58 @@
+# Auditoria "se estivesse na Steam" e plano (12/12/2026)
+
+Pedido do José: olhar o jogo inteiro como um jogador novo e dizer sem enfeite o que faria ele largar,
+depois consertar. Isto é o resultado e o que sobra por fazer. **Marque aqui o que ficar pronto.**
+
+## Veredito honesto
+Hoje o jogo tem boas peças (mundo bonito e grande, 8 subclasses, ~24 tipos de inimigo, missões, testes),
+mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide nesses minutos.
+
+## O que faria o jogador largar (do pior pro menos pior)
+1. **Começo vazio de ação.** Personagem novo só tem o ataque básico e o dash. Q, F e R só abrem depois de
+   gastar pontos na aba Maestria (Tab): 1 ponto por nível da arma, e as habilidades são o 2º, 4º e 5º passo
+   (nível 3, 5 e 6). Quem não abre o Tab fica apertando um botão só.
+   O José pediu no mínimo 8 habilidades; cada arma tem 5 botões (Q E F R Shift).
+2. **Pouca gente no mundo.** Eram ~55 inimigos fixos num mapa de 1,2 km². Entre os bandos, nada.
+   → feito em 12/12: `scripts/inimigos/ecologia.gd` (grupos soltos em volta do jogador, mais fortes
+   quanto mais longe da vila, somem e voltam).
+3. **Inimigos parecem iguais.** 18 espécies + lobos, mas vários usam o mesmo corpo pintado de outra cor
+   (4 dragões, sapos, humanos). Todos seguem a mesma IA por papel (ágil, tanque, à distância, chefe).
+   O que muda é vida e dano. Falta: comportamento próprio por espécie (fugir ferido, chamar reforço,
+   emboscada, bando que cerca, curandeiro, escudo) e modelos de verdade diferentes.
+4. **Morrer é caro e feio.** Era a câmera colada no corpo e corte seco. → feito: câmera sobe, mostra o
+   corpo, tela escurece e volta devagar (12/12). Falta suavizar a dificuldade do começo.
+5. **Andar demais.** O mapa é grande de propósito (pedido dele), mas não há montaria nem atalho.
+6. **Sem objetivo de longo prazo.** Falta: baús e lugares pra revirar, acessórios com habilidade,
+   montarias, um canto pra chamar de seu (os 3 terrenos existem mas não dá pra comprar nem construir).
+7. **Animações.** O herói usa a Universal Animation Library 1 (Quaternius). Habilidades têm pose por código
+   e efeito, mas pouca animação própria. A UAL 2 (grátis, mesma autora) ainda não foi baixada.
+8. **Textura.** Mundo novo tem textura (kit de construção, natureza). Roupa do herói e dos NPCs ainda é lisa.
+9. **Texto em português de Portugal** ("derrotaste", "caíste", "queres"). → corrigido nas frases do jogador,
+   do armeiro e da missão do lobisomem. Ainda há falas de NPC pra revisar.
+
+## Pedidos novos dele (12/12) e como entram
+| Pedido | Plano | Estado |
+| --- | --- | --- |
+| Mundo vivo, spawn de monstros | `Ecologia` | feito, testado |
+| Morte sem ver o personagem torto | câmera de morte + fade | feito |
+| Ver embaixo do chão | rede de segurança no jogador (volta pra cima do relevo) | feito |
+| Mais de 8 habilidades | 5 da arma + 3 de acessórios (anel, amuleto, capa), cada um com 1 habilidade própria | a fazer |
+| Acessórios com habilidade | slots novos na ficha do Tab; drop em baús e bichos; Forja melhora | a fazer |
+| Montarias | cavalo comprado no estábulo; corre mais, não luta; chama com tecla | a fazer |
+| Baús e "vasculhar" | segurar tecla: quadradinhos vão enchendo e revelando item por item | a fazer |
+| Licenças | comprar licença pra abrir baú trancado, inspecionar ruína, etc. | a fazer |
+| Cidade própria (sem virar jogo de gerenciamento) | comprar terreno, 3 prédios úteis (armazém, estábulo, oficina) | a fazer |
+| Animações e texturas | baixar UAL 2, ligar nas habilidades; roupa com textura | a fazer |
+| Inimigos com IA e habilidades diferentes | comportamento por espécie + 6 espécies novas | a fazer |
+
+## Ordem sugerida
+1. Começo do jogo: abrir Q/F/R mais cedo (nível 2, 4, 6), tutorial curto, lobos do começo mais mansos.
+2. Baús + vasculhar + licenças (dá motivo pra explorar o mapa novo).
+3. Acessórios com habilidade (passa de 8).
+4. Montaria e estábulo.
+5. Terreno próprio.
+6. IA por espécie e inimigos novos.
+7. UAL 2 e texturas.
+
+## Motor: Godot ou Unity
+Ver `docs/motor-godot-ou-unity.md`. Resumo: ficar no Godot.

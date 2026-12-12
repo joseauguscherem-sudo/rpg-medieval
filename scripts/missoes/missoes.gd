@@ -24,7 +24,7 @@ const TODAS := {
 		"premio": {"xp": 150, "moedas": 40}},
 	"toca": {"npc": "brenna", "nome": "Olhos na toca", "nivel": 10, "requer": "alfa",
 		"texto": "No fundo da Mata Funda tem uma toca. O que mora lá não é lobo. Se tu voltar vivo, a vila te deve uma.",
-		"fim": "Tu mataste o lobisomem... Vão cantar isso no salão por um ano.",
+		"fim": "Você matou o lobisomem... Vão cantar isso no salão por um ano.",
 		"obj": {"matar": "lobisomem", "quanto": 1}, "que": "lobisomem",
 		"premio": {"xp": 900, "moedas": 250, "item": 2}},
 

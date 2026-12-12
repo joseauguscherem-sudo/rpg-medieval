@@ -834,10 +834,22 @@ func _physics_process(delta: float) -> void:
 		return
 	_aplicar(_ler_intencao(), delta)
 	move_and_slide()
+	_nao_ficar_debaixo_do_chao()
 	cego = maxf(0.0, cego - delta)
 	if _empurrado.length() > 0.2:
 		move_and_collide(_empurrado * delta)
 		_empurrado = _empurrado.move_toward(Vector3.ZERO, 42.0 * delta)
+
+
+## Rede de segurança: se algum encontro com a colisão jogar o personagem pra baixo do relevo,
+## ele volta pra cima do chão em vez de ficar vendo o mundo por baixo.
+func _nao_ficar_debaixo_do_chao() -> void:
+	if not Relevo.dentro_do_mundo(global_position):
+		return
+	var chao := Relevo.altura(global_position.x, global_position.z)
+	if global_position.y < chao - 2.5:
+		global_position.y = chao + 0.6
+		velocity.y = 0.0
 
 
 func _pocao_pedida() -> String:
@@ -876,7 +888,7 @@ func beber(id: String) -> bool:
 func comprar_pocao(id: String) -> String:
 	var preco: int = Comerciante.POCOES[id][2]
 	if pocoes[id] >= Comerciante.MAXIMO_DE_POCOES:
-		return "Tu já carrega %d dessa. Bebe uma antes." % pocoes[id]
+		return "Você já carrega %d dessa. Beba uma antes." % pocoes[id]
 	if moedas < preco:
 		return "Faltam %d moedas." % (preco - moedas)
 	moedas -= preco
@@ -1554,9 +1566,15 @@ func _process(delta: float) -> void:
 		fov_alvo = combate_arma.zoom()
 	_soco = move_toward(_soco, 0.0, 30.0 * delta)
 	camera.fov = lerpf(camera.fov, fov_alvo + _soco, t)
-	braco.spring_length = lerpf(braco.spring_length, 0.0 if mirando else DIST_CAMERA_NORMAL, t)
-	camera.h_offset = lerpf(camera.h_offset, 0.0 if mirando else OMBRO_NORMAL, t)
+	var distancia := 0.0 if mirando else DIST_CAMERA_NORMAL
 	var altura_camera := ALTURA_CABECA if mirando else ALTURA_OMBRO
+	if morto:                       # a câmera sobe e se afasta devagar, mostrando o corpo no chão
+		distancia = 6.8
+		altura_camera = ALTURA_OMBRO + 1.6
+		_pitch = lerpf(_pitch, -0.7, minf(1.0, 1.4 * delta))
+		_yaw += 0.22 * delta
+	braco.spring_length = lerpf(braco.spring_length, distancia, minf(1.0, (1.6 if morto else SUAVIDADE_CAMERA) * delta))
+	camera.h_offset = lerpf(camera.h_offset, 0.0 if (mirando or morto) else OMBRO_NORMAL, t)
 	pivo.position.y = lerpf(pivo.position.y, altura_camera - (0.48 if agachado else 0.0), t)
 	_tremor = move_toward(_tremor, 0.0, delta * 0.45)
 	camera.v_offset = randf_range(-_tremor, _tremor) * 0.5

@@ -145,7 +145,7 @@ func _entrada() -> void:
 	_escolhendo = false
 	_limpar_respostas()
 	if jogador.sem_arma:
-		_fala.text = "Tu eras um aventureiro, certo? Se queres construir teu império, começa juntando dinheiro. Fora dos muros, quem não sabe se defender pode morrer. Qual arma tu preferes?"
+		_fala.text = "Você era um aventureiro, certo? Se quer construir seu império, comece juntando dinheiro. Fora dos muros, quem não sabe se defender pode morrer. Qual arma você prefere?"
 		_resposta("Quero ver as armas.", _lista_de_armas)
 	else:
 		_fala.text = "De volta? Vendo equipamento e compro o que tu não usa."
