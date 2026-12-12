@@ -25,7 +25,8 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 6. **Sem objetivo de longo prazo.** Falta: baús e lugares pra revirar, acessórios com habilidade,
    montarias, um canto pra chamar de seu (os 3 terrenos existem mas não dá pra comprar nem construir).
 7. **Animações.** O herói usa a Universal Animation Library 1 (Quaternius). Habilidades têm pose por código
-   e efeito, mas pouca animação própria. A UAL 2 (grátis, mesma autora) ainda não foi baixada.
+   e efeito, mas pouca animação própria. A UAL 2 **já está no projeto** (`heroi/animacoes2.glb`, 43 animações); sobram sem uso
+   `Chest_Open`, `Consume` (beber poção), `Interact`, `PickUp_Table`, `Melee_Hook`, `Shield_Dash`, `Hit_Knockback`, `Idle_Shield`, `Slide`, `Sword_Regular_A/B/C`, `Sword_Heavy_Combo`.
 8. **Textura.** Mundo novo tem textura (kit de construção, natureza). Roupa do herói e dos NPCs ainda é lisa.
 9. **Texto em português de Portugal** ("derrotaste", "caíste", "queres"). → corrigido nas frases do jogador,
    do armeiro e da missão do lobisomem. Ainda há falas de NPC pra revisar.
@@ -42,7 +43,9 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 | Baús e "vasculhar" | segurar E: quadradinhos enchem e revelam item por item (`itens/baus.gd`, 32 baús no mapa) | feito, testado |
 | Licenças | Arrombador (120), Explorador (260), Mestre (900), vendidas pela Iara, escrivã da Guilda em Oakhaven | feito, testado |
 | Cidade própria (sem virar jogo de gerenciamento) | comprar terreno, 3 prédios úteis (armazém, estábulo, oficina) | a fazer |
-| Animações e texturas | baixar UAL 2, ligar nas habilidades; roupa com textura | a fazer |
+| Animações | UAL 2 já baixada: ligar as sem uso (vasculhar baú, beber poção, golpes de espada) | a fazer |
+| Textura de itens e armas | ver `docs/texturas-itens.md` (1º passo feito: textura por código em todos os modelos) | em andamento |
+| Textura da roupa do herói e dos NPCs | pacote Quaternius tem textura; as peças feitas por código ainda são lisas | a fazer |
 | Inimigos com IA e habilidades diferentes | comportamento por espécie + 6 espécies novas | a fazer |
 
 ## Ordem sugerida
@@ -52,7 +55,7 @@ mas os 10 primeiros minutos são fracos. Quem baixa um jogo na Steam decide ness
 4. Montaria e estábulo.
 5. Terreno próprio.
 6. IA por espécie e inimigos novos.
-7. UAL 2 e texturas.
+7. Animações sem uso e texturas (itens e armas: feito o 1º passo).
 
 ## Motor: Godot ou Unity
 Ver `docs/motor-godot-ou-unity.md`. Resumo: ficar no Godot.

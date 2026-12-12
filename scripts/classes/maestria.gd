@@ -8,31 +8,31 @@ const PASSOS := 5
 ## o nome mostrado é o da habilidade do caminho atual.
 const TRILHAS := {
 	"espada": {"tema": "Resistência e golpe firme", "passos": [
-		["Pele de ferro", "+20 de vida", {"vida": 20.0}, ""],
 		["", "", {}, "prender"],
-		["Golpe firme", "+8% de dano", {"dano": 0.08}, ""],
+		["Pele de ferro", "+20 de vida", {"vida": 20.0}, ""],
 		["", "", {}, "veneno"],
+		["Golpe firme", "+8% de dano", {"dano": 0.08}, ""],
 		["", "", {}, "chuva"],
 	]},
 	"adaga": {"tema": "Velocidade e golpe crítico", "passos": [
-		["Mão leve", "+6% de golpe crítico", {"critico": 0.06}, ""],
 		["", "", {}, "prender"],
-		["Passo rápido", "+8% de velocidade", {"velocidade": 0.08}, ""],
+		["Mão leve", "+6% de golpe crítico", {"critico": 0.06}, ""],
 		["", "", {}, "veneno"],
+		["Passo rápido", "+8% de velocidade", {"velocidade": 0.08}, ""],
 		["", "", {}, "chuva"],
 	]},
 	"arco": {"tema": "Agilidade e tiro de longe", "passos": [
-		["Olho de longe", "+12% de dano da flecha a mais de 12 m", {"longe": 0.12}, ""],
 		["", "", {}, "prender"],
-		["Pés leves", "+8% de velocidade", {"velocidade": 0.08}, ""],
+		["Olho de longe", "+12% de dano da flecha a mais de 12 m", {"longe": 0.12}, ""],
 		["", "", {}, "veneno"],
+		["Pés leves", "+8% de velocidade", {"velocidade": 0.08}, ""],
 		["", "", {}, "chuva"],
 	]},
 	"cajado": {"tema": "Magia de média e longa distância", "passos": [
-		["Mente afiada", "+8% de dano", {"dano": 0.08}, ""],
 		["", "", {}, "prender"],
-		["Concentração", "as magias voltam 15% mais rápido", {"recarga": 0.15}, ""],
+		["Mente afiada", "+8% de dano", {"dano": 0.08}, ""],
 		["", "", {}, "veneno"],
+		["Concentração", "as magias voltam 15% mais rápido", {"recarga": 0.15}, ""],
 		["", "", {}, "chuva"],
 	]},
 }

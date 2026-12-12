@@ -75,7 +75,7 @@ static func modelo(id: String) -> Node3D:
 	# se o arquivo do cajado existir, ele vale no lugar do modelo feito por código
 	var arquivo := "res://assets/3d/cajados/%s.glb" % id
 	if ResourceLoader.exists(arquivo):
-		return (load(arquivo) as PackedScene).instantiate()
+		return Acabamento.aplicar((load(arquivo) as PackedScene).instantiate(), "cajados") as Node3D
 	if not _modelos.has(id):
 		var raiz := Node3D.new()
 		_modelar(id, raiz)
@@ -85,7 +85,7 @@ static func modelo(id: String) -> Node3D:
 		modelo_salvo.pack(raiz)
 		raiz.free()
 		_modelos[id] = modelo_salvo
-	return _modelos[id].instantiate()
+	return Acabamento.aplicar(_modelos[id].instantiate(), "armas") as Node3D
 
 
 static func _modelar(id: String, no: Node3D) -> void:

@@ -19,3 +19,5 @@ aderecos/ - Quaternius, Fantasy Props MegaKit (Standard), CC0.
 Mapa novo (baixados em 11/12/2026, texturas reduzidas para 1K):
 construcao/ - Quaternius, Medieval Village MegaKit (Standard), CC0.
 natureza/ - Quaternius, Stylized Nature MegaKit (Standard), CC0.
+
+animais/ - Quaternius, LowPoly Animated Animals (Farm Animals Animated), CC0 (quaternius.itch.io/lowpoly-animated-animals).

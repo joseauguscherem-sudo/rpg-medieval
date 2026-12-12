@@ -19,7 +19,7 @@ const DANO_POR_NIVEL_DE_ARMA := 0.02
 const MOCHILA := 24
 const BONUS_DA_NUVEM := 0.25
 ## Passos da trilha de maestria que liberam cada habilidade. E, clique e Shift vêm de graça.
-const LIBERA := {"prender": 2, "especial": 0, "veneno": 4, "chuva": 5}
+const LIBERA := {"prender": 1, "especial": 0, "veneno": 3, "chuva": 5}
 const LETRA := {"prender": "Q", "especial": "E", "veneno": "F", "chuva": "R"}
 ## chave → [nome na ficha, o que cada ponto faz]
 const ATRIBUTOS := {
@@ -1426,7 +1426,6 @@ func _mover(dir: Vector3, quer_correr: bool, delta: float) -> void:
 	var vel := (vel_corrida if correndo else vel_corrida * FATOR_ANDAR) * (1.0 + clampf(bonus("passo"), -0.20, 0.05))
 	if _ligeiro > 0.0:
 		vel *= 1.2
-	vel *= 1.0 + clampf(bonus("velocidade"), -0.3, 0.4)
 	if agachado:
 		vel *= 0.49
 	if mirando or com_arco:

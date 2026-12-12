@@ -107,7 +107,7 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
 - Itens: `scripts/itens/itens.gd` (raridades e bônus), `scripts/itens/saque.gd` (no chão). Armeiro vende e compra.
 - Chefe: `scripts/inimigos/lobos/lobisomem.gd`, corpo em `scripts/inimigos/lobos/modelo_lobisomem.gd`. Lobos raros têm poder próprio.
 - Falta: modelo melhor de lobisomem e dos bichos do pântano (o José está vendo no meshy.ai), mais golpes
-  (pacote Universal Animation Library 2, ainda não baixado), multiplayer.
+  (a Universal Animation Library 2 já está em `assets/3d/heroi/animacoes2.glb`; sobram animações sem uso, ver `docs/auditoria-e-plano.md`), multiplayer.
 - Antes de dizer que funciona: `tests/teste_jogo.gd` usa todas as habilidades das quatro armas.
 
 ## Estado em 10/12/2026 (noite)

@@ -14,7 +14,7 @@ Ficar no Godot. Trocar custaria semanas e não resolveria nenhum dos problemas q
 - **Ganho.** Nenhum dos problemas do jogo é do motor: pouca habilidade no começo, inimigos parecidos,
   falta de animação própria, de montaria e de baús. São conteúdo e desenho. Seriam os mesmos no Unity.
 - **Animação.** O motor não é o limite; são os arquivos de animação. Os dois motores importam os mesmos
-  arquivos (glTF, FBX, Mixamo). O pacote grátis que falta (UAL 2) vale nos dois.
+  arquivos (glTF, FBX, Mixamo). Os pacotes grátis da Quaternius (como a UAL 2, que já está aqui) valem nos dois.
 - **Fluxo com IA.** O Godot é um executável de ~100 MB, roda sem janela, tira foto da tela e roda os testes
   tudo pela linha de comando; as cenas são texto. É por isso que consigo conferir o que faço (359 verificações
   automáticas, fotos de cada lugar). O Unity precisa do Editor (vários GB) aberto, de login numa conta Unity

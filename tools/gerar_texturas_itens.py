@@ -81,10 +81,10 @@ def aco():
     riscos = listras(1, 3, 1.0)
     fino = ruido(6, 3)
     manchas = ruido(40, 3)
-    altura = riscos * 0.35 + fino * 0.2
-    cor = 0.72 + (riscos - 0.5) * 0.28 + (fino - 0.5) * 0.18 - norm(manchas) * 0.18
-    rug = 0.28 + riscos * 0.22 + norm(manchas) * 0.25
-    gravar("aco", cor, altura, rug, 1.2)
+    altura = riscos * 0.12 + fino * 0.05
+    cor = 0.74 + (riscos - 0.5) * 0.12 + (fino - 0.5) * 0.08 - norm(manchas) * 0.14
+    rug = 0.24 + riscos * 0.12 + norm(manchas) * 0.2
+    gravar("aco", cor, altura, rug, 0.8)
 
 
 def ferro():
@@ -92,10 +92,10 @@ def ferro():
     martelo = ruido(20, 3)
     pit = ruido(4, 2) ** 3
     ferrugem = norm(ruido(60, 4)) ** 2.2
-    altura = martelo * 0.6 + pit * 0.25
-    cor = 0.52 + (martelo - 0.5) * 0.4 - pit * 0.2 - ferrugem * 0.1
-    rug = 0.55 + martelo * 0.25 + ferrugem * 0.2
-    gravar("ferro", cor, altura, rug, 2.2)
+    altura = martelo * 0.3 + pit * 0.12
+    cor = 0.54 + (martelo - 0.5) * 0.22 - pit * 0.12 - ferrugem * 0.08
+    rug = 0.5 + martelo * 0.2 + ferrugem * 0.15
+    gravar("ferro", cor, altura, rug, 1.2)
 
 
 def ouro():

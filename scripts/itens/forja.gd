@@ -72,7 +72,9 @@ static func modelo(peca: Dictionary) -> Node3D:
 	var arquivo: String = peca.get("modelo", "")
 	if arquivo.is_empty() or not ResourceLoader.exists(arquivo, "PackedScene"):
 		return null
-	return (load(arquivo) as PackedScene).instantiate()
+	var no := (load(arquivo) as PackedScene).instantiate()
+	Acabamento.aplicar(no, arquivo.get_base_dir().get_file())         # cor lisa vira aço, couro, pano... com textura
+	return no
 
 
 static func icone(peca: Dictionary) -> Texture2D:

@@ -122,6 +122,7 @@ func _rodar() -> void:
 	await _testa_ecologia()
 	await _testa_baus()
 	await _testa_dons()
+	_testa_acabamento()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
@@ -821,8 +822,8 @@ func _testa_evolucao_e_itens() -> void:
 	_checa("cada nível da arma dá um ponto de maestria", j.nivel_arma() == 3 and j.pontos_de_maestria() == 2)
 	_checa("arma mais alta causa mais dano", j.multiplicador_dano() > dano_antes)
 	var vida_sem_trilha := j.vida_max
-	_checa("o primeiro passo dá o bônus da arma", j.evoluir("espada") and j.vida_max > vida_sem_trilha)
-	_checa("o segundo passo libera o Q", j.evoluir("espada") and j.liberada("prender"))
+	_checa("o primeiro passo já libera o Q (nível 2 da arma)", j.evoluir("espada") and j.liberada("prender"))
+	_checa("o segundo passo dá o bônus da arma", j.evoluir("espada") and j.vida_max > vida_sem_trilha)
 	_checa("sem ponto não evolui", not j.evoluir("espada") and j.trilha["espada"] == 2)
 	j.trilha["espada"] = 0
 	j.tudo_liberado = true
@@ -1694,6 +1695,7 @@ func _testa_dons() -> void:
 	_checa("Passo de vento aumenta a velocidade", j.bonus("velocidade") > velocidade_base + 0.04)
 	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
 	j.equipamento = {}
+	j._aplicar_nivel()
 	await _espera(0.3)
 	var ini := j.global_position
 	Input.action_press("frente")
@@ -1703,6 +1705,7 @@ func _testa_dons() -> void:
 	Input.action_release("correr")
 	var sem_dom := ini.distance_to(j.global_position)
 	vestir.call("passo_de_vento", 4, 20)
+	j._aplicar_nivel()
 	await _por(ARENA + Vector3.UP * 0.05, Vector3.FORWARD, -0.1)
 	ini = j.global_position
 	Input.action_press("frente")
@@ -1846,8 +1849,56 @@ func _testa_dons() -> void:
 	_checa("a descrição aparece na dica", Forja.descricao(abencoada).contains("Dom único"))
 
 	j.equipamento = equipado_antes
+	j._aplicar_nivel()
 	j.durabilidade_de_teste = false
 	j.vida = j.vida_max
+
+
+## Itens e armas: o modelo de cor lisa ganha textura (aço, couro, pano...) sem perder a cor.
+func _testa_acabamento() -> void:
+	var m := func(cor: Color, metal: float, rug: float, brilho := false) -> StandardMaterial3D:
+		var x := StandardMaterial3D.new()
+		x.albedo_color = cor
+		x.metallic = metal
+		x.roughness = rug
+		x.emission_enabled = brilho
+		return x
+	_checa("aço azulado e metálico vira aço", Acabamento.papel_de(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas") == "aco")
+	_checa("metal quente e saturado vira ouro", Acabamento.papel_de(m.call(Color(0.85, 0.6, 0.15), 0.7, 0.3), "armas") == "ouro")
+	_checa("metal escuro vira ferro", Acabamento.papel_de(m.call(Color(0.3, 0.3, 0.32), 0.3, 0.5), "cabeca") == "ferro")
+	_checa("marrom fosco no cabo da arma vira couro", Acabamento.papel_de(m.call(Color(0.23, 0.17, 0.15), 0.0, 0.8), "armas") == "couro")
+	_checa("o cabo do cajado vira madeira", Acabamento.papel_de(m.call(Color(0.4, 0.28, 0.2), 0.0, 0.7), "cajados") == "madeira")
+	_checa("capa clara vira tecido, bota vira couro", Acabamento.papel_de(m.call(Color(0.7, 0.8, 0.5), 0.0, 0.7), "capas") == "tecido"
+		and Acabamento.papel_de(m.call(Color(0.7, 0.8, 0.5), 0.0, 0.7), "botas") == "couro")
+	_checa("o que brilha vira gema", Acabamento.papel_de(m.call(Color(0.4, 0.9, 1.0), 0.0, 0.2, true), "cajados") == "gema")
+	var peca := {"modelo": "res://assets/3d/forja/armas/florete-do-patio.glb"}
+	var florete := Forja.modelo(peca)
+	var texturadas := 0
+	var total := 0
+	for malha: MeshInstance3D in florete.find_children("*", "MeshInstance3D", true, false):
+		for s in malha.mesh.get_surface_count():
+			total += 1
+			var mat := malha.get_active_material(s)
+			if mat is StandardMaterial3D and mat.albedo_texture != null and mat.uv1_triplanar and mat.normal_texture != null:
+				texturadas += 1
+	_checa("todas as partes do florete ganham textura", total > 0 and texturadas == total, "%d de %d" % [texturadas, total])
+	florete.free()
+	var cajado := ArmasIniciais.modelo("geada")
+	var no_cajado := 0
+	for malha: MeshInstance3D in cajado.find_children("*", "MeshInstance3D", true, false):
+		for s in malha.mesh.get_surface_count():
+			var mat := malha.get_active_material(s)
+			no_cajado += 1 if mat is StandardMaterial3D and mat.albedo_texture != null else 0
+	_checa("o cajado de gelo ganha textura", no_cajado >= 3, "%d partes" % no_cajado)
+	cajado.free()
+	var espada := ArmasIniciais.modelo("espada")
+	var por_codigo := 0
+	for malha: MeshInstance3D in espada.find_children("*", "MeshInstance3D", true, false):
+		por_codigo += 1 if malha.material_override is StandardMaterial3D and (malha.material_override as StandardMaterial3D).albedo_texture != null else 0
+	_checa("a espada feita por código também", por_codigo >= 3, "%d partes" % por_codigo)
+	espada.free()
+	_checa("a mesma cor e o mesmo papel dividem o material", Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas") \
+		== Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas"))
 
 
 func _testa_comerciantes() -> void:
