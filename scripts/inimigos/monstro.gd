@@ -538,8 +538,9 @@ func _executar(delta: float) -> void:
 						pacote["efeito"] = _golpe.get("efeito", {}) if _golpe["id"] == "combo_capitania" else {}
 					EfeitosMonstro.ferir(jogador, pacote)
 				var frente: Vector3 = global_position + _rumo_g * (ficha["raio"] + 0.7) + Vector3.UP * ficha["alto"] * 0.55
-				Efeitos._corte(mundo, Transform3D(Basis.looking_at(_rumo_g, Vector3.UP) * Basis(Vector3.BACK, 0.6 if _toques_feitos % 2 else -0.6), frente),
-					Efeitos.lua_mesh(minf(1.6, _golpe["alcance"] * 0.4), 0.12), cor, 0.0)
+				# o corte de energia sai da arma e voa pra frente, na cor do golpe (alterna o lado a cada toque)
+				OndaDeCorte.lancar(mundo, frente, _rumo_g, cor, clampf(_golpe["alcance"] * 0.42, 0.7, 1.9), _golpe["alcance"] * 0.95, 0.3,
+					0.6 if _toques_feitos % 2 else -0.6, 0.0, 1.0)
 		"tiro", "lingua":
 			if not _feito and _t >= 0.14:
 				_feito = true

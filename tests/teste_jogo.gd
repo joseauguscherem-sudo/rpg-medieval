@@ -1718,6 +1718,14 @@ func _testa_monstros() -> void:
 						j.global_position = armadilhas[0].global_position + Vector3.UP * 0.05
 						await _espera(1.0)
 						ok = j.enraizado > 0.0 and j.vida < antes
+				"golpe":
+					# o corte de energia do monstro aparece no primeiro toque (e some sozinho)
+					await _espera(g["toques"][0] + 0.1)
+					var cortes := mundo.find_children("*", "Node3D", true, false).filter(func(n): return n is OndaDeCorte).size()
+					_checa("%s: %s solta o corte de energia" % [ficha["nome"], g["nome"]], cortes >= 1, "%d" % cortes)
+					await _espera(g["dur"] + 0.35)
+					ok = j.vida < antes
+					detalhe = "%.0f -> %.0f" % [antes, j.vida]
 				_:
 					await _espera(g["dur"] + g.get("voo", 0.0) + 0.35)
 					ok = j.vida < antes
