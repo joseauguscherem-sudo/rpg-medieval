@@ -98,7 +98,7 @@ func _na_mao(no: Node3D, esquerda := false) -> void:
 
 func _armar() -> void:
 	match arma:
-		"espada", "cajado", "adaga":
+		"espada", "cajado", "adaga", "machado":
 			_na_mao(ArmasIniciais.modelo(arma))
 		"adagas":
 			_na_mao(ArmasIniciais.modelo("adaga"))

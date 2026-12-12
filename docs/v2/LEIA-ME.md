@@ -40,7 +40,7 @@ Diretriz de interface do José (prioritária): `docs/interface/diretriz-interfac
 | Círculo rúnico de aviso (Decal, estilo Retro Runic) nos golpes grandes dos monstros | feito (`circulo_runico.gd`), falta conferir em foto no ataque de um monstro e nos chefes |
 | **Arcos** ARC-002 Carvalho (arco longo, o que está no jogo) e ARC-003 Caçador (recurvo, pronto em `assets/3d/armas/arco_cacador.glb`, ainda sem loja/drop) feitos no Blender, com corda dinâmica; câmera de mira de lado (gira ~45° e a mira na tela vai onde a flecha cai) | feito, testado |
 | **Tab novo** (diretriz de interface): tema, personagem central, tooltips universais, inventário com filtros e ordenação | feito em parte, ver `docs/interface/diretriz-interface.md` (falta a árvore de maestria) |
-| **Monstros novos no Blender** (fábrica de criaturas em `tools/blender/criaturas/`): região 1 com Javali, Roedor, Corvo, Cervo e Urso no jogo, com os 2 golpes do bestiário cada | feito (ver `docs/inimigos/modelos-de-inimigos.md`); bandidos (4 variantes, peças no esqueleto do herói) também feitos; faltam Lenhador Oco e as regiões 2 a 6 |
+| **Monstros novos no Blender** (fábrica de criaturas em `tools/blender/criaturas/`): região 1 com Javali, Roedor, Corvo, Cervo e Urso no jogo, com os 2 golpes do bestiário cada | feito (ver `docs/inimigos/modelos-de-inimigos.md`); bandidos (4 variantes) e Lenhador Oco (peças no esqueleto do herói) também feitos; faltam as regiões 2 a 6 |
 | Troca das habilidades dos inimigos pelas 121 do bestiário, com aviso no chão | a fazer, por região |
 | Troca das habilidades das armas, efeitos grandes (círculos rúnicos, pilares) | a fazer |
 | Catálogo de 156 armas (geradores modulares) | depois dos pilotos |

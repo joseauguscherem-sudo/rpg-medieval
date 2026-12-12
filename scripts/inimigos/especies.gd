@@ -20,6 +20,7 @@ const URSO := "res://assets/3d/inimigos/urso/urso.glb"
 const ROEDOR := "res://assets/3d/inimigos/roedor/roedor.glb"
 const CORVO := "res://assets/3d/inimigos/corvo/corvo.glb"
 
+const LENHADOR := "res://assets/3d/inimigos/lenhador/lenhador.glb"      # peças do Lenhador Oco (tools/blender/criaturas/lenhador.py)
 const BANDIDOS := "res://assets/3d/inimigos/bandidos/"      # peças feitas no Blender (tools/blender/criaturas/bandidos.py)
 
 const PELE_ELFO := Color(0.46, 0.37, 0.62)
@@ -68,7 +69,7 @@ const TRACOS := {
 	"elfo_assassino": ["enfurece"], "elfo_arcanista": ["cura_aliados", "covarde"],
 	"ogro_esmagador": ["enfurece", "reforco"], "ogro_arremessador": ["covarde"],
 	"salamandra": ["estoura"], "cultista": ["cura_aliados"], "brasa_bruto": ["estoura", "enfurece"],
-	"javali": ["enfurece"], "roedor": ["covarde"], "cervo": ["covarde"], "urso": ["enfurece", "regenera"], "corvo": ["covarde"],
+	"javali": ["enfurece"], "roedor": ["covarde"], "cervo": ["covarde"], "urso": ["enfurece", "regenera"], "lenhador": ["regenera"], "corvo": ["covarde"],
 	"dragao_fogo": ["enfurece"], "ignarok": ["enfurece"], "dragao_gelo": ["enfurece"], "dragao_raio": ["enfurece"], "dragao_veneno": ["enfurece"],
 }
 
@@ -201,6 +202,18 @@ static func _montar() -> void:
 			{"id": "abraco_casca", "nome": "Abraço de Casca", "tipo": "golpe", "min": 0.0, "max": 3.0, "rec": 7.0, "carga": 0.75,
 				"dano": 1.1, "clipe": "Ataque_Abraco", "clipe_carga": "Aviso_Abraco", "ritmo": 1.0, "toques": [0.17], "dur": 0.8,
 				"alcance": 2.6, "angulo": 0.8, "mov": "firme", "efeito": {"enraiza": 1.2}},
+		]}
+
+	_cache["lenhador"] = {"nome": "Lenhador Oco", "corpo": "humano",
+		"pecas": [[RANGER_H, {"tinta": Color(0.3, 0.22, 0.16), "sem": ["Hood", "Pauldron"]}], [CABECA, {}], [LENHADOR, {}]],
+		"arma": "machado", "altura": 1.22, "raio": 0.6, "alto": 2.3, "vida": 5.0, "dano": 1.6, "vel": 4.4, "papel": "tanque",
+		"dist": [2.2, 4.0], "magico": false, "xp": 4.0, "cor": Color("#9a7a4a"), "pesado": 0.55, "percepcao": 16.0, "golpes": [
+			{"id": "corte_cerne", "nome": "Corte do Cerne", "tipo": "golpe", "min": 0.0, "max": 3.8, "rec": 5.0, "carga": 0.85,
+				"dano": 1.4, "clipe": "u2/Sword_Heavy_Combo", "ritmo": 0.9, "toques": [0.5], "dur": 1.2, "alcance": 3.6, "angulo": 1.0,
+				"mov": "tomba", "cor": Color("#c9a064")},
+			{"id": "raiz_enroscada", "nome": "Raiz Enroscada", "tipo": "linha", "min": 2.5, "max": 9.0, "rec": 6.5, "carga": 0.8,
+				"dano": 1.1, "clipe": "u2/Idle_Rail_Call", "ritmo": 1.0, "toques": [0.4], "dur": 1.0, "alcance": 9.0, "largura": 1.4,
+				"cor": Color("#8a6b3a"), "mov": "firme", "efeito": {"enraiza": 1.2}},
 		]}
 
 	# ---------------------------------------------------------------- pântano e lago

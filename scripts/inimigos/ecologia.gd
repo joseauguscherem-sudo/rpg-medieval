@@ -17,7 +17,7 @@ const NUNCA := 1.0e9
 const FAUNA := {
 	"": [["lobo", 5, 1, 2, 0.0], ["bandido_espada", 2, 2, 3, 170.0], ["bandido_arco", 1, 1, 2, 170.0]],
 	"campos": [["lobo", 1, 1, 2, 0.0], ["javali", 1, 1, 2, 30.0]],
-	"floresta": [["lobo", 1, 2, 3, 0.0], ["javali", 1, 1, 2, 25.0], ["roedor", 1, 1, 2, 35.0], ["corvo", 1, 1, 2, 45.0], ["cervo", 1, 1, 2, 70.0], ["urso", 1, 1, 1, 110.0]],
+	"floresta": [["lobo", 1, 2, 3, 0.0], ["javali", 1, 1, 2, 25.0], ["roedor", 1, 1, 2, 35.0], ["corvo", 1, 1, 2, 45.0], ["cervo", 1, 1, 2, 70.0], ["urso", 1, 1, 1, 110.0], ["lenhador", 1, 1, 1, 130.0]],
 	"pantano": [["sapo", 3, 1, 2, 0.0], ["espirito_agua", 2, 1, 1, 0.0]],
 	"sombrio": [["elfo_assassino", 3, 1, 2, 0.0], ["elfo_arcanista", 2, 1, 2, 0.0]],
 	"ogros": [["ogro_esmagador", 3, 1, 2, 0.0], ["ogro_arremessador", 2, 1, 2, 0.0]],

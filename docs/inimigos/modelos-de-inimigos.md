@@ -33,7 +33,7 @@ Rodar: `"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --backgrou
 | Cervo de Chifres Partidos (nv 23) | `cervo.py` | Aviso/Ataque_Foice, Aviso/Ataque_Coice | Foice de Galhada (varredura), Coice de Tronco (área; falta o cone traseiro) |
 | Urso da Casca (nv 38) | `urso.py` | Aviso/Ataque_Patas, Aviso/Ataque_Abraco | Duas Patas na Casca (2 batidas), Abraço de Casca (prende) |
 
-Pendentes na região 1: Lenhador Oco (humanoide, precisa de esqueleto humano), Lobo Grandão e Lobisomem (já existem, outro modelo),
+Pendentes na região 1: Lobo Grandão e Lobisomem (já existem, outro modelo),
 Chefe da Matilha (o bestiário diz que o visual ainda não foi aprovado). Os conceitos novos estão marcados "ainda não aprovado" no
 bestiário: são blockouts. As animações são procedurais (poses por código); as de verdade o José faz com o chat.
 
@@ -49,6 +49,7 @@ espécie lista o GLB das peças em `pecas`, e a roupa base perde o que não vale
 | Bandido Atirador (nv 20) | capuz pontudo carvão, lenço, aljava com flechas, braçadeiras |
 | Bandido do Escudo (nv 30, **novo**) | elmo com nasal, escudo quadrado no antebraço, tabardo gasto |
 | Capitão dos Bandidos (nv 48) | máscara lisa de ferro, capuz, manto assimétrico, ombreira de ferro, argola com chaves grandes |
+| Lenhador Oco (nv 60) | `lenhador.py`: lascas de casca em volta do tronco com vão escuro e brasas, antebraços grossos de casca, raízes nos calcanhares, máscara de nó e galhos com musgo; machado separado em `assets/3d/armas/machado_oco.glb` (prop na mão, `arma: "machado"`) |
 
-Rodar: `blender --background --python tools/blender/criaturas/bandidos.py` (um só: `... -- capitao`). Falta: Lenhador Oco, Armadura Vazia,
+Rodar: `blender --background --python tools/blender/criaturas/bandidos.py` (um só: `... -- capitao`). Falta: Armadura Vazia,
 Esqueleto dos Sinos, Cultista, Vigia de Vidro Fosco, Vigia do Sino Rachado e os elfos (mesmo caminho).
