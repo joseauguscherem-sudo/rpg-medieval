@@ -222,7 +222,9 @@ func _process(_delta: float) -> void:
 			base = Vector3(float(v[0]), float(v[1]), float(v[2]))
 		var nomes: PackedStringArray = _args["vfx"].split(",")
 		for i in nomes.size():
-			Vfx.tocar(self, nomes[i], base + Vector3((i - (nomes.size() - 1) / 2.0) * 2.2, 0, 0), Color(0, 0, 0, 0), 1.0, 4.0)
+			var partes := nomes[i].split("@")            # "sombra_area@ff8800" pinta o efeito dessa cor
+			var cor := Color(partes[1]) if partes.size() > 1 else Color(0, 0, 0, 0)
+			Vfx.tocar(self, partes[0], base + Vector3((i - (nomes.size() - 1) / 2.0) * 2.2, 0, 0), cor, 1.0, 4.0)
 	if _args.has("viajar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		Vfx.viajar(self, _args["viajar"], Vector3(-4, 1.3, -2), Vector3(4, 1.3, -2), 1.4)
 	if _args.has("montado") and _frames == 3:
