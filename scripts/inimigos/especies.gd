@@ -14,6 +14,7 @@ const ORC := "res://assets/3d/inimigos/orcs/Orc_Male.glb"
 const SAPO := "res://assets/3d/inimigos/sapo/sapo.glb"
 const DRAGAO := "res://assets/3d/inimigos/dragao/Dragon.fbx"
 const ARVORE := "res://assets/3d/inimigos/arvore/arvore.fbx"
+const JAVALI := "res://assets/3d/inimigos/javali/javali.glb"      # feito no Blender (tools/blender/criaturas/javali.py)
 
 const PELE_ELFO := Color(0.46, 0.37, 0.62)
 const CABELO_BRANCO := Color(1.9, 1.9, 2.1)
@@ -117,6 +118,20 @@ static func _montar() -> void:
 			{"id": "combo_capitania", "nome": "Chute e corte cruzado", "tipo": "golpe", "min": 0.0, "max": 3.2, "rec": 5.0,
 				"carga": 0.45, "dano": 0.75, "clipe": "u2/Sword_Regular_Combo", "ritmo": 1.15, "toques": [0.25, 0.65, 1.1],
 				"dur": 1.5, "alcance": 3.0, "angulo": 1.0, "avanco": 1.6, "mov": "combo", "efeito": {"empurra": 5.0}},
+		]}
+
+	# ---------------------------------------------------------------- floresta e toca (bestiário V5)
+	_cache["javali"] = {"nome": "Javali de Ardósia", "corpo": "criatura", "arquivo": JAVALI, "altura": 1.0,
+		"clipes": {"Idle": "Idle", "Walk": "Walk", "Gallop": "Gallop", "Death": "Death", "Idle_HitReact_Left": "Idle_HitReact_Left",
+			"Idle_HitReact_Right": "Idle_HitReact_Right"},
+		"repete": ["Idle", "Walk", "Gallop"], "raio": 0.75, "alto": 1.5, "vida": 1.7, "dano": 1.0, "vel": 5.4, "papel": "tanque",
+		"dist": [2.0, 4.5], "magico": false, "xp": 1.3, "cor": Color("#8b949b"), "pesado": 0.3, "golpes": [
+			{"id": "arado_raiz", "nome": "Arado de Raiz", "tipo": "investida", "min": 4.0, "max": 13.0, "rec": 6.5, "carga": 1.0,
+				"dano": 1.3, "clipe": "Gallop", "clipe_carga": "Aviso_Arado", "ritmo": 1.0, "dur": 0.9, "vel": 11.0, "tonto": 1.8,
+				"mov": "cabecada"},
+			{"id": "tranco_presa", "nome": "Tranco de Presa", "tipo": "golpe", "min": 0.0, "max": 3.2, "rec": 4.0, "carga": 0.55,
+				"dano": 1.0, "clipe": "Ataque_Tranco", "ritmo": 1.0, "toques": [0.42], "dur": 0.9, "alcance": 2.9, "angulo": 1.7,
+				"mov": "cabecada"},
 		]}
 
 	# ---------------------------------------------------------------- pântano e lago

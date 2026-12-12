@@ -33,6 +33,9 @@ func _ready() -> void:
 				if not normal.is_empty():
 					copia.normal_enabled = true
 					copia.normal_texture = load(normal)
+			# modelos pintados no Blender (javali etc.) trazem a cor nos vértices
+			if m.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR != 0:
+				copia.vertex_color_use_as_albedo = true
 			if material and cores.has(material.resource_name):
 				copia.albedo_color = cores[material.resource_name]
 			copia.albedo_color *= tinta
