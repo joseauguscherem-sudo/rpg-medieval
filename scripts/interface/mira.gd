@@ -13,7 +13,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if jogador.sem_arma or jogador.em_menu:
 		return
-	var c := size / 2.0
+	var c := jogador.centro_da_mira(size) if jogador.arma == "arco" else size / 2.0     # no arco, de lado, a mira vai onde a flecha cai
 	if jogador.combate_arma.desenhar_mira(self, c):
 		return
 	if jogador.arma != "arco":

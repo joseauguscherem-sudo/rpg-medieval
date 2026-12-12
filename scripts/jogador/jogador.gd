@@ -370,9 +370,10 @@ const ALTURA_OMBRO := 1.55
 const ALTURA_CABECA := 1.64
 const DIST_CAMERA_NORMAL := 3.5
 const OMBRO_NORMAL := 0.75
-const DIST_CAMERA_MIRA := 2.5          # na mira do arco a câmera chega perto, por cima do ombro direito
-const OMBRO_MIRA := 0.8
-const FOV_MIRA := 56.0
+const DIST_CAMERA_MIRA := 3.4          # na mira do arco a câmera gira pro lado direito do personagem e mostra ele de perfil puxando o arco
+const OMBRO_MIRA := 0.7
+const FOV_MIRA := 58.0
+const ORBITA_MIRA := 0.78              # quanto a câmera gira em volta dele (rad, ~45°) quando mira com o arco
 const SUAVIDADE_CAMERA := 14.0
 # --- arco ---
 const TIRO_PUXAR := 0.4          # do clique até a flecha sair
@@ -462,6 +463,7 @@ var recarga_dash := 0.0
 var ponto_inicial := Vector3.ZERO
 
 var pivo: Node3D
+var _orbita := 0.0                   # o giro atual da câmera de mira (0 = atrás do personagem)
 var braco: SpringArm3D
 var camera: Camera3D
 var maos: ArcoNaMao
@@ -1629,12 +1631,30 @@ static func multiplicador_carga(c: float) -> float:
 
 
 ## Ponto do mundo que está no meio da tela (onde a mira aponta).
+## Com a câmera de lado (arco mirando) o ponto de mira sai do olhar do personagem; senão, do centro da tela.
+func _mira_de_lado() -> bool:
+	return _orbita > 0.05
+
+
+## Onde a mira aparece na tela: no centro, ou (câmera de lado) no ponto onde a flecha vai cair.
+func centro_da_mira(tela: Vector2) -> Vector2:
+	if not _mira_de_lado():
+		return tela / 2.0
+	var p := ponto_mirado()
+	if camera.is_position_behind(p):
+		return tela / 2.0
+	return camera.unproject_position(p).clamp(Vector2(40, 40), tela - Vector2(40, 40))
+
+
 func ponto_mirado(mascara: int = Flecha.MASCARA) -> Vector3:
 	var centro := get_viewport().get_visible_rect().size / 2.0
 	var origem := camera.project_ray_origin(centro)
 	var direcao := camera.project_ray_normal(centro)
+	if _mira_de_lado():
+		origem = global_position + Vector3(0, 1.45, 0)
+		direcao = Basis.from_euler(Vector3(_pitch, _yaw, 0.0), EULER_ORDER_YXZ) * Vector3.FORWARD
 	# o raio começa na altura do personagem: o que está entre a câmera e ele não conta
-	var avanco := maxf(0.0, (global_position + Vector3(0, 1.4, 0) - origem).dot(direcao)) + 0.5
+	var avanco := 0.5 if _mira_de_lado() else maxf(0.0, (global_position + Vector3(0, 1.4, 0) - origem).dot(direcao)) + 0.5
 	var consulta := PhysicsRayQueryParameters3D.create(origem + direcao * avanco, origem + direcao * 120.0, mascara)
 	consulta.collide_with_areas = true
 	consulta.exclude = [get_rid()]
@@ -1780,7 +1800,9 @@ func _process(delta: float) -> void:
 	_tremor = move_toward(_tremor, 0.0, delta * 0.45)
 	camera.v_offset = randf_range(-_tremor, _tremor) * 0.5
 	_pitch = maxf(_pitch, PITCH_BAIXO)
-	pivo.rotation = Vector3(_pitch, _yaw, 0.0)
+	var orbitar := mirando and arma == "arco" and not sem_arma and not morto and _montaria == null
+	_orbita = lerpf(_orbita, ORBITA_MIRA if orbitar else 0.0, t)
+	pivo.rotation = Vector3(_pitch, _yaw + _orbita, 0.0)
 	var no_pe := global_position.y if is_on_floor() else Relevo.altura(global_position.x, global_position.z)
 	sombra.global_position = Vector3(global_position.x, no_pe + 0.06, global_position.z)
 	sombra.scale = Vector3.ONE * clampf(1.0 - (global_position.y - no_pe) * 0.3, 0.5, 1.0)

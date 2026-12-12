@@ -453,19 +453,40 @@ func _gomos(pai: Node3D) -> Array[Vector3]:
 	return [pontos[0], pontos[10]]
 
 
+## O arco feito no Blender (tools/blender/arcos.py): sem corda, com marcadores onde a corda prende.
+const ARCO_DO_BLENDER := "res://assets/3d/armas/arco_carvalho.glb"
+var _ponta_cima := Vector3(0, 0.66, 0.22)
+var _ponta_baixo := Vector3(0, -0.66, 0.22)
+
+
+## Põe o desenho do arco em "pai" e devolve [ponta de baixo, ponta de cima]. Sem o arquivo, usa o arco de gomos.
+func _desenho_do_arco(pai: Node3D) -> Array[Vector3]:
+	if ResourceLoader.exists(ARCO_DO_BLENDER):
+		var modelo := (load(ARCO_DO_BLENDER) as PackedScene).instantiate() as Node3D
+		var cima := modelo.find_child("Marcador_Ponta_Cima", true, false) as Node3D
+		var baixo := modelo.find_child("Marcador_Ponta_Baixo", true, false) as Node3D
+		if cima != null and baixo != null:
+			pai.add_child(modelo)
+			return [baixo.position, cima.position]
+		modelo.free()
+	return _gomos(pai)
+
+
 func _montar_arco() -> void:
 	var corda := _material(Color(0.92, 0.9, 0.8))
 	_arco = Node3D.new()
 	_arco.top_level = true
 	add_child(_arco)
-	_gomos(_arco)
+	var pontas_da_mao := _desenho_do_arco(_arco)
+	_ponta_baixo = pontas_da_mao[0]
+	_ponta_cima = pontas_da_mao[1]
 	for i in 2:
 		var fio := _vara(_arco, Vector3.ZERO, Vector3.UP, 0.004, corda)
 		_cordas.append(fio)
 	_arco.visible = false
 
 	_arco_costas = Node3D.new()
-	var pontas := _gomos(_arco_costas)
+	var pontas := _desenho_do_arco(_arco_costas)
 	_vara(_arco_costas, pontas[0], pontas[1], 0.004, corda)
 	_prender("spine_03", _arco_costas, Transform3D(Basis.from_euler(Vector3(0, PI, 0.7)), Vector3(0.02, 1.25, -0.19)))
 	_escala_do_arco_nas_costas = _arco_costas.scale
@@ -521,9 +542,9 @@ func _armar_corda() -> void:
 	_arco.global_transform = Transform3D(base * Basis.from_scale(Vector3(1, _alcance_do_arco, 1)), _osso_no_mundo("hand_l"))
 	var mao := _arco.to_local(_osso_no_mundo("hand_r"))
 	var puxando := not _solto
-	var encaixe := mao if puxando else Vector3(0, 0, 0.22)
-	_esticar(_cordas[0], Vector3(0, -0.66, 0.22), encaixe)
-	_esticar(_cordas[1], encaixe, Vector3(0, 0.66, 0.22))
+	var encaixe := mao if puxando else (_ponta_baixo + _ponta_cima) / 2.0
+	_esticar(_cordas[0], _ponta_baixo, encaixe)
+	_esticar(_cordas[1], encaixe, _ponta_cima)
 	_flecha.visible = _arco.visible and puxando
 	if _flecha.visible:
 		var de := _arco.to_global(mao) + Vector3(0, 0.04, 0)          # apoiada em cima da mão

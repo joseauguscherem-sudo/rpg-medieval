@@ -232,7 +232,7 @@ func _testa_tiros() -> void:
 			Input.action_press("mirar")
 			await _espera(0.6)
 		var alvo := Alvo.new()
-		alvo.position = CAMPO + Vector3(Jogador.OMBRO_MIRA if mirando else Jogador.OMBRO_NORMAL, 0, -dist)   # a câmera fica no ombro direito
+		alvo.position = CAMPO + Vector3(0.0 if mirando else Jogador.OMBRO_NORMAL, 0, -dist)   # mirando, a mira sai do olhar dele (câmera de lado); sem mirar, a câmera fica no ombro direito
 		mundo.add_child(alvo)
 		await _espera(0.2)
 		var mira := j.ponto_mirado()
@@ -242,9 +242,12 @@ func _testa_tiros() -> void:
 		_checa("%s a %.0f m a flecha cai onde a mira aponta" % [modo, dist], um.distance_to(mira) < 0.12, "erro %.0f cm" % (um.distance_to(mira) * 100.0))
 		_checa("%s a %.0f m duas flechas vão no mesmo lugar" % [modo, dist], um.distance_to(dois) < 0.03, "%.1f cm entre elas" % (um.distance_to(dois) * 100.0))
 		if mirando:
-			_checa("na mira a câmera vai por cima do ombro e mostra o personagem puxando o arco", not j.maos.visible and j.boneco.visible
-				and j.braco.spring_length > 2.0 and j.camera.h_offset > 0.5 and j.camera.fov < Jogador.FOV_NORMAL - 5.0,
-				"distância %.1f, ombro %.2f, fov %.0f" % [j.braco.spring_length, j.camera.h_offset, j.camera.fov])
+			_checa("na mira a câmera gira pro lado e mostra o personagem de perfil puxando o arco", not j.maos.visible and j.boneco.visible
+				and j.braco.spring_length > 2.0 and j._orbita > Jogador.ORBITA_MIRA * 0.8 and j.camera.fov < Jogador.FOV_NORMAL - 5.0,
+				"distância %.1f, giro %.2f, fov %.0f" % [j.braco.spring_length, j._orbita, j.camera.fov])
+			var tela := j.get_viewport().get_visible_rect().size
+			_checa("a mira na tela vai no ponto onde a flecha cai (não no centro)", j.centro_da_mira(tela).distance_to(tela / 2.0) > 20.0,
+				"%.0f px do centro" % j.centro_da_mira(tela).distance_to(tela / 2.0))
 			Input.action_release("mirar")
 		alvo.queue_free()
 		for f in _flechas():
