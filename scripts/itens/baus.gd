@@ -159,6 +159,7 @@ func _process(delta: float) -> void:
 		_avancar(delta)
 	else:
 		_atual = null
+	jogador.vasculhando = _atual != null
 	_mostrar = maxf(0.0, _mostrar - delta)
 	var vendo := _perto != null and livre and not _perto.conteudo.is_empty() and (not _perto.vazio() or _mostrar > 0.0)
 	_painel.visible = vendo

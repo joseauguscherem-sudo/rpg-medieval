@@ -42,6 +42,7 @@ var casa_ativa := ""                  # o terreno onde tu volta quando cai
 var montaria_ativa := ""              # a que o G chama
 var _montaria: Montaria               # o bicho em que está montado (null = a pé)
 var _cd_montaria := 0.0
+var vasculhando := false              # revirando um baú (o Baus liga): fica parado e usa a animação de abrir baú
 var baus := {}                        # baús esvaziados: id → hora (relógio do PC) em que foi
 var minerio := 0                   # cai dos bandidos, elfos, ogros e dragões; o ferreiro usa
 var pocoes := {"vida": 0, "foco": 0, "resistencia": 0, "velocidade": 0}
@@ -819,6 +820,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Montado só dá pra andar: nada de arma, habilidade, dash nem mira.
 func _sem_combate(i: Dictionary) -> Dictionary:
+	if vasculhando:
+		i["mov"] = Vector2.ZERO
+		i["pular"] = false
+		i["correr"] = false
 	if _montaria != null:
 		for chave in ["dash", "segurar_dash", "esquivar", "atirar", "clique", "especial", "carregar", "prender", "veneno", "chuva",
 				"mirar", "agachar", "cancelar", "subir", "descer"]:
@@ -1835,6 +1840,8 @@ func _atualizar_desenho(delta: float) -> void:
 		nome = "pular" if velocity.y > 1.0 else "cair"
 	elif andando:
 		nome = "correr" if correndo else "andar"
+	if vasculhando and not morto and _montaria == null and nuvem == null:
+		nome = "vasculhando"
 	if _montaria != null and not morto:
 		nome = "montado"
 		_montaria.atualizar(Vector2(velocity.x, velocity.z).length(), no_ar)

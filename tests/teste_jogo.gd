@@ -1597,6 +1597,12 @@ func _testa_baus() -> void:
 	await _espera(0.5)
 	_checa("segurando E o baú começa a ser vasculhado e a habilidade E não dispara", not comum.conteudo.is_empty() and _flechas().is_empty(),
 		"%d coisas" % comum.conteudo.size())
+	_checa("vasculhando, o personagem usa a animação de abrir baú", j.vasculhando and j.animacao_atual == "vasculhando", "'%s'" % j.animacao_atual)
+	var parado_em := j.global_position
+	Input.action_press("frente")
+	await _espera(0.4)
+	Input.action_release("frente")
+	_checa("e fica parado enquanto revira", j.global_position.distance_to(parado_em) < 0.15, "%.2f m" % j.global_position.distance_to(parado_em))
 	var ganhou_no_comeco := j.moedas > antes_moedas or j.inventario.size() + j.equipamento.size() > antes_pecas
 	_checa("não entrega tudo de uma vez: leva tempo", not ganhou_no_comeco or comum.revelado.count(true) < comum.conteudo.size())
 	await _espera(14.0)

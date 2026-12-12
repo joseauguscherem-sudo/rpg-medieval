@@ -23,6 +23,7 @@ const ESTADOS := {
 	"rolar": ["Roll", 1.0],
 	"morto": ["Death01", 1.0],
 	"montado": ["Sitting_Idle", 1.0],              # cavaleiro: sentado no lombo
+	"vasculhando": ["u2/Chest_Open", 1.0],         # revirando um baú
 }
 
 var estado := ""
@@ -373,6 +374,7 @@ func _montar_arvore() -> void:
 		var dele: AnimationPlayer = outro.find_children("*", "AnimationPlayer", true, false)[0]
 		tocador.add_animation_library("u2", dele.get_animation_library(""))
 		outro.free()
+		tocador.get_animation("u2/Chest_Open").loop_mode = Animation.LOOP_LINEAR
 	tocador.add_animation_library("golpe", Golpes.biblioteca(tocador))
 	tocador.add_animation_library("passo", Golpes.corridas(tocador))
 	var qual := AnimationNodeTransition.new()
