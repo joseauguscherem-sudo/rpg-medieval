@@ -134,6 +134,11 @@ func _rodar() -> void:
 	_testa_organizacao()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
+	# (sem placa de som o áudio não "termina" sozinho: para os sons que ainda tocam)
+	for tipo in ["AudioStreamPlayer", "AudioStreamPlayer3D"]:
+		for som in root.find_children("*", tipo, true, false):
+			som.stop()
+			som.free()
 	mundo.queue_free()
 	Som._cache.clear()
 	MundoBase._cache.clear()
