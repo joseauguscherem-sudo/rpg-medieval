@@ -7,6 +7,7 @@ uniform sampler2D ruido : filter_linear_mipmap;
 uniform vec3 raso : source_color = vec3(0.13, 0.42, 0.4);
 uniform vec3 fundo : source_color = vec3(0.02, 0.11, 0.17);
 uniform vec3 ceu : source_color = vec3(0.3, 0.52, 0.66);
+uniform float brilho = 0.0;
 
 varying vec3 mundo;
 
@@ -31,5 +32,6 @@ void fragment() {
 	ALBEDO = mix(mix(cor, ceu, fresnel * 0.55), vec3(0.9, 0.97, 0.95), espuma * 0.8);
 	ALPHA = mix(0.93, 0.5, smoothstep(0.78, 0.98, margem)) + espuma * 0.3;
 	ROUGHNESS = 0.08;
+	EMISSION = ALBEDO * brilho;
 	METALLIC = 0.1;
 }

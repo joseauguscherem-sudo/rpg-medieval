@@ -19,6 +19,10 @@ pra qualquer assistente saber onde parou.
 - [x] Oakhaven (a vila): salão, casa de hidromel, ferreiro, doca com barcos, paliçada e portão
 - [x] Ironford, Mistwatch, montanhas dos anões, elfos negros, terras dos ogros, ruínas dos dragões
 - [x] Acampamento dos bandidos, passarelas do pântano, 3 terrenos
+- [x] **Mapa refeito em 12/12** (pedido do José): mundo redondo, vila no centro, relevo e montanhas, dificuldade
+      por anel, cidades espalhadas, construções do kit Medieval Village, mapa M redondo só com nomes. Ver `mapa-novo.md`.
+      Dragão grande de fogo (Ignarok) na cratera do vulcão, com cultistas, salamandras e brutos de brasa;
+      dragões de gelo, raio e veneno espalhados. Falta: ele jogar e dizer o que ajustar.
 
 ## Inimigos
 - [x] IA por papel (ágil, tanque, à distância, chefe), aviso antes do golpe, flanqueio e recuo
@@ -47,8 +51,8 @@ pra qualquer assistente saber onde parou.
    XP, saque, matilha, efeitos de status e testes.
 3. **As construções usam o desenho e o conteúdo deles, com os nossos materiais.** O código recebido monta
    blocos de cor lisa, sem textura; a vila atual é melhor que isso.
-4. **As posições do mapa deles são ajustadas ao nosso**, que já tem vila ao sul, floresta ao norte, lago a
-   leste, acampamento a oeste e toca no fundo.
+4. **As posições do mapa deles são ajustadas ao nosso** (desde 12/12 o mundo é redondo, com a vila no centro;
+   a planta está em `scripts/mundo/relevo.gd`).
 5. **A árvore de subclasses continua a de `docs/arvore-de-classes.md`** (os itens da Forja já usam os
    nomes dela). Os nomes novos do catálogo recebido ficam como ideias futuras.
 6. **Os níveis são rebalanceados** (ver tabela abaixo): os recebidos pulavam do 26 ao 35 sem conteúdo.

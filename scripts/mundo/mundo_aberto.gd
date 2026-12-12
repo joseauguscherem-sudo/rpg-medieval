@@ -1,24 +1,26 @@
 class_name MundoAberto
-## Monta o que existe além da vila e da floresta: as regiões e quem mora nelas.
+## Monta o mundo em volta da vila: chão, vegetação, os lugares e quem mora neles.
 
-static func _nova(id: String) -> RegiaoBase:
-	match id:
-		"ironford": return Ironford.new()
-		"mistwatch": return Mistwatch.new()
-		"anoes": return MontanhasDosAnoes.new()
-		"elfos": return FlorestaElfica.new()
-		"ogros": return TerrasDosOgros.new()
-		"dragoes": return RuinasDosDragoes.new()
-	return Lote.new()
+static func _lugares() -> Dictionary:
+	return {"ironford": Ironford.new(), "mistwatch": Mistwatch.new(), "anoes": MontanhasDosAnoes.new(),
+		"bandidos": Acampamento.new(), "sombrio": FlorestaElfica.new(), "ogros": TerrasDosOgros.new(),
+		"fogo": MontanhaDeFogo.new(), "gelo": PicosGelados.new(), "tempestade": PlanaltoDasTempestades.new(),
+		"veneno": CharcoVenenoso.new(), "campos": CamposDeOakhaven.new(), "marcos": Marcos.new(), "lotes": Lote.new()}
 
 
 static func montar(pai: Node3D, jogador: Jogador, com_inimigos := true) -> Povoador:
-	for id: String in Regioes.TODAS:
-		var regiao := _nova(id)
-		regiao.id = id
-		regiao.jogador = jogador
-		pai.add_child(regiao)
-	pai.add_child(Acampamento.new())
+	var terreno := Terreno.new()
+	terreno.jogador = jogador
+	pai.add_child(terreno)
+	var vegetacao := Vegetacao.new()
+	vegetacao.jogador = jogador
+	pai.add_child(vegetacao)
+	var lugares := _lugares()
+	for id: String in lugares:
+		var lugar: RegiaoBase = lugares[id]
+		lugar.id = id
+		lugar.jogador = jogador
+		pai.add_child(lugar)
 	if not com_inimigos:
 		return null
 	var povoador := Povoador.new()

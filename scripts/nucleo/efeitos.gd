@@ -44,6 +44,24 @@ static func material_luz(cor: Color, alfa := 1.0, soma := false) -> StandardMate
 	return m
 
 
+static var _macia: GradientTexture2D
+
+
+static func _bola_macia() -> Texture2D:
+	if _macia == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+		_macia = GradientTexture2D.new()
+		_macia.gradient = g
+		_macia.width = 64
+		_macia.height = 64
+		_macia.fill = GradientTexture2D.FILL_RADIAL
+		_macia.fill_from = Vector2(0.5, 0.5)
+		_macia.fill_to = Vector2(0.5, 0.0)
+	return _macia
+
+
 ## Partículas. "folhas" troca o quadradinho por folhinhas que rodopiam.
 static func particulas(cor: Color, quantidade: int, raio: float, forca: float, tamanho := 0.07, folhas := false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -78,6 +96,11 @@ static func particulas(cor: Color, quantidade: int, raio: float, forca: float, t
 		var quad := QuadMesh.new()
 		quad.size = Vector2(tamanho, tamanho)
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.albedo_texture = _bola_macia()            # nunca quadrado: brasa, neve e fumaça são bolinhas macias
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_keep_scale = true
+		if tamanho >= 0.2:
+			quad.size *= 1.6
 		quad.material = m
 		p.mesh = quad
 	return p

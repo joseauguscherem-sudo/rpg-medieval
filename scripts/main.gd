@@ -20,6 +20,8 @@ extends Node3D
 ##   --povo=cidade           os moradores da cidade já nascidos (oakhaven, ironford, mistwatch, anoes)
 ##   --falar=pessoa          abre a conversa com o morador
 ##   --missoes=a,b           começa com essas missões aceitas
+##   --camera=x,y,z,ax,ay,az  câmera livre em (x,y,z) olhando pra (ax,ay,az), sem a interface
+##   --semnevoa              desliga a névoa (foto do mundo inteiro de cima)
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -33,16 +35,13 @@ func _ready() -> void:
 	_ler_argumentos()
 	var cidade := Cidade.new()
 	add_child(cidade)
-	var floresta := Floresta.new()
-	add_child(floresta)
-	add_child(Pantano.new())
 
 	jogador = Jogador.new()
 	jogador.classe = ARQUEIRO
 	jogador.position = Vector3(0, 0.05, 5)
 	if _args.has("pos"):
 		var p: PackedStringArray = _args["pos"].split(",")
-		jogador.position = Vector3(float(p[0]), float(p[2]) if p.size() > 2 else 0.05, float(p[1]))
+		jogador.position = Vector3(float(p[0]), float(p[2]) if p.size() > 2 else Relevo.altura(float(p[0]), float(p[1])) + 0.1, float(p[1]))
 	jogador.forcar_mirar = _args.has("mirar")
 	jogador.forcar_carregar = _args.has("carregar")
 	jogador.forcar_atirar = _args.has("atirar")
@@ -53,11 +52,14 @@ func _ready() -> void:
 	add_child(jogador)
 	jogador.ponto_inicial = Vector3(0, 0.05, 5)
 
-	Ninhos.povoar(self, jogador, floresta)
+	Atmosfera.sem_neblina = _args.has("semnevoa")
 	MundoAberto.montar(self, jogador, not _args.has("sem-bandos"))
+	var floresta := Floresta.new()
+	add_child(floresta)
+	Ninhos.povoar(self, jogador, floresta)
 	# ferreiro e alquimista: na vila e nas cidades
 	for n: Array in [["ferreiro", Vector3(-5.6, 0, -25.5), -PI / 2.0, true], ["alquimista", Vector3(6.6, 0, -22.5), PI / 2.0, true],
-			["ferreiro", Vector3(-199, 0, -105.6), 0.0, false], ["alquimista", Vector3(194, 0, -128.4), PI, false]]:
+			["ferreiro", Vector3(-227, 0, 35.4), 0.0, false], ["alquimista", Vector3(231, 0.14, 108), PI / 2.0, true]]:
 		var comerciante := Comerciante.new()
 		comerciante.tipo = n[0]
 		comerciante.local = n[1]
@@ -142,6 +144,15 @@ func _ready() -> void:
 
 	for id: String in _args.get("missoes", "").split(",", false):
 		jogador.missoes[id] = {"estado": "ativa", "conta": 2, "vezes": 0}
+	if _args.has("camera"):
+		var v: PackedStringArray = _args["camera"].split(",")
+		var livre := Camera3D.new()
+		livre.far = 2600.0
+		livre.fov = 62.0
+		add_child(livre)
+		livre.look_at_from_position(Vector3(float(v[0]), float(v[1]), float(v[2])), Vector3(float(v[3]), float(v[4]), float(v[5])))
+		livre.make_current.call_deferred()
+		hud.visible = false
 	if _args.has("povo"):
 		povo.nascer(_args["povo"])
 	if _args.has("falar"):

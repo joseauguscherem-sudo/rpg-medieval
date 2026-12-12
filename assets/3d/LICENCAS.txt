@@ -15,3 +15,7 @@ inimigos/dragao/ - Quaternius, LowPoly Animated Monsters, CC0.
 inimigos/arvore/ - Tennessippi Studios, Treant Pack (tennessippistudios.itch.io/treant-pack), CC0.
 
 aderecos/ - Quaternius, Fantasy Props MegaKit (Standard), CC0.
+
+Mapa novo (baixados em 11/12/2026, texturas reduzidas para 1K):
+construcao/ - Quaternius, Medieval Village MegaKit (Standard), CC0.
+natureza/ - Quaternius, Stylized Nature MegaKit (Standard), CC0.

@@ -183,7 +183,7 @@ func _cacar(_delta: float, plano: Vector3, distancia: float) -> Vector3:
 
 
 func _anunciar(nome: String, duracao: float, plano: Vector3, onde: Vector3) -> void:
-	_alvo_hab = Vector3(onde.x, 0.0, onde.z)
+	_alvo_hab = Vector3(onde.x, Relevo.altura(onde.x, onde.z), onde.z)
 	_direcao_golpe = plano.normalized()
 	_preparar(nome, duracao / (1.25 if _enfurecido else 1.0), plano)
 
@@ -217,7 +217,7 @@ func _carregar_habilidade(plano: Vector3) -> void:
 func _marca(i: int, onde: Vector3, raio: float, cor: Color) -> void:
 	var m := _marcas[i]
 	m.visible = true
-	m.global_position = Vector3(onde.x, 0.12, onde.z)
+	m.global_position = Vector3(onde.x, Relevo.altura(onde.x, onde.z) + 0.12, onde.z)
 	m.scale = Vector3.ONE * raio
 	(m.material_override as StandardMaterial3D).albedo_color = Color(cor, 0.92)
 
@@ -338,7 +338,7 @@ func _erguer_pedras(onde: Vector3) -> void:
 	Som.no_mundo(get_parent(), "explosao", onde + Vector3.UP, 0.0)
 	jogador.tremer(0.08)
 	var p := jogador.global_position
-	if p.y < 1.2 and Vector2(p.x - onde.x, p.z - onde.z).length() < 2.4 and not jogador.invulneravel:
+	if p.y < onde.y + 1.2 and Vector2(p.x - onde.x, p.z - onde.z).length() < 2.4 and not jogador.invulneravel:
 		_marcar_golpe("pedras do chão")
 		jogador.receber_dano(dano * 0.7, false)
 		jogador.enraizado = maxf(jogador.enraizado, 1.8)
@@ -348,7 +348,7 @@ func _erguer_pedras(onde: Vector3) -> void:
 
 ## Move o salto pelo arco; o resto dos estados é o mesmo do lobo.
 func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void:
-	_sombra.global_position = Vector3(global_position.x, 0.06, global_position.z)
+	_sombra.global_position = Vector3(global_position.x, global_position.y + 0.06, global_position.z)
 	_sombra.scale = Vector3.ONE * 1.3
 	_modelo.ligar(distancia < 70.0)
 	var corpo := _modelo as ModeloLobisomem
@@ -397,7 +397,7 @@ func _aterrissar() -> void:
 	Efeitos.explosao(get_parent(), global_position + Vector3.UP * 0.2, Color(0.55, 0.45, 0.3), 36, 4.5, false)
 	jogador.tremer(0.1)
 	var p := jogador.global_position
-	if p.y < 1.4 and Vector2(p.x - global_position.x, p.z - global_position.z).length() < 3.1 and not jogador.invulneravel:
+	if p.y < global_position.y + 1.4 and Vector2(p.x - global_position.x, p.z - global_position.z).length() < 3.1 and not jogador.invulneravel:
 		_atingir(dano * 1.7, dano * 0.5)
 	_folga = 0.8
 

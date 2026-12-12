@@ -25,7 +25,6 @@ const AVISO := 0.45
 const DURACAO_BOTE := 0.34
 const RECUO := 0.7
 const ATACANTES_POR_VEZ := 2
-const LIMITE_SUL := -57.0
 const DIST_DORMIR_IA := 80.0
 const TEMPO_CARCACA := 12.0
 
@@ -324,6 +323,7 @@ func _ready() -> void:
 		vida = vida_max
 		dano *= 1.15
 	collision_layer = Jogador.CAMADA_INIMIGOS
+	floor_snap_length = 0.6              # não "descola" descendo morro
 	collision_mask = Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO | Jogador.CAMADA_INIMIGOS
 	add_to_group("lobos")
 	casa = position
@@ -745,7 +745,7 @@ func _physics_process(delta: float) -> void:
 		return
 	visible = true
 
-	var presa := not jogador.morto and jogador.global_position.z < LIMITE_SUL
+	var presa := not jogador.morto and not Relevo.seguro(jogador.global_position)
 	var desejada := Vector3.ZERO
 	_atordoado = maxf(0.0, _atordoado - delta)
 	var pressa := PRESSA if furia > 0.0 else 1.0
@@ -858,9 +858,10 @@ func _physics_process(delta: float) -> void:
 			_mudar(Estado.CACANDO)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - Jogador.GRAVIDADE * delta
 	_aplicar_empurrao(delta)
+	var antes := global_position
 	move_and_slide()
-	if global_position.z > LIMITE_SUL:
-		global_position.z = LIMITE_SUL
+	if Relevo.seguro(global_position) and not Relevo.seguro(antes):
+		global_position = antes              # bicho não entra em vila nem em cidade
 
 	var rapidez := Vector2(velocity.x, velocity.z).length()
 	if estado in [Estado.CARREGANDO, Estado.GARRA]:
@@ -968,7 +969,7 @@ func _carregar_habilidade(plano: Vector3) -> void:
 
 	# o anel nas patas fecha enquanto ele carrega: é o tempo que você tem
 	_anel.visible = true
-	_anel.global_position = Vector3(global_position.x, 0.09, global_position.z)
+	_anel.global_position = Vector3(global_position.x, global_position.y + 0.09, global_position.z)
 	_anel.scale = Vector3.ONE * lerpf(2.2, 0.65, fracao) * _escala
 	_energia.emitting = true
 	if _habilidade == "garra":
@@ -980,7 +981,7 @@ func _carregar_habilidade(plano: Vector3) -> void:
 			var inicio := global_position + _dir_bote * 0.9 + lado * (i - 1) * 0.36
 			var r := _rastros[i]
 			r.visible = true
-			r.global_transform = Transform3D(Basis.looking_at(_dir_bote, Vector3.UP), Vector3(inicio.x, 0.08, inicio.z))
+			r.global_transform = Transform3D(Basis.looking_at(_dir_bote, Vector3.UP), Vector3(inicio.x, global_position.y + 0.08, inicio.z))
 			r.scale = Vector3(1.0, 1.0, comprimento * (0.82 if i != 1 else 1.0))
 
 
@@ -1022,7 +1023,7 @@ func _cancelar_habilidade() -> void:
 
 func _pintar_marca(onde: Vector3, raio: float, cor: Color) -> void:
 	_marca_alvo.visible = true
-	_marca_alvo.global_position = Vector3(onde.x, 0.1, onde.z)
+	_marca_alvo.global_position = Vector3(onde.x, Relevo.altura(onde.x, onde.z) + 0.1, onde.z)
 	_marca_alvo.scale = Vector3.ONE * raio
 	var mat := _marca_alvo.material_override as StandardMaterial3D
 	if mat:
@@ -1072,7 +1073,7 @@ static func cor_do_nivel(diferenca: int) -> Color:
 	return Color(0.68, 0.68, 0.68)          # cinza: bem mais fraco que você
 
 func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void:
-	_sombra.global_position = Vector3(global_position.x, 0.06, global_position.z)
+	_sombra.global_position = Vector3(global_position.x, global_position.y + 0.06, global_position.z)
 	_modelo.ligar(distancia < 60.0)
 
 	var nome := "Idle"

@@ -98,7 +98,7 @@ func ponto_no_chao(alcance: float) -> Vector3:
 	var plano := jogador.ponto_mirado() - jogador.global_position
 	plano.y = 0.0
 	var onde := jogador.global_position + plano.limit_length(alcance)
-	onde.y = jogador.global_position.y if jogador.is_on_floor() else 0.0
+	onde.y = Relevo.altura(onde.x, onde.z)
 	return onde
 
 

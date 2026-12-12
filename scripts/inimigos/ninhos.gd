@@ -4,14 +4,16 @@ class_name Ninhos
 
 ## "area" é um retângulo (x, z). "grupos": [quantos lobos no grupo, nível mínimo, nível máximo].
 const ZONAS := [
+	# sítios do sul: lobos fracos, pra começar
+	{"area": Rect2(-80, 70, 150, 90), "grupos": [[1, 1, 1], [1, 1, 2], [2, 1, 2]]},
 	# bosque da entrada
-	{"area": Rect2(-70, -140, 140, 66), "grupos": [[1, 1, 1], [1, 1, 2], [1, 2, 2], [2, 2, 3], [2, 3, 4], [2, 3, 4]]},
+	{"area": Rect2(-80, -150, 160, 80), "grupos": [[1, 1, 1], [1, 1, 2], [1, 2, 2], [2, 2, 3], [2, 3, 4], [2, 3, 4]]},
 	# mata fechada
-	{"area": Rect2(-100, -240, 200, 92), "grupos": [[2, 4, 6], [2, 5, 6], [3, 5, 6], [3, 5, 6], [1, 6, 7]]},
+	{"area": Rect2(-170, -232, 200, 84), "grupos": [[2, 4, 6], [2, 5, 6], [3, 5, 6], [3, 5, 6], [1, 6, 7]]},
 	# mata funda
-	{"area": Rect2(-100, -335, 200, 92), "grupos": [[2, 7, 8], [3, 7, 8], [3, 7, 9], [2, 8, 9], [1, 9, 10]]},
+	{"area": Rect2(-170, -330, 200, 96), "grupos": [[2, 7, 8], [3, 7, 8], [3, 7, 9], [2, 8, 9], [1, 9, 10]]},
 	# arredores da toca
-	{"area": Rect2(24, -396, 82, 56), "grupos": [[2, 9, 10], [2, 9, 11]]},
+	{"area": Rect2(-128, -318, 100, 50), "grupos": [[2, 9, 10], [2, 9, 11]]},
 ]
 ## Os donos da toca: [posição a partir da caverna, nível, alfa].
 const TOCA := [
@@ -83,25 +85,20 @@ static func _novo(jogador: Jogador, onde: Vector3, nivel: int, alfa: bool, matil
 
 
 static func _desimpedido(p: Vector2, floresta: Floresta) -> bool:
-	if floresta == null:
-		return true
-	for a in floresta.posicoes_arvores:
-		if p.distance_squared_to(a) < 4.0:
-			return false
-	return true
+	return not Vegetacao.tem_tronco(p.x, p.y, 2.0)
 
 
 ## Um lugar qualquer da área: fora da trilha, sem árvore em cima, longe de "evitar".
 static func ponto_livre(area: Rect2, floresta: Floresta, evitar: Vector3, distancia: float,
 		outros: Array[Vector3] = []) -> Vector3:
-	var reserva := Vector3(area.get_center().x + 12.0, 0.05, area.get_center().y)
+	var reserva := Relevo.no_chao(area.get_center().x + 12.0, area.get_center().y)
 	for tentativa in 80:
 		var p := Vector2(randf_range(area.position.x, area.end.x), randf_range(area.position.y, area.end.y))
 		if floresta and floresta._distancia_da_trilha(p) < LONGE_DA_TRILHA:
 			continue
 		if Floresta.reservado(p) or not _desimpedido(p, floresta):
 			continue
-		var onde := Vector3(p.x, 0.05, p.y)
+		var onde := Relevo.no_chao(p.x, p.y)
 		if distancia > 0.0 and onde.distance_to(evitar) < distancia:
 			continue
 		if tentativa < 60 and outros.any(func(o): return o.distance_to(onde) < 16.0):
@@ -114,6 +111,6 @@ static func ponto_perto(centro: Vector3, floresta: Floresta) -> Vector3:
 	for tentativa in 20:
 		var p := Vector2(centro.x + randf_range(-3.5, 3.5), centro.z + randf_range(-3.5, 3.5))
 		if not Floresta.reservado(p) and _desimpedido(p, floresta):
-			return Vector3(p.x, 0.05, p.y)
+			return Relevo.no_chao(p.x, p.y)
 	return centro
 

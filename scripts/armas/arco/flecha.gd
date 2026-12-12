@@ -209,7 +209,7 @@ func _impacto(ponto: Vector3, inimigo: bool) -> void:
 	Efeitos.onda(mundo, ponto, -velocidade.normalized(), cor, 0.8 + carga * 1.4)
 	if super_flecha:
 		Efeitos.raizes(mundo, ponto)
-		Efeitos.onda(mundo, Vector3(ponto.x, 0.08, ponto.z), Vector3.UP, cor, 3.0, 0.5)
+		Efeitos.onda(mundo, Vector3(ponto.x, Relevo.altura(ponto.x, ponto.z) + 0.08, ponto.z), Vector3.UP, cor, 3.0, 0.5)
 		if arqueiro:
 			arqueiro.tremer(0.1)
 		if inimigo:

@@ -26,8 +26,14 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
 - `scripts/inimigos/`: `lobos/lobo.gd` é a base de todos; `lobos/poder_raro.gd` os golpes dos lobos;
   `especies.gd` ficha e golpes dos outros; `monstro.gd` a cabeça deles; `corpos/` humanoide e criatura;
   `povoador.gd` onde cada região nasce; `divindades.gd`; `ninhos.gd` os lobos da floresta.
-- `scripts/mundo/` vila, floresta, natureza, pântano, alvos e `shaders/`. `regioes.gd` é a planta do mundo
-  (retângulos, paredes e passagens); `regioes/` constrói cada uma; `fronteiras.gd`; `atmosfera.gd` o clima.
+- `scripts/mundo/` o mundo (redondo, vila no centro, raio jogável 622 m; ver `docs/mapa-novo.md`):
+  `relevo.gd` é a planta (onde fica cada lugar, altura do chão em qualquer ponto, estradas, biomas, zona segura);
+  `terreno.gd` faz o chão com colisão, água, lava e a parede invisível da borda; `vegetacao.gd` árvores/pedras/capim
+  por bioma; `obra.gd` monta construções com as peças do kit (`assets/3d/construcao/`); `cidade.gd` Oakhaven;
+  `floresta.gd` a toca e detalhes; `regioes/` uma classe por lugar (ironford, mistwatch, anoes, fogo, gelo...);
+  `mundo_aberto.gd` junta tudo; `atmosfera.gd` o clima por bioma; `shaders/`.
+  **Tudo que anda ou nasce usa `Relevo.altura(x, z)` / `Relevo.no_chao(x, z)` pra y.** Cache do relevo e das cores
+  em `%APPDATA%\Godot\app_userdata\RPG Medieval\` (`relevo.cache`, `cores.cache`; refaz sozinho se o código mudar).
 - `scripts/interface/` HUD, ficha do Tab, aba Maestria, roda, mapa. `scripts/itens/` itens, saque e Forja.
 - `scripts/npcs/` armeiro, comerciantes (ferreiro, alquimista), `povo.gd` (moradores das 4 cidades e a conversa) e
   `morador.gd` (corpo e passeio). `scripts/missoes/missoes.gd` as missões e regras (morador novo = uma linha em
@@ -35,6 +41,9 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
 - Foto de cidade/conversa: `--povo=cidade`, `--falar=pessoa`, `--missoes=a,b`, `--ficha=missoes`.
 - Golpe de inimigo novo: uma entrada em `especies.gd` (o teste força todos, um por um).
 - Foto de inimigos: `--monstro=id,nivel,metros;id,nivel,metros`. Sem os bandos: `--sem-bandos`.
+- Foto de qualquer lugar: `--camera=x,y,z,ax,ay,az` (câmera livre, sem HUD), `--semnevoa` (sem névoa, vista do alto),
+  `--mapa` (abre o M). Peças 3D: `assets/3d/construcao/` e `assets/3d/natureza/` (Quaternius, CC0).
+- Os testes rodam num campo plano em (3000, 0, 0), fora da grade do relevo, mais o mundo de verdade montado.
 - **O repositório fica privado** (há modelos com licença que proíbe repassar: ver `assets/3d/LICENCAS.txt`).
 - `data/` dados. `assets/` modelos, texturas, sons. `tools/` geradores. `tests/` testes.
 - `docs/plano-de-integracao.md` **o que está sendo construído agora** (marcar o que ficar pronto);
@@ -101,8 +110,8 @@ Organização por assunto (11/12/2026). `scripts/main.gd` monta o mundo; o resto
 ## Estado em 10/12/2026 (noite)
 - **Salvar no GitHub a cada etapa** (pedido do José): commit + `git push origin master`.
 - Visão do jogo em `docs/visao-do-jogo.md`; time de agentes em `docs/agentes.md`; recomendações em `docs/estudos/`.
-- Mapa: `scripts/mundo/floresta.gd` (220x350 m, lago, toca no alto à direita), `scripts/mundo/natureza.gd` e `scripts/mundo/shaders/`
-  (árvores, capim, água e chão por código). Interface: `scripts/interface/hud.gd`, `roda.gd`, `estilo.gd`.
+- Mapa: refeito em 12/12 (redondo, relevo, vila no centro, dificuldade por anel); ver `docs/mapa-novo.md`.
+  Interface: `scripts/interface/hud.gd`, `roda.gd`, `estilo.gd`, `mapa.gd` (mapa M redondo só com nomes).
 - Magias do cajado e a tesoura das adagas são poses em `scripts/jogador/pose_armas.gd` (`MAGIAS`); adaga é dupla.
 - A nuvem ataca: carregada dá +25% de dano por 14 s.
 - Próximo: evoluções por arma (4 estágios), cidade com lojas, monstros melhores, acampamento de bandidos.

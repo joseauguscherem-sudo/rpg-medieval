@@ -1,77 +1,75 @@
 class_name TerrasDosOgros
 extends RegiaoBase
-## Terras dos ogros, ao lado dos elfos: cabanas brutas de tronco, totens de ossos, arena e fossos.
+## Ermo dos Ogros: choças enormes de couro e osso em volta de uma fogueira gigante, totens,
+## paliçadas tortas, jaulas e ossadas.
 
 
 func montar() -> void:
-	var tronco := textura("madeira", 1.2, Color(0.62, 0.5, 0.38))
-	var pedra := textura("rocha", 2.6, Color(0.88, 0.76, 0.6))
-	var osso := cor(Color("#ded2b4"))
-	var couro := textura("parede", 1.6, Color(0.62, 0.45, 0.3))
-	chao(ret(), textura("grama", 4.0, Color(0.74, 0.62, 0.38)), 0.012)
-	var terra := textura("grama", 3.0, Color(0.6, 0.44, 0.3))
-	chao(Rect2(196, -475, 8, 75), terra, 0.02)
-	chao(Rect2(61, -474, 143, 8), terra, 0.022)
+	var m := centro()
+	var couro := Obra.reboco().duplicate() as BaseMaterial3D
+	couro.albedo_color *= Color(0.55, 0.37, 0.24)
+	var osso := cor(Color("#d8ccac"))
+	var madeira := Obra.madeira()
+	for c: Array in [[Vector2(-19, -13), 1.0], [Vector2(-3, -24), 1.35], [Vector2(18, -16), 1.0], [Vector2(21, 12), 0.95], [Vector2(-18, 16), 0.9]]:
+		_choca(em(m, c[0].x, c[0].y), c[1], couro, osso, madeira)
+	fogueira(em(m, 1.0, 3.0), 3.2)
+	fumaca(em(m, 1.0, 3.0, 4.0), Color(0.28, 0.24, 0.22, 0.45), 1.6, 1.8, 8.0, 500.0, 34)
+	for p in [Vector2(-28, 2), Vector2(30, -4), Vector2(-8, 26), Vector2(12, 28), Vector2(-34, -24), Vector2(46, 20)]:
+		_totem(em(m, p.x, p.y), madeira, osso)
+	for trecho: Array in [[Vector2(-30, -26), Vector2(-14, -34)], [Vector2(12, -34), Vector2(30, -26)], [Vector2(34, -8), Vector2(34, 14)],
+			[Vector2(-34, 8), Vector2(-28, 24)]]:
+		palicada(em(m, trecho[0].x, trecho[0].y), em(m, trecho[1].x, trecho[1].y), 3.6, Color(0.72, 0.6, 0.5))
+	adereco("Cage_Small", em(m, 8.0, 18.0), 0.8, 3.6, Vector3(2.0, 2.4, 2.0))
+	adereco("Cauldron", em(m, 5.0, 1.0), 0.0, 2.4, Vector3(1.8, 1.8, 1.8))
+	for i in 60:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(5.0, 55.0)
+		var o := peca(cilindro_mesh(0.09, 0.09, _rng.randf_range(0.5, 1.3), 5), em(m, cos(a) * r, sin(a) * r, 0.1), osso, 45.0, false)
+		o.rotation = Vector3(PI / 2.0, _rng.randf() * TAU, 0)
+	_costelas(em(m, -26.0, -2.0), osso)
+	placa(em(m, -62.0, -8.0), "Ermo dos Ogros")
 
-	# cabanas de tronco empilhado com telhado de couro
-	var cabanas := [[Vector3(150, 0, -440), 0.3], [Vector3(172, 0, -510), -0.5], [Vector3(235, 0, -440), PI + 0.4],
-		[Vector3(112, 0, -508), 1.2], [Vector3(264, 0, -505), -1.0], [Vector3(110, 0, -432), 2.4]]
-	for c: Array in cabanas:
-		var base: Vector3 = c[0]
-		var giro: float = c[1]
-		solido(forma_caixa(Vector3(8.0, 4.0, 7.0)), base + Vector3(0, 2.0, 0), giro)
-		for nivel in 6:
-			for lado in [-1.0, 1.0]:
-				var tora := peca(cilindro_mesh(0.36, 0.36, 8.6, 7), base + Vector3(0, 0.36 + nivel * 0.68, lado * 3.4).rotated(Vector3.UP, giro), tronco)
-				tora.rotation = Vector3(0, giro, PI / 2.0)
-				var outra := peca(cilindro_mesh(0.36, 0.36, 7.4, 7), base + Vector3(lado * 3.9, 0.7 + nivel * 0.68, 0).rotated(Vector3.UP, giro), tronco)
-				outra.rotation = Vector3(PI / 2.0, giro, 0)
-		var cume := PrismMesh.new()
-		cume.size = Vector3(10.0, 3.4, 8.6)
-		peca(cume, base + Vector3(0, 5.9, 0), couro).rotation.y = giro
-		peca(caixa_mesh(Vector3(2.0, 3.0, 0.4)), base + Vector3(0, 1.5, 3.7).rotated(Vector3.UP, giro), cor(Color("#1a120c")), 80.0, false).rotation.y = giro
 
-	# totens de ossos e rochas
-	for p in [Vector3(185, 0, -420), Vector3(216, 0, -420), Vector3(130, 0, -478), Vector3(215, 0, -495), Vector3(80, 0, -458)]:
-		cilindro(0.35, 0.5, 5.0, p + Vector3(0, 2.5, 0), tronco)
-		for i in 3:
-			var braco := peca(cilindro_mesh(0.1, 0.16, 2.4 - i * 0.4, 5), p + Vector3(0, 2.4 + i * 0.9, 0), osso, 100.0)
-			braco.rotation.z = PI / 2.0
-		var cranio := SphereMesh.new()
-		cranio.radius = 0.55
-		cranio.height = 0.95
-		peca(cranio, p + Vector3(0, 5.4, 0), osso, 110.0)
+## Choça cônica de couro com varas cruzadas no topo e presas na entrada.
+func _choca(p: Vector3, e: float, couro: Material, osso: Material, madeira: Material) -> void:
+	var raio := 4.6 * e
+	var alto := 6.2 * e
+	peca(cilindro_mesh(0.5 * e, raio, alto, 9), p + Vector3(0, alto / 2.0 - 0.2, 0), couro, 400.0)
+	var meio := Relevo.LUGARES["ogros"]["c"] as Vector2
+	var para := Vector3(meio.x - p.x, 0, meio.y - p.z).normalized()
+	for i in 6:
+		var a := TAU * i / 6.0
+		var vara := peca(cilindro_mesh(0.12, 0.16, alto * 1.25, 5), p + Vector3(cos(a) * raio * 0.42, alto * 0.64, sin(a) * raio * 0.42), madeira, 300.0)
+		vara.basis = Basis(Vector3(-sin(a), 0, cos(a)), atan2(raio * 0.82, alto * 1.25))
+	var giro := atan2(para.x, para.z)
+	var boca := peca(caixa_mesh(Vector3(2.2 * e, 2.9 * e, 0.3)), p + para * (raio * 0.74) + Vector3(0, 1.4 * e, 0), cor(Color("#140d08")), 120.0, false)
+	boca.rotation.y = giro
+	for s in [-1.0, 1.0]:
+		var presa := peca(cilindro_mesh(0.0, 0.24 * e, 3.2 * e, 6), p + para * (raio * 0.84) + Basis(Vector3.UP, giro) * Vector3(s * 1.5 * e, 1.5 * e, 0), osso, 200.0)
+		presa.basis = Basis(Vector3.UP, giro) * Basis(Vector3.BACK, s * 0.28)
+	solido(forma_cilindro(raio * 0.82, alto), p + Vector3(0, alto / 2.0, 0))
+
+
+func _totem(p: Vector3, madeira: Material, osso: Material) -> void:
+	cilindro(0.35, 0.5, 5.6, p + Vector3(0, 2.8, 0), madeira, true, 7)
+	for i in 3:
+		var braco := peca(cilindro_mesh(0.1, 0.17, 2.6 - i * 0.5, 5), p + Vector3(0, 2.7 + i * 1.0, 0), osso, 150.0)
+		braco.rotation = Vector3(0, i * 0.7, PI / 2.0)
+	var cranio := SphereMesh.new()
+	cranio.radius = 0.55
+	cranio.height = 0.95
+	peca(cranio, p + Vector3(0, 6.0, 0), osso, 200.0)
+	for s in [-1.0, 1.0]:
+		var chifre := peca(cilindro_mesh(0.0, 0.14, 1.1, 5), p + Vector3(s * 0.6, 6.4, 0), osso, 150.0)
+		chifre.rotation.z = -s * 0.8
+
+
+## Ossada gigante (de algo que os ogros comeram).
+func _costelas(p: Vector3, osso: Material) -> void:
+	for i in 6:
 		for s in [-1.0, 1.0]:
-			var chifre := peca(cilindro_mesh(0.0, 0.18, 1.1, 5), p + Vector3(s * 0.6, 5.9, 0), osso, 100.0)
-			chifre.rotation.z = -s * 0.8
-
-	# arena: anel de rochas em volta de um fosso de terra batida
-	var arena := Vector3(255, 0, -470)
-	chao(Rect2(arena.x - 14, arena.z - 14, 28, 28), terra, 0.05)
-	peca(cilindro_mesh(13.0, 13.0, 0.04, 40), arena + Vector3(0, 0.07, 0), textura("grama", 3.0, Color(0.42, 0.28, 0.2)), 130.0, false)
-	for i in 26:
-		var a := TAU * i / 26.0
-		if absf(wrapf(a - PI, -PI, PI)) < 0.4:
-			continue
-		var p := arena + Vector3(cos(a), 0, sin(a)) * 15.0
-		var e := _rng.randf_range(1.2, 2.2)
-		var pedregulho := peca(Natureza.pedregulho(i % 3), p + Vector3(0, e * 0.5, 0), Natureza.material_rocha(0.2), 130.0)
-		pedregulho.scale = Vector3(e, e * 1.4, e)
-		solido(forma_cilindro(e * 0.8, 3.0), p + Vector3(0, 1.5, 0))
-		if i % 4 == 0:
-			var estaca := peca(cilindro_mesh(0.0, 0.2, 2.8, 5), p + Vector3(0, e + 1.6, 0), osso, 100.0)
-			estaca.rotation.z = _rng.randf_range(-0.3, 0.3)
-
-	for p in [Vector3(160, 0, -455), Vector3(228, 0, -455), Vector3(120, 0, -465), Vector3(255, 0, -470)]:
-		fogueira(p, 1.8)
-	for i in 26:
-		var onde := Vector3(_rng.randf_range(110, 270), 0, _rng.randf_range(-520, -420))
-		if absf(onde.x - 200) < 7 or absf(onde.z + 470) < 7:
-			continue
-		adereco(["Barrel", "Crate_Wooden", "Bag", "Cage_Small", "Vase_Rubble_Medium"][i % 5], onde, _rng.randf() * TAU, 2.2, Vector3(1.4, 1.6, 1.4))
-
-	var livres := [Rect2(192, -480, 16, 80), Rect2(61, -478, 145, 16), Rect2(arena.x - 18, arena.z - 18, 36, 36), Rect2(100, -520, 185, 105)]
-	espalhar(Natureza.pinheiro(2), 130, ret().grow(-4), Vector2(1.1, 1.8), 130.0, livres, 0.4)
-	espalhar(Natureza.pedregulho(2), 90, ret().grow(-3), Vector2(0.4, 1.8), 90.0, livres.slice(0, 3), 0.7)
-	espalhar(Natureza.capim(), 1200, ret().grow(-2), Vector2(0.8, 1.8), 32.0, livres.slice(0, 2), 0.0, folhagem(1.5, Color(0.9, 0.7, 0.35)))
-	placa(Vector3(205, 0, -406), "Terras dos Ogros")
+			var costela := peca(cilindro_mesh(0.05, 0.22, 3.4 - absf(i - 2.5) * 0.35, 5), p + Vector3(s * 1.0, 1.3, i * 1.1), osso, 200.0)
+			costela.rotation.z = s * 0.65
+	var espinha := peca(cilindro_mesh(0.24, 0.24, 7.6, 6), p + Vector3(0, 0.25, 2.8), osso, 200.0)
+	espinha.rotation.x = PI / 2.0
+	solido(forma_caixa(Vector3(2.6, 2.4, 7.0)), p + Vector3(0, 1.2, 2.8))

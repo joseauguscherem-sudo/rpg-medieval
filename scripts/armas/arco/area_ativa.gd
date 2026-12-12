@@ -75,7 +75,7 @@ func _physics_process(delta: float) -> void:
 static func enredar(mundo: Node, ponto: Vector3, nivel: int, dano_flecha: float) -> void:
 	var quantos := 4 if nivel >= 20 else 2 if nivel >= 10 else 1
 	var evoluida := nivel >= 10          # a partir daqui: lentidão e veneno
-	Efeitos.onda(mundo, Vector3(ponto.x, 0.1, ponto.z), Vector3.UP, Efeitos.VERDE, 3.0, 0.4)
+	Efeitos.onda(mundo, Vector3(ponto.x, Relevo.altura(ponto.x, ponto.z) + 0.1, ponto.z), Vector3.UP, Efeitos.VERDE, 3.0, 0.4)
 	for lobo in Alvos.perto(mundo, ponto, 3.0).slice(0, quantos):
 		lobo.enredar(3.0, evoluida, dano_flecha * 0.12 if evoluida else 0.0)
 

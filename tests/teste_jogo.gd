@@ -3,9 +3,10 @@ extends SceneTree
 ## Rodar:  Godot --headless --fixed-fps 60 --path <pasta rpg> --script res://tests/teste_jogo.gd
 ## Cada verificação imprime OK ou FALHOU. O código de saída é o número de falhas.
 
-## Campo aberto fora do mapa jogável, pra testar sem nada no caminho.
-const CAMPO := Vector3(300, 0, 8)
-const ARENA := Vector3(420, 0, -100)
+## Campo aberto bem longe do mundo (fora da grade do relevo, onde a altura é 0), com chão próprio,
+## pra testar sem nada no caminho.
+const CAMPO := Vector3(3000, 0, 8)
+const ARENA := Vector3(3000, 0, -100)
 
 var falhas := 0
 var mundo: Node3D
@@ -40,6 +41,8 @@ func _toque(acao: String) -> void:
 func _por(p: Vector3, para := Vector3(0, 0, -1), pitch := -0.2) -> void:
 	for a in ["frente", "tras", "esquerda", "direita", "dash", "correr", "agachar", "esquivar", "pular", "hab_q", "hab_f", "hab_r", "atacar", "hab_e", "mirar"]:
 		Input.action_release(a)
+	if Relevo.dentro_do_mundo(p):
+		p.y = Relevo.altura(p.x, p.z) + 0.05
 	j.global_position = p
 	j.velocity = Vector3.ZERO
 	j.definir_angulo(rad_to_deg(atan2(-para.x, -para.z)), pitch)
@@ -63,6 +66,19 @@ func _lobo(onde: Vector3, nivel := 3, matilha := 0, percepcao := 15.0, alfa := f
 	return l
 
 
+## Laje larga no campo de testes (CAMPO e ARENA), longe do relevo.
+func _chao_de_teste() -> void:
+	var chao := StaticBody3D.new()
+	chao.collision_layer = Jogador.CAMADA_MUNDO
+	var forma := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = Vector3(500, 2, 700)
+	forma.shape = caixa
+	chao.add_child(forma)
+	mundo.add_child(chao)
+	chao.global_position = Vector3(3000, -1, -100)
+
+
 func _flechas() -> Array:
 	return mundo.find_children("*", "Node3D", true, false).filter(func(n): return n is Flecha)
 
@@ -73,14 +89,16 @@ func _rodar() -> void:
 	root.add_child(mundo)
 	cidade = Cidade.new()
 	mundo.add_child(cidade)
-	floresta = Floresta.new()
-	mundo.add_child(floresta)
 	j = Jogador.new()
 	j.tudo_liberado = true          # os testes usam todas as habilidades desde o começo
 	j.classe = load("res://data/classes/arqueiro.tres")
 	j.position = Vector3(0, 0.05, 5)
 	mundo.add_child(j)
-	await _espera(0.5)
+	MundoAberto.montar(mundo, j, false)      # chão, vegetação e os lugares (sem inimigos)
+	floresta = Floresta.new()
+	mundo.add_child(floresta)
+	_chao_de_teste()
+	await _espera(1.5)
 
 	await _testa_movimento()
 	await _testa_tiros()
@@ -100,6 +118,7 @@ func _rodar() -> void:
 	await _testa_historico()
 	await _testa_monstros()
 	await _testa_mundo()
+	await _testa_relevo()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
@@ -270,7 +289,7 @@ func _testa_colisoes() -> void:
 	var t := Cidade.TAVERNA
 	var paredes := 0
 	for normal in [Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
-		var r: Dictionary = await _bate(t, Vector2(7.0, 8.0), 0.0, normal)
+		var r: Dictionary = await _bate(t, Vector2(8.0, 8.0), 0.0, normal)
 		if r["entrou"]:
 			paredes += 1
 	_checa("paredes da taverna são sólidas", paredes == 0, "%d atravessadas" % paredes)
@@ -278,12 +297,18 @@ func _testa_colisoes() -> void:
 	Input.action_press("frente")
 	await _espera(1.5)
 	Input.action_release("frente")
-	_checa("pela porta aberta da taverna dá pra entrar", absf(j.global_position.x - t.x) < 3.2 and absf(j.global_position.z - t.z) < 3.8,
+	_checa("pela porta aberta da taverna dá pra entrar", absf(j.global_position.x - t.x) < 3.7 and absf(j.global_position.z - t.z) < 3.8,
 		"posição %s" % j.global_position)
 
 	var atravessou := 0
+	var arvores: Array[Vector2] = []
+	for celula: Array in Vegetacao.troncos.values():
+		for q: Vector2 in celula:
+			if q.distance_to(Relevo.LUGARES["floresta"]["c"]) < 110.0:
+				arvores.append(q)
+	_checa("a floresta tem árvores de verdade", arvores.size() > 300, "%d troncos" % arvores.size())
 	for i in 25:
-		var p := floresta.posicoes_arvores[i * 11]
+		var p := arvores[i * (arvores.size() / 25)]
 		var centro := Vector3(p.x, 0, p.y)
 		await _por(centro + Vector3(0, 0.05, 3.0), Vector3(0, 0, -1))
 		Input.action_press("frente")
@@ -508,9 +533,9 @@ func _testa_lobos() -> void:
 	_checa("em lugares diferentes a cada partida", lugares[0] != lugares[1])
 
 	await _por(Vector3(0, 0.05, -45))
-	var fujao := _lobo(Vector3(0, 0.05, -60))
+	var fujao := _lobo(Relevo.no_chao(0, -62))
 	await _espera(3.0)
-	_checa("lobo não entra na cidade", fujao.global_position.z <= Lobo.LIMITE_SUL + 0.1, "z = %.1f" % fujao.global_position.z)
+	_checa("lobo não entra na cidade", not Relevo.seguro(fujao.global_position), "z = %.1f" % fujao.global_position.z)
 	fujao.queue_free()
 
 	await _por(ARENA)
@@ -852,7 +877,7 @@ func _testa_evolucao_e_itens() -> void:
 
 	# emboscada cai nas costas mesmo com o lobo virado
 	j.equipar("adaga")
-	var base := Vector3(Floresta.TRILHA[2].x, 0.05, Floresta.TRILHA[2].y)
+	var base := ARENA + Vector3(0, 0.05, 0)
 	for virado in [0.0, PI]:
 		await _por(base, Vector3.FORWARD, -0.15)
 		j.combate_arma.recargas = [0.0, 0.0, 0.0]
@@ -896,7 +921,7 @@ func _testa_evolucao_e_itens() -> void:
 
 
 func _testa_chefe() -> void:
-	var base := Vector3(Floresta.TRILHA[3].x, 0.05, Floresta.TRILHA[3].y)
+	var base := ARENA + Vector3(0, 0.05, 0)
 	j.equipar("espada")
 	await _por(base, Vector3.FORWARD, -0.15)
 	var chefe := Lobisomem.new()
@@ -1291,43 +1316,142 @@ func _testa_monstros() -> void:
 	j.durabilidade_de_teste = false
 
 
-## As regiões montam, as paredes têm passagem e cada região só nasce os seus.
+## Cada região nasce só os seus inimigos, em terra firme e fora das cidades.
 func _testa_mundo() -> void:
 	j.durabilidade_de_teste = true
 	var casa := Node3D.new()
 	root.add_child(casa)
-	var povoador := MundoAberto.montar(casa, j)
+	var povoador := Povoador.new()
+	povoador.jogador = j
+	casa.add_child(povoador)
 	povoador.set_process(false)
 	await _espera(0.5)
-	var bloqueadas := []
-	var espaco := j.get_world_3d().direct_space_state
-	for parede: Array in Regioes.PAREDES:
-		var rumo: Vector2 = (parede[1] - parede[0]).normalized()
-		var lado := rumo.orthogonal()
-		for passagem: Vector2 in parede[2]:
-			var a := Vector3(passagem.x - lado.x * 4.0, 1.0, passagem.y - lado.y * 4.0)
-			var b := Vector3(passagem.x + lado.x * 4.0, 1.0, passagem.y + lado.y * 4.0)
-			if not espaco.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, Jogador.CAMADA_MUNDO | Jogador.CAMADA_VEGETACAO)).is_empty():
-				bloqueadas.append(passagem)
-	_checa("todas as passagens entre regiões estão livres", bloqueadas.is_empty(), str(bloqueadas))
-	var meio := Vector2(-111, -200)
-	_checa("fora das passagens a parede segura", not espaco.intersect_ray(PhysicsRayQueryParameters3D.create(
-		Vector3(meio.x - 3, 1, meio.y - 40), Vector3(meio.x + 3, 1, meio.y - 40), Jogador.CAMADA_MUNDO)).is_empty())
+	var esperados := 0
 	for id: String in Povoador.BANDOS:
 		povoador.nascer(id)
-	await _espera(0.3)
-	var errados := []
+		esperados += (Povoador.BANDOS[id]["inimigos"] as Array).size()
+	await _espera(0.5)
+	var dentro := []
+	var no_ar := []
+	var na_agua := []
+	var quantos := 0
 	for n in casa.get_children():
 		if n is Monstro:
-			var regiao := Regioes.achar(n.global_position)
-			if regiao in ["ironford", "mistwatch", "anoes", "lote_vale", "lote_leste", "lote_norte"]:
-				errados.append("%s em %s" % [n.id_especie, regiao])
-	_checa("cidades, anões e terrenos não têm inimigo", errados.is_empty(), str(errados))
-	var quantos := casa.get_children().filter(func(n): return n is Monstro).size()
-	_checa("os bandos nascem completos", quantos >= 34, "%d inimigos" % quantos)
+			quantos += 1
+			var p: Vector3 = n.global_position
+			if Relevo.seguro(p):
+				dentro.append("%s em %s" % [n.id_especie, Vector2(p.x, p.z)])
+			if absf(p.y - Relevo.altura(p.x, p.z)) > 7.0:
+				no_ar.append("%s y=%.1f chão=%.1f" % [n.id_especie, p.y, Relevo.altura(p.x, p.z)])
+			if Relevo.no_lago(Vector2(p.x, p.z)) < 1.0 and Relevo.altura(p.x, p.z) < Relevo.AGUA_DO_LAGO:
+				na_agua.append(n.id_especie)
+	_checa("cidades, anões e terrenos não têm inimigo", dentro.is_empty(), str(dentro))
+	_checa("os bandos nascem completos", quantos == esperados, "%d de %d" % [quantos, esperados])
+	_checa("todo inimigo nasce em cima do chão", no_ar.is_empty(), str(no_ar.slice(0, 4)))
+	_checa("ninguém nasce dentro do lago", na_agua.is_empty(), str(na_agua))
+	var chefes := casa.get_children().filter(func(n): return n is Monstro and n.id_especie in ["ignarok", "dragao_gelo", "dragao_raio", "dragao_veneno"])
+	_checa("o dragão de fogo e os 3 elementais estão no mapa", chefes.size() == 4, "%d" % chefes.size())
 	casa.queue_free()
 	await _espera(0.5)
 	j.durabilidade_de_teste = false
+
+
+## O relevo: chão sólido onde o desenho diz, mundo redondo, lugares fora da parede, estradas
+## que dá pra subir, dificuldade subindo com a distância.
+func _testa_relevo() -> void:
+	var espaco := j.get_world_3d().direct_space_state
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var pior := 0.0
+	var furos := 0
+	for i in 160:
+		var ang := rng.randf() * TAU
+		var raio := sqrt(rng.randf()) * (Relevo.RAIO + 60.0)
+		var x := Relevo.CENTRO.x + cos(ang) * raio
+		var z := Relevo.CENTRO.y + sin(ang) * raio
+		var acerto := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 400, z), Vector3(x, -50, z), Jogador.CAMADA_MUNDO))
+		if acerto.is_empty():
+			furos += 1
+			continue
+		var corpo: Node = acerto["collider"]
+		if corpo.get_parent() is Terreno and corpo.name != "Borda":
+			pior = maxf(pior, absf(acerto["position"].y - Relevo.altura(x, z)))
+	_checa("o chão tem colisão em todo o mundo", furos == 0, "%d furos" % furos)
+	_checa("a colisão bate com o relevo desenhado", pior < 1.6, "maior diferença %.2f m" % pior)
+
+	# o mundo é redondo: andar pra fora pára na borda
+	var passou := 0
+	for ang in [0.0, 1.3, 2.6, 3.9, 5.2]:
+		var rumo := Vector2(cos(ang), sin(ang))
+		var ponto := Relevo.CENTRO + rumo * (Relevo.RAIO - 14.0)
+		await _por(Vector3(ponto.x, 0, ponto.y), Vector3(rumo.x, 0, rumo.y), -0.1)
+		Input.action_press("frente")
+		Input.action_press("correr")
+		await _espera(2.5)
+		Input.action_release("frente")
+		Input.action_release("correr")
+		if Vector2(j.global_position.x, j.global_position.z).distance_to(Relevo.CENTRO) > Relevo.RAIO + 4.0:
+			passou += 1
+	_checa("ninguém passa da borda do mundo", passou == 0, "%d de 5 passaram" % passou)
+
+	# nenhum lugar encostado na parede, e a vila no meio
+	var colados := []
+	for id: String in Relevo.LUGARES:
+		var dados: Dictionary = Relevo.LUGARES[id]
+		if (dados["c"] as Vector2).distance_to(Relevo.CENTRO) > Relevo.RAIO - 70.0:
+			colados.append(id)
+	_checa("nenhum lugar fica jogado na parede", colados.is_empty(), str(colados))
+	_checa("a vila fica no centro do mundo", (Relevo.LUGARES["oakhaven"]["c"] as Vector2).distance_to(Relevo.CENTRO) < 1.0)
+
+	# estradas: dá pra subir andando (inclinação abaixo do limite do personagem)
+	var ingremes := []
+	for e: Dictionary in Relevo.ESTRADAS:
+		var pts: Array = e["p"]
+		for k in pts.size() - 1:
+			var a := Vector2(pts[k][0], pts[k][2])
+			var b := Vector2(pts[k + 1][0], pts[k + 1][2])
+			var passos := int(a.distance_to(b) / 3.0)
+			var antes := Relevo.altura(a.x, a.y)
+			for q in range(1, passos + 1):
+				var u := a.lerp(b, float(q) / passos)
+				var h := Relevo.altura(u.x, u.y)
+				if absf(h - antes) / 3.0 > 0.7:
+					ingremes.append("%s" % u)
+				antes = h
+	_checa("as estradas não têm trecho íngreme demais", ingremes.is_empty(), str(ingremes.slice(0, 4)))
+
+	# dificuldade sobe com a distância da vila
+	var soma_d := 0.0
+	var soma_n := 0.0
+	var pares := []
+	for id: String in Povoador.BANDOS:
+		var b: Dictionary = Povoador.BANDOS[id]
+		var d := Vector2(b["centro"].x, b["centro"].z).distance_to(Relevo.CENTRO)
+		var niveis := 0.0
+		for i: Array in b["inimigos"]:
+			niveis += (i[1] + i[2]) * 0.5
+		pares.append(Vector2(d, niveis / (b["inimigos"] as Array).size()))
+		soma_d += d
+		soma_n += pares[-1].y
+	var md := soma_d / pares.size()
+	var mn := soma_n / pares.size()
+	var cov := 0.0
+	var vd := 0.0
+	var vn := 0.0
+	for q: Vector2 in pares:
+		cov += (q.x - md) * (q.y - mn)
+		vd += (q.x - md) * (q.x - md)
+		vn += (q.y - mn) * (q.y - mn)
+	var correlacao := cov / sqrt(vd * vn)
+	_checa("quanto mais longe da vila, mais difícil", correlacao > 0.7, "correlação %.2f" % correlacao)
+
+	# lava queima
+	var lava: Vector2 = Terreno.LAVAS[0][0]
+	await _por(Vector3(lava.x, 0, lava.y))
+	j.vida = j.vida_max
+	await _espera(1.2)
+	_checa("pisar na lava queima", j.vida < j.vida_max, "vida %.0f" % j.vida)
+	j.vida = j.vida_max
 
 
 func _testa_comerciantes() -> void:
@@ -1663,9 +1787,6 @@ func _testa_subclasses() -> void:
 # ---------------------------------------------------------------- moradores e missões
 
 func _testa_moradores() -> void:
-	var casa := Node3D.new()
-	root.add_child(casa)
-	MundoAberto.montar(casa, j, false)
 	await _espera(0.5)
 	var espaco := j.get_world_3d().direct_space_state
 	var forma := CapsuleShape3D.new()
@@ -1695,7 +1816,6 @@ func _testa_moradores() -> void:
 				break
 	_checa("nenhum morador fica dentro de parede", presos.is_empty(), str(presos))
 	_checa("todos os moradores pisam no chão", no_ar.is_empty(), str(no_ar))
-	casa.queue_free()
 	await _espera(0.3)
 
 

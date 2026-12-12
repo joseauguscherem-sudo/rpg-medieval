@@ -26,7 +26,7 @@ func _ponto_no_chao(alcance := 25.0) -> Vector3:
 	var plano := jogador.ponto_mirado() - jogador.global_position
 	plano.y = 0.0
 	var onde := jogador.global_position + plano.limit_length(alcance)
-	onde.y = 0.0
+	onde.y = Relevo.altura(onde.x, onde.z)
 	return onde
 
 
@@ -81,8 +81,8 @@ func _magia(tipo: String, dano: float, gesto := "") -> void:
 		for n in 5:
 			var angulo := TAU * n / 5.0
 			var pos := fim + Vector3(cos(angulo) * raio * 0.67, 0, sin(angulo) * raio * 0.67)
-			Efeitos.onda(jogador.get_parent(), Vector3(pos.x, 0.1, pos.z), Vector3.UP, Color("#9cafff"), 1.7, 0.52)
-	_onda(Vector3(fim.x, 0.12, fim.z), raio)
+			Efeitos.onda(jogador.get_parent(), Vector3(pos.x, Relevo.altura(pos.x, pos.z) + 0.1, pos.z), Vector3.UP, Color("#9cafff"), 1.7, 0.52)
+	_onda(Vector3(fim.x, Relevo.altura(fim.x, fim.z) + 0.12, fim.z), raio)
 	Efeitos.onda(jogador.get_parent(), fim, -vetor.normalized(), CORES["cajado"], raio * 0.8, 0.3)
 	# o raio do clique só pega quem ele atravessa; as outras magias pegam a área
 	var alvos: Array[Lobo] = []

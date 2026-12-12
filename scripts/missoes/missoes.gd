@@ -29,7 +29,7 @@ const TODAS := {
 		"premio": {"xp": 900, "moedas": 250, "item": 2}},
 
 	"sapos": {"npc": "tobias", "nome": "Coaxar no pântano", "nivel": 7,
-		"texto": "Os sapos do pântano, lá no leste da floresta, cresceram demais. Três a menos e eu volto a pescar.",
+		"texto": "Os sapos do pântano, a leste da vila, cresceram demais. Três a menos e eu volto a pescar.",
 		"fim": "Silêncio. Que coisa boa. Leva essas poções, eu faço em casa.",
 		"obj": {"matar": "sapo", "quanto": 3}, "que": "sapos",
 		"premio": {"xp": 200, "moedas": 60, "pocoes": {"velocidade": 2}}},
@@ -51,7 +51,7 @@ const TODAS := {
 
 	# ------------------------------------------------ Ironford
 	"estrada": {"npc": "aldren", "nome": "Estrada tomada", "nivel": 12,
-		"texto": "Os bandidos fizeram acampamento a oeste da floresta e cobram pedágio de quem passa. Quero cinco a menos.",
+		"texto": "Os bandidos fizeram acampamento ao sul daqui e cobram pedágio de quem passa. Quero cinco a menos.",
 		"fim": "Os mercadores já voltaram a passar. Ironford paga o que deve.",
 		"obj": {"matar": "bandido", "quanto": 5}, "que": "bandidos",
 		"premio": {"xp": 700, "moedas": 180, "minerio": 4}},
@@ -78,7 +78,7 @@ const TODAS := {
 		"obj": {"matar": "arcanista", "quanto": 3}, "que": "arcanistas",
 		"premio": {"xp": 1700, "moedas": 400, "item": 3}},
 	"aviso": {"npc": "selene", "entrega": "durgan", "nome": "Notícias pras montanhas", "nivel": 20, "requer": "elfos",
-		"texto": "Os anões precisam saber que o bosque está se mexendo. Procura Durgan na forja, nas montanhas do oeste.",
+		"texto": "Os anões precisam saber que o bosque está se mexendo. Procura Durgan na forja, nas montanhas a noroeste.",
 		"fim": "Elfo andando de noite, é? Vou mandar trancar o portão. Obrigado, grandão.",
 		"obj": {"falar": "durgan"}, "que": "falar com Durgan",
 		"premio": {"xp": 500, "moedas": 120}},
@@ -95,7 +95,7 @@ const TODAS := {
 		"obj": {"minerio": 12}, "que": "minério",
 		"premio": {"xp": 600, "moedas": 200, "item": 3}},
 	"ogros": {"npc": "durgan", "nome": "Pedreira ocupada", "nivel": 24,
-		"texto": "Os ogros sentaram na nossa pedreira, no norte do leste. Quatro no chão e a gente volta a cavar.",
+		"texto": "Os ogros sentaram na nossa pedreira, lá pro leste. Quatro no chão e a gente volta a cavar.",
 		"fim": "HA! Quatro! Bebe comigo depois. Toma o teu.",
 		"obj": {"matar": "ogro", "quanto": 4}, "que": "ogros",
 		"premio": {"xp": 2000, "moedas": 500, "minerio": 8}},

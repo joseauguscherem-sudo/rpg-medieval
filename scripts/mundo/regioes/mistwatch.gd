@@ -1,104 +1,145 @@
 class_name Mistwatch
 extends RegiaoBase
-## Cidade sobre as águas e a névoa: casas em palafitas, torres ligadas por pontes,
-## doca arcana com faróis e o santuário da névoa. Sem inimigos.
+## Cidade sobre o lago: passarelas, casas em estacas, torres de vigia ligadas por pontes,
+## faróis, barcos e o santuário da névoa. O cais começa na margem oeste.
 
-const MEIO := Vector3(200, 0, -125)
+const PISO := 0.14
+const TOM := Color(0.72, 0.84, 0.95)
 
 
 func montar() -> void:
-	var madeira := textura("madeira", 1.6, Color(0.82, 0.8, 0.78))
-	var parede := textura("parede", 2.0, Color(0.72, 0.82, 0.9))
-	var telhado := textura("telhado", 1.8, Color(0.38, 0.62, 0.66))
-	var pedra := textura("rocha", 2.2, Color(0.86, 0.94, 1.05))
-	var arcano := brilhante(Color("#6fd6ff"), 1.8)
-	chao(ret(), textura("grama", 4.0, Color(0.74, 0.86, 0.84)), 0.011)
-	var lagoa := Rect2(MEIO.x - 62, MEIO.z - 55, 124, 110)
-	agua(lagoa, 0.04)
+	var m := Vector3(Relevo.LUGARES["mistwatch"]["c"].x, 0, Relevo.LUGARES["mistwatch"]["c"].y)
+	var o := Obra.new(71)
+	# [área em volta do meio (x, z, largura, fundo), lados com guarda-corpo: o, l, n, s]
+	var tabuados := [
+		[Rect2(-90, -3, 78, 6), "ns"],                       # cais, da margem até a praça
+		[Rect2(-12, -12, 24, 24), ""],                       # praça
+		[Rect2(-3, -52, 6, 40), "ol"],                       # pro santuário
+		[Rect2(-10, -72, 20, 20), ""],                       # santuário
+		[Rect2(-3, 12, 6, 22), "ol"],                        # pra doca
+		[Rect2(-3, 34, 34, 5), ""],                          # doca
+		[Rect2(-32, -22, 20, 10), ""], [Rect2(-32, 12, 20, 10), ""],
+		[Rect2(12, -22, 20, 10), ""], [Rect2(12, 12, 20, 10), ""],
+		[Rect2(12, -5, 18, 10), ""],
+	]
+	for t: Array in tabuados:
+		var r: Rect2 = t[0]
+		_tabuado(o, m, r, t[1])
+	o.fechar(self, 320.0)
 
-	# passarelas: da floresta (oeste) à praça, e dela pros dois outros portões
-	for tabuado in [Rect2(110, -113.5, 92, 7), Rect2(196.5, -200, 7, 147), Rect2(188, -137, 24, 24), Rect2(165, -170, 36, 5), Rect2(199, -92, 42, 5)]:
-		chao(tabuado, madeira, 0.07)
-		var passo := 7.0
-		var x := 0.0
-		while x < maxf(tabuado.size.x, tabuado.size.y):
-			var deitado: bool = tabuado.size.x > tabuado.size.y
-			for lado in [0.0, 1.0]:
-				var p := Vector3(tabuado.position.x + (x if deitado else lado * tabuado.size.x), 0.35,
-					tabuado.position.y + (lado * tabuado.size.y if deitado else x))
-				peca(cilindro_mesh(0.13, 0.16, 0.8, 6), p, madeira, 70.0)
-			x += passo
+	# casas sobre as estacas
+	for c: Array in [[Vector2(-26, -17), 0.0, 6, 6, 1], [Vector2(-26, 17), PI, 6, 6, 2], [Vector2(24, -17), 0.0, 6, 6, 2],
+			[Vector2(24, 17), PI, 6, 6, 1], [Vector2(25, 0), -PI / 2.0, 6, 8, 2]]:
+		var base := m + Vector3(c[0].x, PISO, c[0].y)
+		casa_do_kit(base, c[1], c[2], c[3], c[4], "reboco", TOM, false)
+		luz(base + Vector3(0, 2.2, 0) + Vector3(0, 0, c[3] / 2.0 + 0.6).rotated(Vector3.UP, c[1]), Color(0.55, 0.85, 1.0), 1.0, 6.0)
 
-	# casas sobre palafitas
-	for c in [[Vector3(-34, 0, -26), 0.0], [Vector3(-18, 0, -34), 0.3], [Vector3(-42, 0, 22), PI], [Vector3(-22, 0, 32), PI - 0.3],
-			[Vector3(30, 0, -30), -0.4], [Vector3(46, 0, -14), -PI / 2.0], [Vector3(34, 0, 30), PI + 0.4], [Vector3(-48, 0, -4), PI / 2.0]]:
-		var base: Vector3 = MEIO + c[0]
-		for x in [-3.0, 3.0]:
-			for z in [-2.4, 2.4]:
-				cilindro(0.22, 0.25, 2.4, base + Vector3(x, 1.2, z).rotated(Vector3.UP, c[1]) + Vector3.ZERO, madeira)
-		caixa(Vector3(8.4, 0.25, 7.0), base + Vector3(0, 2.5, 0), madeira, Vector3(0, c[1], 0))
-		casa(base + Vector3(0, 2.6, 0), 6.4, 3.4, 5.2, c[1], parede, telhado)
-		luz(base + Vector3(0, 2.0, 0) + Vector3(0, 0, 3.6).rotated(Vector3.UP, c[1]), Color(0.55, 0.85, 1.0), 1.0, 6.0)
+	_torres(m)
+	_santuario(m + Vector3(0, PISO, -62))
+	_farois(m)
+	_barcos(m)
+	for x in [-84.0, -62.0, -40.0, -18.0]:
+		for s in [-3.4, 3.4]:
+			_lanterna(m + Vector3(x, PISO, s))
+	placa(Relevo.no_chao(m.x - 94.0, m.z + 5.0, 0.0), "Mistwatch", PI / 2.0)
 
-	# torres com pontes altas
-	var topos: Array[Vector3] = []
-	for c in [Vector3(-16, 0, -18), Vector3(16, 0, -18), Vector3(16, 0, 18), Vector3(-16, 0, 18)]:
-		torre(MEIO + c, 3.0, 13.0, pedra, telhado)
-		topos.append(MEIO + c + Vector3(0, 9.0, 0))
-	for i in 4:
-		var a := topos[i]
-		var b := topos[(i + 1) % 4]
-		if i == 3:
-			continue                                   # o lado da passarela fica aberto
+
+func _tabuado(o: Obra, m: Vector3, r: Rect2, guardas: String) -> void:
+	var nx := maxi(1, roundi(r.size.x / 2.0))
+	var nz := maxi(1, roundi(r.size.y / 2.0))
+	var px := r.size.x / nx
+	var pz := r.size.y / nz
+	for i in nx:
+		for j in nz:
+			o.por("Floor_WoodDark", m + Vector3(r.position.x + (i + 0.5) * px, PISO, r.position.y + (j + 0.5) * pz), 0.0, Vector3(px / 2.0, 1, pz / 2.0))
+	var meio := m + Vector3(r.get_center().x, 0, r.get_center().y)
+	var corpo := solido(forma_caixa(Vector3(r.size.x, 0.6, r.size.y)), meio + Vector3(0, PISO - 0.3, 0))
+	marcar_no_mapa(corpo, r.size, Color(0.5, 0.4, 0.28))
+	var madeira := Obra.madeira()
+	# estacas e saia
+	for i in int(r.size.x / 4.0) + 1:
+		for borda in [r.position.y + 0.25, r.end.y - 0.25]:
+			o.tronco(0.16, 0.2, 3.0, Transform3D(Basis(), m + Vector3(r.position.x + i * r.size.x / (int(r.size.x / 4.0) + 0.001), PISO - 1.45, borda)), madeira, 6)
+	for letra in guardas:
+		var vertical := letra in ["o", "l"]
+		var comp := r.size.y if vertical else r.size.x
+		var onde := Vector3(r.position.x if letra == "o" else r.end.x, 0, r.get_center().y) if vertical \
+			else Vector3(r.get_center().x, 0, r.position.y if letra == "n" else r.end.y)
+		var tam := Vector3(0.14, 0.12, comp) if vertical else Vector3(comp, 0.12, 0.14)
+		o.bloco(tam, Transform3D(Basis(), m + onde + Vector3(0, PISO + 0.95, 0)), madeira)
+		for i in int(comp / 2.5) + 1:
+			var f := -comp / 2.0 + i * comp / int(comp / 2.5)
+			o.bloco(Vector3(0.16, 1.0, 0.16), Transform3D(Basis(), m + onde + Vector3(0 if vertical else f, PISO + 0.5, f if vertical else 0)), madeira)
+		solido(forma_caixa(Vector3(tam.x, 1.1, tam.z)), m + onde + Vector3(0, PISO + 0.55, 0))
+
+
+## Quatro torres nos cantos da praça, com pontes no alto.
+func _torres(m: Vector3) -> void:
+	var cantos := [Vector3(-12, 0, -17), Vector3(12, 0, -17), Vector3(12, 0, 17), Vector3(-12, 0, 17)]
+	for c: Vector3 in cantos:
+		torre_de_pedra(m + c + Vector3(0, PISO - 1.4, 0), 5, 0.0, true, TOM, 700.0)
+	var madeira := Obra.madeira()
+	for i in 3:
+		var a: Vector3 = m + cantos[i] + Vector3(0, 10.6, 0)
+		var b: Vector3 = m + cantos[(i + 1) % 4] + Vector3(0, 10.6, 0)
 		var meio := (a + b) * 0.5
 		var giro := atan2(-(b - a).z, (b - a).x)
-		caixa(Vector3(a.distance_to(b) - 5.0, 0.35, 2.2), meio, madeira, Vector3(0, giro, 0), false)
+		var comp := a.distance_to(b) - 4.4
+		caixa(Vector3(comp, 0.3, 1.8), meio, madeira, Vector3(0, giro, 0), false)
 		for s in [-1.0, 1.0]:
-			caixa(Vector3(a.distance_to(b) - 5.0, 0.18, 0.15), meio + Vector3(0, 0.9, s * 1.0).rotated(Vector3.UP, giro), madeira, Vector3(0, giro, 0), false)
+			caixa(Vector3(comp, 0.14, 0.12), meio + Vector3(0, 0.9, s * 0.85).rotated(Vector3.UP, giro), madeira, Vector3(0, giro, 0), false)
+		luz(meio + Vector3(0, 1.4, 0), Color(0.5, 0.85, 1.0), 1.2, 9.0)
 
-	# doca arcana e faróis
-	for f in [Vector3(52, 0, 38), Vector3(-52, 0, -44)]:
-		var base: Vector3 = MEIO + f
-		cilindro(2.0, 3.0, 11.0, base + Vector3(0, 5.5, 0), pedra)
-		peca(cilindro_mesh(2.6, 2.6, 0.5, 12), base + Vector3(0, 11.2, 0), pedra)
-		peca(cilindro_mesh(0.0, 1.0, 2.0, 6), base + Vector3(0, 12.6, 0), arcano, 150.0, false)
-		peca(cilindro_mesh(1.0, 0.0, 1.0, 6), base + Vector3(0, 11.1 + 0.5, 0), arcano, 150.0, false)
-		luz(base + Vector3(0, 12.5, 0), Color(0.45, 0.85, 1.0), 3.0, 22.0)
-	chao(Rect2(MEIO.x + 24, MEIO.z + 36, 22, 4), madeira, 0.08)
-	for i in 3:
-		var barco := MEIO + Vector3(28 + i * 7, 0.25, 43)
-		caixa(Vector3(1.8, 0.5, 4.6), barco, madeira, Vector3(0, 0.1 * i, 0), false)
-		peca(cilindro_mesh(0.06, 0.08, 3.2, 6), barco + Vector3(0, 1.7, 0), madeira, 90.0)
 
-	# santuário da névoa: círculo de pedras com um cristal no meio
-	var santuario := MEIO + Vector3(0, 0, -45)
-	chao(Rect2(santuario.x - 10, santuario.z - 10, 20, 20), textura("pedras", 3.0, Color(0.8, 0.9, 1.0)), 0.09)
+func _santuario(onde: Vector3) -> void:
+	var pedra := pedra_tingida(Color(0.8, 0.95, 1.1))
+	var arcano := brilhante(Color("#6fd6ff"), 1.8)
 	for i in 9:
 		var a := TAU * i / 9.0
-		if absf(sin(a)) < 0.35 and cos(a) < 0.0:
-			continue
-		var p := santuario + Vector3(cos(a), 0, sin(a)) * 8.0
-		caixa(Vector3(1.0, 4.2, 1.0), p + Vector3(0, 2.1, 0), pedra, Vector3(0, -a, 0))
-		peca(cilindro_mesh(0.0, 0.3, 0.6, 4), p + Vector3(0, 4.6, 0), arcano, 90.0, false)
-	peca(cilindro_mesh(0.0, 1.0, 2.6, 6), santuario + Vector3(0, 3.0, 0), arcano, 150.0, false)
-	peca(cilindro_mesh(1.0, 0.0, 1.2, 6), santuario + Vector3(0, 1.1, 0), arcano, 150.0, false)
-	luz(santuario + Vector3(0, 3.0, 0), Color(0.5, 0.85, 1.0), 2.4, 14.0)
-	var nevoa := Efeitos.particulas(Color(0.8, 0.92, 1.0, 0.35), 90, 26.0, 0.25, 0.7)
-	nevoa.gravity = Vector3.ZERO
-	nevoa.lifetime = 6.0
-	nevoa.position = MEIO + Vector3(0, 0.6, -30)
-	nevoa.visibility_range_end = 90.0
-	add_child(nevoa)
+		if sin(a) < -0.0 and absf(cos(a)) < 0.4:
+			pass
+		if absf(wrapf(a - PI / 2.0, -PI, PI)) < 0.45:
+			continue                                   # a entrada, virada pro cais
+		var p := onde + Vector3(cos(a), 0, sin(a)) * 8.2
+		caixa(Vector3(1.0, 4.4, 0.8), p + Vector3(0, 2.2, 0), pedra, Vector3(0, -a, 0))
+		peca(cilindro_mesh(0.0, 0.32, 0.65, 4), p + Vector3(0, 4.8, 0), arcano, 200.0, false)
+	cilindro(1.4, 1.8, 0.8, onde + Vector3(0, 0.4, 0), pedra)
+	cristal(onde + Vector3(0, 1.4, 0), 3.4, Color("#6fd6ff"))
+	luz(onde + Vector3(0, 3.4, 0), Color(0.5, 0.85, 1.0), 2.6, 15.0)
+	var motes := Efeitos.particulas(Color(0.65, 0.9, 1.0, 0.8), 40, 7.0, 0.2, 0.09)
+	motes.gravity = Vector3(0, 0.3, 0)
+	motes.lifetime = 5.0
+	motes.position = onde + Vector3(0, 0.6, 0)
+	motes.visibility_range_end = 80.0
+	add_child(motes)
 
-	# banca da alquimista na praça
-	var banca := MEIO + Vector3(-6, 0, -2)
-	adereco("Table_Large", banca, 0.0, 1.0, Vector3(2.4, 1.0, 1.0))
-	adereco("Cauldron", banca + Vector3(-2.2, 0, -0.4), 0.0, 1.1, Vector3(0.9, 1.0, 0.9))
-	adereco("Bookcase_2", banca + Vector3(0.6, 0, -2.2), 0.0, 1.0, Vector3(1.6, 2.2, 0.5))
-	for i in 4:
-		adereco(["Potion_1", "Potion_2", "SmallBottles_1", "Potion_1"][i], banca + Vector3(-0.8 + i * 0.5, 0.92, 0.1), i * 1.3, 1.3)
 
-	placa(Vector3(122, 0, -104), "Mistwatch", -PI / 2.0)
-	var fora := [lagoa.grow(3.0), Rect2(110, -120, 40, 22), Rect2(190, -205, 20, 24), Rect2(190, -66, 20, 14)]
-	espalhar(Natureza.betula(), 60, ret().grow(-5), Vector2(0.9, 1.3), 130.0, fora, 0.2)
-	espalhar(Natureza.capim(), 900, lagoa.grow(2.0), Vector2(1.2, 2.2), 36.0, [lagoa.grow(-6.0), Rect2(190, -200, 20, 147), Rect2(110, -118, 95, 16)])
+func _farois(m: Vector3) -> void:
+	var arcano := brilhante(Color("#6fd6ff"), 2.2)
+	for f in [Vector3(56, 0, 46), Vector3(46, 0, -50)]:
+		var base: Vector3 = m + f
+		base.y = minf(Relevo.altura(base.x, base.z), Relevo.AGUA_DO_LAGO) - 0.4
+		cilindro(1.8, 3.0, 14.0, base + Vector3(0, 7.0, 0), pedra_tingida(TOM), true, 10, 700.0)
+		peca(cilindro_mesh(2.5, 2.5, 0.5, 12), base + Vector3(0, 14.1, 0), pedra_tingida(TOM), 600.0)
+		peca(cilindro_mesh(0.0, 1.0, 2.0, 6), base + Vector3(0, 15.6, 0), arcano, 700.0, false)
+		peca(cilindro_mesh(1.0, 0.0, 1.0, 6), base + Vector3(0, 14.1 + 0.5, 0), arcano, 700.0, false)
+		luz(base + Vector3(0, 15.5, 0), Color(0.45, 0.85, 1.0), 3.5, 26.0)
+
+
+func _barcos(m: Vector3) -> void:
+	var madeira := Obra.madeira()
+	var o := Obra.new(73)
+	for b: Array in [[Vector2(12, 42), 0.2], [Vector2(22, 43), -0.15], [Vector2(32, 36), 1.3], [Vector2(-40, 8), 0.1], [Vector2(-66, -8), -0.3]]:
+		var t := Transform3D(Basis(Vector3.UP, b[1]), m + Vector3(b[0].x, Relevo.AGUA_DO_LAGO + 0.18, b[0].y))
+		o.bloco(Vector3(1.7, 0.32, 3.6), t, madeira)
+		for s in [-1.0, 1.0]:
+			o.bloco(Vector3(0.14, 0.5, 3.6), t * Transform3D(Basis(), Vector3(s * 0.85, 0.35, 0)), madeira)
+			o.tronco(0.03, 0.85, 1.4, t * Transform3D(Basis(Vector3.RIGHT, s * PI / 2.0), Vector3(0, 0.2, s * 2.4)), madeira, 4)
+		o.tronco(0.06, 0.08, 3.4, t * Transform3D(Basis(), Vector3(0, 1.8, 0.2)), madeira, 6)
+		o.bloco(Vector3(1.7, 1.5, 0.05), t * Transform3D(Basis(), Vector3(0, 2.4, 0.2)), Obra.reboco())
+	o.fechar(self, 260.0)
+
+
+func _lanterna(p: Vector3) -> void:
+	peca(cilindro_mesh(0.07, 0.1, 2.2, 6), p + Vector3(0, 1.1, 0), Obra.madeira(), 80.0)
+	peca(caixa_mesh(Vector3(0.28, 0.34, 0.28)), p + Vector3(0, 2.35, 0), cor(Color(0.6, 0.9, 1.0), true), 90.0, false)

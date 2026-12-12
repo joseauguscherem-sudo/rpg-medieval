@@ -240,7 +240,7 @@ func _voar(delta: float) -> void:
 			_atingidos[alvo] = true
 			alvo.receber_flecha(22.0 * _jogador.multiplicador_dano(), global_position)
 	# perto do chão ela nivela e segue reta, pra atravessar a fila
-	if direcao.y < 0.0 and global_position.y <= 0.9:
+	if direcao.y < 0.0 and global_position.y <= Relevo.altura(global_position.x, global_position.z) + 0.9:
 		direcao = Vector3(direcao.x, 0.0, direcao.z).normalized()
 		quaternion = Quaternion(Vector3.UP, direcao)
 	if _andou >= 34.0 or not parede.is_empty():

@@ -478,6 +478,9 @@ func _ready() -> void:
 	combate_arma.jogador = self
 	collision_layer = CAMADA_JOGADOR
 	collision_mask = CAMADA_MUNDO | CAMADA_VEGETACAO | CAMADA_INIMIGOS
+	floor_snap_length = 0.55            # gruda no chão descendo morro
+	floor_max_angle = deg_to_rad(47.0)
+	floor_constant_speed = true
 	ponto_inicial = position
 	_aplicar_nivel()
 	vigor_max = classe.vigor * 10.0
@@ -544,7 +547,7 @@ func _montar_camera() -> void:
 	camera = Camera3D.new()
 	camera.fov = FOV_NORMAL
 	camera.near = 0.04
-	camera.far = 260.0
+	camera.far = 1600.0          # montanhas e torres de longe aparecem na névoa
 	camera.h_offset = OMBRO_NORMAL
 	braco.add_child(camera)
 	camera.current = true
@@ -1145,7 +1148,7 @@ func superficie_segura(de: Vector3, ate: Vector3) -> Variant:
 	if batida.is_empty() or batida.normal.y < 0.62:
 		return null
 	var destino: Vector3 = batida.position + Vector3.UP * 0.045
-	if absf(global_position.x) < Regioes.LIMITES.end.x and not Regioes.dentro_do_mundo(destino):
+	if Relevo.dentro_do_mundo(global_position) and not Relevo.dentro_do_mundo(destino):
 		return null
 	return destino if _espaco_para_capsula(destino) else null
 
@@ -1172,27 +1175,24 @@ func _voar(dir: Vector3, i: Dictionary, delta: float) -> void:
 	var subida := 3.9 if i["subir"] or (_voo_iniciou and not baixando) else (-4.0 if baixando else 0.0)
 	if baixando:
 		_descida = maxf(0.0, _descida - 4.0 * delta)
-	var teto := nuvem.teto()
+	var solo := Relevo.altura(global_position.x, global_position.z)
+	if not baixando and global_position.y < solo + 1.1:
+		subida = maxf(subida, 2.5)                 # a nuvem acompanha o morro
+	var teto := solo + nuvem.teto()
 	if global_position.y >= teto and subida >= 0:
 		subida = clampf((teto - global_position.y) * 4.0, -3.5, subida)
 	if subida < 0.0 and is_on_floor():
 		_encerrar_voo()
 		return
-	if global_position.y > ponto_inicial.y + 0.9:
+	if global_position.y > solo + 0.9:
 		_voo_iniciou = false
 	if enraizado > 0.0:
 		dir = Vector3.ZERO
 		subida = 0.0
 	var vel := dir * 7.2
 	# a nuvem não passa por cima das paredes entre as regiões
-	if Regioes.dentro_do_mundo(global_position) and not Regioes.dentro_do_mundo(global_position + vel * 0.25, 0.2):
+	if Relevo.dentro_do_mundo(global_position) and not Relevo.dentro_do_mundo(global_position + vel * 0.25):
 		vel = Vector3.ZERO
-	for parede: Array in Regioes.PAREDES:
-		var agora := Vector2(global_position.x, global_position.z)
-		var depois := agora + Vector2(vel.x, vel.z) * 0.25
-		var cruza: Variant = Geometry2D.segment_intersects_segment(agora, depois, parede[0], parede[1])
-		if cruza != null and not parede[2].any(func(p): return p.distance_to(cruza) < Regioes.LARGURA / 2.0):
-			vel = Vector3.ZERO
 	velocity = velocity.move_toward(Vector3(vel.x, subida, vel.z), 29.0 * delta)
 	if dir.length_squared() > 0.04:
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 14.0 * delta))
@@ -1498,7 +1498,7 @@ func _lancar_area(onde: Vector3) -> void:
 		foco = 0.0
 		tremer(0.08)
 		Som.tocar(self, "explosao", -8.0)
-	area.position = Vector3(onde.x, 0.0, onde.z)
+	area.position = Vector3(onde.x, Relevo.altura(onde.x, onde.z), onde.z)
 	get_parent().add_child(area)
 
 
@@ -1563,8 +1563,9 @@ func _process(delta: float) -> void:
 	if not mirando:
 		_pitch = maxf(_pitch, PITCH_BAIXO)
 	pivo.rotation = Vector3(_pitch, _yaw, 0.0)
-	sombra.global_position = Vector3(global_position.x, 0.06, global_position.z)
-	sombra.scale = Vector3.ONE * clampf(1.0 - global_position.y * 0.3, 0.5, 1.0)
+	var no_pe := global_position.y if is_on_floor() else Relevo.altura(global_position.x, global_position.z)
+	sombra.global_position = Vector3(global_position.x, no_pe + 0.06, global_position.z)
+	sombra.scale = Vector3.ONE * clampf(1.0 - (global_position.y - no_pe) * 0.3, 0.5, 1.0)
 	_atualizar_maos()
 	_atualizar_desenho(delta)
 	_atualizar_efeitos(delta)

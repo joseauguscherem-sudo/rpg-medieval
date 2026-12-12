@@ -195,7 +195,50 @@ static func _montar() -> void:
 				"cor": Color("#c9a064"), "efeito": {"empurra": 13.0}},
 		]}
 
-	# ---------------------------------------------------------------- ruínas dos dragões
+	# ---------------------------------------------------------------- terra do fogo
+	_cache["salamandra"] = {"nome": "Salamandra de Brasa", "corpo": "criatura", "arquivo": SAPO, "altura": 1.7,
+		"tinta": Color(2.8, 0.5, 0.18),
+		"clipes": {"Idle": "Frog_Idle", "Walk": "Frog_Jump", "Gallop": "Frog_Jump", "Death": "Frog_Death",
+			"Idle_HitReact_Left": "Frog_Idle", "Idle_HitReact_Right": "Frog_Idle"},
+		"repete": ["Frog_Idle", "Frog_Jump"], "raio": 1.25, "alto": 2.4, "vida": 2.6, "dano": 1.15, "vel": 5.4, "papel": "agil",
+		"dist": [3.0, 7.0], "magico": true, "xp": 2.2, "cor": fogo, "percepcao": 16.0, "golpes": [
+			{"id": "salto_brasa", "nome": "Salto em brasa", "tipo": "salto", "min": 2.0, "max": 9.0, "rec": 5.5, "carga": 0.65,
+				"dano": 1.2, "clipe": "Frog_Jump", "ritmo": 1.1, "dur": 0.7, "raio": 3.2, "arco": 3.2, "cor": fogo, "mov": "agacha"},
+			{"id": "cuspe_lava", "nome": "Cuspe de lava", "tipo": "arremesso", "min": 3.5, "max": 13.0, "rec": 5.0, "carga": 0.6,
+				"dano": 0.8, "clipe": "Frog_Attack", "ritmo": 0.8, "dur": 0.8, "voo": 0.6, "raio": 2.2, "projetil": "bola",
+				"cor": fogo, "mov": "empina", "zona": {"dura": 5.0, "dano": 0.25}},
+			{"id": "lingua_brasa", "nome": "Língua em brasa", "tipo": "lingua", "min": 3.0, "max": 10.0, "rec": 7.0, "carga": 0.55,
+				"dano": 0.9, "clipe": "Frog_Attack", "ritmo": 1.3, "dur": 0.7, "mov": "recua", "cor": fogo},
+		]}
+	_cache["cultista"] = {"nome": "Cultista das Chamas", "corpo": "humano",
+		"pecas": [[RANGER_M, {"sem": ["Pauldron"], "tinta": Color(0.62, 0.08, 0.05)}], [CABECA, {}]],
+		"arma": "cajado", "altura": 1.03, "raio": 0.42, "alto": 1.85, "vida": 1.8, "dano": 1.2, "vel": 5.4, "papel": "longe",
+		"dist": [7.0, 13.0], "magico": true, "xp": 2.0, "cor": fogo, "percepcao": 18.0, "golpes": [
+			{"id": "bola_de_fogo", "nome": "Bola de fogo", "tipo": "tiro", "min": 3.0, "max": 18.0, "rec": 2.6, "carga": 0.6,
+				"dano": 1.05, "clipe": "Spell_Simple_Shoot", "ritmo": 0.95, "dur": 0.55, "vel": 17.0, "projetil": "cristal",
+				"cor": fogo, "mira": true, "mov": "inclina"},
+			{"id": "circulo_de_chamas", "nome": "Círculo de chamas", "tipo": "zona", "min": 2.0, "max": 14.0, "rec": 8.0,
+				"carga": 0.9, "dano": 0.5, "clipe": "Spell_Simple_Enter", "clipe_carga": "u2/Idle_Rail_Call", "ritmo": 1.0,
+				"dur": 0.8, "raio": 3.0, "cor": fogo, "persiste": 4.0, "mov": "levita"},
+			{"id": "explosao_cinzas", "nome": "Explosão de cinzas", "tipo": "area", "min": 0.0, "max": 4.0, "rec": 7.0,
+				"carga": 0.6, "dano": 0.8, "clipe": "u2/OverhandThrow", "ritmo": 1.2, "dur": 0.7, "raio": 4.2, "cor": fogo,
+				"mov": "gira", "efeito": {"empurra": 12.0}},
+		]}
+	_cache["brasa_bruto"] = {"nome": "Brutamontes de Brasa", "corpo": "humano", "pecas": _ogro(Color(0.45, 0.16, 0.1)),
+		"arma": "clava", "altura": 1.55, "raio": 0.75, "alto": 2.9, "vida": 4.4, "dano": 1.4, "vel": 4.6, "papel": "tanque",
+		"dist": [2.0, 3.6], "magico": false, "xp": 2.8, "cor": fogo, "pesado": 0.55, "percepcao": 17.0, "golpes": [
+			{"id": "pancada_ardente", "nome": "Pancada ardente", "tipo": "golpe", "min": 0.0, "max": 3.8, "rec": 3.2,
+				"carga": 0.65, "dano": 1.15, "clipe": "u2/Sword_Regular_C", "ritmo": 1.0, "toques": [0.6], "dur": 1.2,
+				"alcance": 4.0, "angulo": 0.9, "mov": "tomba", "cor": fogo},
+			{"id": "investida_ardente", "nome": "Investida ardente", "tipo": "investida", "min": 5.0, "max": 15.0, "rec": 8.0,
+				"carga": 0.9, "dano": 1.4, "clipe": "u2/Shield_Dash", "ritmo": 0.85, "dur": 1.0, "vel": 13.0, "tonto": 1.8,
+				"mov": "cabecada", "cor": fogo},
+			{"id": "tremor_de_brasa", "nome": "Tremor de brasa", "tipo": "area", "min": 0.0, "max": 4.5, "rec": 7.0,
+				"carga": 0.85, "dano": 0.9, "clipe": "u2/NinjaJump_Land", "ritmo": 0.8, "dur": 0.9, "raio": 5.0, "mov": "pisa",
+				"cor": fogo, "efeito": {"empurra": 9.0}},
+		]}
+
+	# ---------------------------------------------------------------- dragões
 	_cache["dragao_fogo"] = _dragao("Dragão do Fogo", 32, [Color(0.55, 0.07, 0.03), Color(0.24, 0.03, 0.02), Color(1.0, 0.5, 0.08)], fogo, [
 		{"id": "sopro_chamas", "nome": "Sopro de chamas", "tipo": "cone", "min": 2.0, "max": 12.0, "rec": 6.0, "carga": 1.0,
 			"dano": 0.3, "clipe": "Dragon_Attack", "ritmo": 0.45, "dur": 1.7, "alcance": 13.0, "angulo": 0.55, "cor": fogo,
@@ -207,6 +250,40 @@ static func _montar() -> void:
 			"dano": 0.7, "clipe": "Dragon_Attack", "ritmo": 0.3, "dur": 1.6, "raio": 2.2, "quantas": 7, "cor": fogo,
 			"mov": "empina", "zona": {"dura": 5.0, "dano": 0.2}},
 	])
+	# o dragão grande, na cratera do vulcão
+	var ignarok := _dragao("Ignarok, o Devorador de Cinzas", 45, [Color(0.34, 0.03, 0.02), Color(0.12, 0.02, 0.02), Color(1.0, 0.36, 0.02)], fogo, [
+		{"id": "inferno", "nome": "Sopro do inferno", "tipo": "cone", "min": 4.0, "max": 24.0, "rec": 7.0, "carga": 1.3,
+			"dano": 0.32, "clipe": "Dragon_Attack", "ritmo": 0.35, "dur": 2.4, "alcance": 26.0, "angulo": 0.5, "cor": fogo,
+			"varre": 1.2, "mov": "sopro", "chao": {"dura": 5.0, "dano": 0.18}},
+		{"id": "cauda_de_obsidiana", "nome": "Cauda de obsidiana", "tipo": "area", "min": 0.0, "max": 10.0, "rec": 5.0,
+			"carga": 0.9, "dano": 1.2, "clipe": "Dragon_Attack2", "ritmo": 0.65, "dur": 1.1, "raio": 11.5, "cor": fogo,
+			"mov": "volta", "efeito": {"empurra": 18.0}},
+		{"id": "chuva_de_meteoros", "nome": "Chuva de meteoros", "tipo": "chuva", "min": 0.0, "max": 45.0, "rec": 14.0,
+			"carga": 1.2, "dano": 0.75, "clipe": "Dragon_Attack", "ritmo": 0.25, "dur": 2.9, "raio": 3.0, "quantas": 15,
+			"cor": fogo, "mov": "empina", "zona": {"dura": 5.0, "dano": 0.2}},
+		{"id": "mergulho", "nome": "Mergulho", "tipo": "investida", "min": 12.0, "max": 36.0, "rec": 11.0, "carga": 1.1,
+			"dano": 1.5, "clipe": "Dragon_Flying", "ritmo": 1.6, "dur": 1.2, "vel": 22.0, "tonto": 1.4, "mov": "rasante", "cor": fogo},
+		{"id": "rugido_das_cinzas", "nome": "Rugido das cinzas", "tipo": "area", "min": 0.0, "max": 18.0, "rec": 18.0,
+			"carga": 1.2, "dano": 0.5, "clipe": "Dragon_Attack2", "ritmo": 0.4, "dur": 1.4, "raio": 19.0, "cor": Color("#ffd27a"),
+			"mov": "treme", "efeito": {"lento": 2.5, "empurra": 10.0}},
+	])
+	ignarok["altura"] = 3.5
+	ignarok["raio"] = 3.4
+	ignarok["alto"] = 11.5
+	ignarok["voa"] = 1.2
+	ignarok["vida"] = 20.0
+	ignarok["dano"] = 1.35
+	ignarok["vel"] = 5.2
+	ignarok["pesado"] = 0.93
+	ignarok["xp"] = 22.0
+	ignarok["percepcao"] = 42.0
+	ignarok["dist"] = [7.0, 18.0]
+	for g: Dictionary in ignarok["golpes"]:
+		if g["id"] == "mordida_dragao":
+			g["alcance"] = 10.0
+			g["max"] = 9.0
+	_cache["ignarok"] = ignarok
+
 	_cache["dragao_gelo"] = _dragao("Dragão do Gelo", 34, [Color(0.16, 0.45, 0.8), Color(0.08, 0.22, 0.5), Color(0.75, 0.92, 1.0)], gelo, [
 		{"id": "sopro_nevasca", "nome": "Sopro de nevasca", "tipo": "cone", "min": 2.0, "max": 12.0, "rec": 6.0, "carga": 1.0,
 			"dano": 0.26, "clipe": "Dragon_Attack", "ritmo": 0.4, "dur": 1.8, "alcance": 12.0, "angulo": 0.6, "cor": gelo,

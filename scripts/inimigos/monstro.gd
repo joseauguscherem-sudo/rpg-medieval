@@ -67,6 +67,7 @@ func _criar_modelo() -> Lobo3D:
 	criatura.arquivo = ficha["arquivo"]
 	criatura.altura = ficha["altura"]
 	criatura.cores = ficha.get("cores", {})
+	criatura.tinta = ficha.get("tinta", Color.WHITE)
 	criatura.textura = ficha.get("textura", "")
 	criatura.normal = ficha.get("normal", "")
 	criatura.clipes = ficha["clipes"]
@@ -103,7 +104,8 @@ func _em_caca() -> bool:
 
 const GRUPOS := {"bandido_espada": ["bandido"], "bandido_arco": ["bandido"], "capitao": ["bandido", "capitao"],
 	"sapo": ["sapo"], "espirito_agua": ["espirito"], "arvore_ancia": ["arvore"], "elfo_assassino": ["elfo"],
-	"elfo_arcanista": ["elfo", "arcanista"], "ogro_esmagador": ["ogro"], "ogro_arremessador": ["ogro"]}
+	"elfo_arcanista": ["elfo", "arcanista"], "ogro_esmagador": ["ogro"], "ogro_arremessador": ["ogro"],
+	"salamandra": ["fogo"], "cultista": ["fogo", "cultista"], "brasa_bruto": ["fogo"], "ignarok": ["dragao", "ignarok"]}
 
 
 func etiquetas() -> Array:
@@ -113,7 +115,7 @@ func etiquetas() -> Array:
 func _morrer() -> void:
 	_cancelar_golpe_do_monstro()
 	super()
-	var minerio := 6 if ficha["nome"].begins_with("Dragão") else (3 if ficha["papel"] in ["chefe", "tanque"] else 1)
+	var minerio := 40 if id_especie == "ignarok" else (6 if id_especie.begins_with("dragao") else (3 if ficha["papel"] in ["chefe", "tanque"] else 1))
 	jogador.minerio += minerio
 	Efeitos.numero(get_parent(), global_position + Vector3(0, 2.1, 0), "+%d minério" % minerio, Color("#c9b8a0"))
 
@@ -166,7 +168,7 @@ func _physics_process(delta: float) -> void:
 	_atordoado = maxf(0.0, _atordoado - delta)
 	_t += delta
 
-	var presa := not jogador.morto and jogador.global_position.z < LIMITE_SUL
+	var presa := not jogador.morto and not Relevo.seguro(jogador.global_position)
 	var mover := Vector3.ZERO
 	# raízes, gelo e o tonto interrompem o golpe
 	if not _golpe.is_empty() and (preso > 0.0 or _tonto > 0.0 or not estado in [Estado.CARREGANDO, Estado.ESPECIAL]):
@@ -225,7 +227,10 @@ func _physics_process(delta: float) -> void:
 		velocity.z = _impulso.z if preso <= 0.0 else 0.0
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVIDADE_DO_CORPO * delta
 	_aplicar_empurrao(delta)
+	var antes := global_position
 	move_and_slide()
+	if Relevo.seguro(global_position) and not Relevo.seguro(antes):
+		global_position = antes
 	_virar(delta, plano, mover)
 	_animar_monstro(mover)
 

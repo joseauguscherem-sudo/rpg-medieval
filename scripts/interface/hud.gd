@@ -123,7 +123,7 @@ func _ready() -> void:
 	_mapa_grande.jogador = jogador
 	_mapa_grande.floresta = floresta
 	_mapa_grande.grande = true
-	_ancorar(_mapa_grande, Control.PRESET_CENTER, Rect2(-300, -350, 600, 700))
+	_ancorar(_mapa_grande, Control.PRESET_CENTER, Rect2(-355, -355, 710, 710))
 	_mapa_grande.visible = false
 	add_child(_mapa_grande)
 

@@ -7,6 +7,7 @@ var altura := 1.0
 var giro := PI                        # os modelos olham pra +Z; o jogo, pra -Z
 ## Cor por nome de material (os dragões são o mesmo modelo pintado).
 var cores := {}
+var tinta := Color.WHITE              # multiplica a cor de tudo
 var textura := ""                     # quando o modelo vem sem a textura ligada
 var normal := ""
 ## Nome genérico ("Idle", "Walk", "Death"...) → clipe deste modelo.
@@ -21,7 +22,7 @@ func _ready() -> void:
 	modelo.scale = Vector3.ONE * altura
 	add_child(modelo)
 	for m: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
-		m.visibility_range_end = 110.0
+		m.visibility_range_end = 110.0 if altura < 2.5 else 320.0
 		_malhas.append(m)
 		for s in m.mesh.get_surface_count():
 			var material := m.mesh.surface_get_material(s)
@@ -34,6 +35,7 @@ func _ready() -> void:
 					copia.normal_texture = load(normal)
 			if material and cores.has(material.resource_name):
 				copia.albedo_color = cores[material.resource_name]
+			copia.albedo_color *= tinta
 			m.set_surface_override_material(s, copia)
 	_tocador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	for nome in repete:

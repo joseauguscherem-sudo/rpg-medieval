@@ -70,25 +70,25 @@ func carregar(fracao: float, travado: bool) -> void:
 	var cheio := clampf(fracao * 1.3, 0.05, 1.0)
 	match nome:
 		"sopro":
-			_avisos[0].global_position = Vector3(de.x, 0.11, de.z)
+			_avisos[0].global_position = Vector3(de.x, de.y + 0.11, de.z)
 			_avisos[0].rotation.y = atan2(-_rumo.x, -_rumo.z)
-			_avisos[1].global_position = Vector3(de.x, 0.13, de.z)
+			_avisos[1].global_position = Vector3(de.x, de.y + 0.13, de.z)
 			_avisos[1].rotation.y = _avisos[0].rotation.y
 			_avisos[1].scale = Vector3.ONE * cheio
 			# o gelo se juntando na boca
 			if randf() < 0.5:
 				Efeitos.explosao(lobo.get_parent(), _boca(), GELO, 3, 0.8, false)
 		"salto":
-			_avisos[0].global_position = Vector3(_alvo.x, 0.11, _alvo.z)
-			_avisos[1].global_position = Vector3(_alvo.x, 0.12, _alvo.z)
+			_avisos[0].global_position = Vector3(_alvo.x, Relevo.altura(_alvo.x, _alvo.z) + 0.11, _alvo.z)
+			_avisos[1].global_position = Vector3(_alvo.x, Relevo.altura(_alvo.x, _alvo.z) + 0.12, _alvo.z)
 			_avisos[1].scale = Vector3(cheio, 1.0, cheio)
 		"bote":
-			_avisos[0].global_position = Vector3(_alvo.x, 0.11, _alvo.z)
+			_avisos[0].global_position = Vector3(_alvo.x, Relevo.altura(_alvo.x, _alvo.z) + 0.11, _alvo.z)
 		"duplo", "presada":
-			_avisos[0].global_position = Vector3(de.x, 0.11, de.z) + _rumo * 1.5 * lobo._escala
+			_avisos[0].global_position = Vector3(de.x, de.y + 0.11, de.z) + _rumo * 1.5 * lobo._escala
 			_avisos[0].scale = Vector3.ONE * (1.4 - 0.4 * cheio)
 		"carga":
-			_avisos[0].global_position = Vector3(de.x, 0.12, de.z) + _rumo * 4.5 * cheio
+			_avisos[0].global_position = Vector3(de.x, de.y + 0.12, de.z) + _rumo * 4.5 * cheio
 			_avisos[0].rotation.y = atan2(-_rumo.x, -_rumo.z)
 			_avisos[0].scale = Vector3(1.0, 1.0, maxf(0.05, cheio))
 		"investida":
@@ -97,7 +97,7 @@ func carregar(fracao: float, travado: bool) -> void:
 				var a := _caminho[i]
 				var b := _caminho[i + 1]
 				var faixa := _avisos[i]
-				faixa.global_position = Vector3((a.x + b.x) * 0.5, 0.12, (a.z + b.z) * 0.5)
+				faixa.global_position = Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + 0.12, (a.z + b.z) * 0.5)
 				faixa.rotation.y = atan2(-(b - a).x, -(b - a).z)
 				faixa.scale = Vector3(cheio, 1.0, maxf(0.1, a.distance_to(b)))
 			if randf() < 0.45:
@@ -184,7 +184,7 @@ func _soprar(delta: float) -> void:
 		for i in 3:
 			var giro := randf_range(-ABERTURA, ABERTURA)
 			var fim := _inicio + _rumo.rotated(Vector3.UP, giro) * randf_range(ALCANCE_DO_SOPRO * 0.6, ALCANCE_DO_SOPRO)
-			fim.y = randf_range(0.1, 1.1)
+			fim.y = _inicio.y + randf_range(0.1, 1.1)
 			var lasca := _malha(MundoBase.cilindro_mesh(0.0, randf_range(0.05, 0.1), randf_range(0.35, 0.7), 4), Efeitos.material_luz(GELO if i else Color.WHITE, 0.9), _boca())
 			lasca.quaternion = Quaternion(Vector3.UP, (fim - _boca()).normalized())
 			var voo := lasca.create_tween()
@@ -226,12 +226,12 @@ func _saltar() -> void:
 	if f < 1.0 or _trecho == 0:
 		return
 	_trecho = 0                        # caiu: só uma vez
-	var chao := Vector3(lobo.global_position.x, 0.12, lobo.global_position.z)
+	var chao := Vector3(lobo.global_position.x, lobo.global_position.y + 0.12, lobo.global_position.z)
 	Efeitos.onda(lobo.get_parent(), chao, Vector3.UP, VENENO, 2.4, 0.4)
 	Efeitos.explosao(lobo.get_parent(), chao + Vector3.UP * 0.4, VENENO, 30, 4.0, false)
 	var jogador := lobo.jogador
 	var plano := Vector2(jogador.global_position.x - chao.x, jogador.global_position.z - chao.z)
-	if not jogador.morto and not jogador.invulneravel and plano.length() < 2.4 and jogador.global_position.y < 1.8:
+	if not jogador.morto and not jogador.invulneravel and plano.length() < 2.4 and jogador.global_position.y < chao.y + 1.7:
 		lobo._marcar_golpe("salto venenoso")
 		jogador.receber_dano(lobo.dano * 1.2, false)
 		jogador.sangrar(lobo.dano * 0.6, 3.0)
@@ -262,7 +262,7 @@ func _investir() -> void:
 	var jogador := lobo.jogador
 	var p := Vector2(jogador.global_position.x, jogador.global_position.z)
 	var perto := Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.z), Vector2(b.x, b.z))
-	if not jogador.morto and not jogador.invulneravel and p.distance_to(perto) < 1.3 and jogador.global_position.y < 1.8:
+	if not jogador.morto and not jogador.invulneravel and p.distance_to(perto) < 1.3 and jogador.global_position.y < a.y + 1.8:
 		lobo._marcar_golpe("investida relâmpago")
 		jogador.receber_dano(lobo.dano * 0.9, false)
 		jogador.vigor = maxf(0.0, jogador.vigor - 14.0)

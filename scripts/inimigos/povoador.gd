@@ -7,29 +7,46 @@ const PERTO := 95.0
 
 ## Bando: centro, raio em que acorda e [espécie, nível mín, nível máx, posição].
 const BANDOS := {
-	"acampamento": {"centro": Vector3(-76, 0, -190), "raio": 15.0, "inimigos": [
-		["bandido_espada", 12, 13, Vector3(5, 0, 3)], ["bandido_espada", 12, 14, Vector3(6, 0, -4)],
-		["bandido_espada", 13, 14, Vector3(-3, 0, -6)], ["bandido_espada", 13, 15, Vector3(11, 0, 1)],
-		["bandido_arco", 12, 14, Vector3(-9, 0, 8)], ["bandido_arco", 13, 14, Vector3(-8, 0, -3)],
-		["bandido_arco", 13, 15, Vector3(1, 0, 11)], ["capitao", 16, 16, Vector3(-4, 0, 2)]]},
-	"pantano": {"centro": Vector3(60, 0, -178), "raio": 20.0, "inimigos": [
-		["sapo", 7, 8, Vector3(-20, 0, 9)], ["sapo", 8, 9, Vector3(18, 0, 14)], ["sapo", 8, 9, Vector3(-4, 0, -19)],
-		["espirito_agua", 8, 10, Vector3(23, 0, -7)], ["espirito_agua", 9, 11, Vector3(5, 0, 19)],
-		["arvore_ancia", 12, 13, Vector3(26, 0, -22)]]},
-	"elfos": {"centro": Vector3(200, 0, -300), "raio": 90.0, "inimigos": [
-		["elfo_assassino", 18, 19, Vector3(-40, 0, 62)], ["elfo_arcanista", 18, 20, Vector3(-60, 0, 40)],
-		["elfo_assassino", 19, 20, Vector3(40, 0, 55)], ["elfo_assassino", 19, 21, Vector3(-45, 0, 0)],
-		["elfo_arcanista", 20, 21, Vector3(48, 0, 22)], ["elfo_assassino", 20, 22, Vector3(-62, 0, -45)],
-		["elfo_arcanista", 21, 22, Vector3(-25, 0, -62)], ["elfo_assassino", 21, 23, Vector3(38, 0, -52)],
-		["elfo_arcanista", 22, 23, Vector3(45, 0, -15)], ["elfo_assassino", 23, 23, Vector3(58, 0, -28)]]},
-	"ogros": {"centro": Vector3(175, 0, -470), "raio": 85.0, "inimigos": [
-		["ogro_esmagador", 24, 25, Vector3(-5, 0, 40)], ["ogro_arremessador", 24, 26, Vector3(30, 0, 22)],
-		["ogro_esmagador", 25, 27, Vector3(-45, 0, 8)], ["ogro_arremessador", 26, 27, Vector3(-38, 0, -34)],
-		["ogro_esmagador", 26, 28, Vector3(32, 0, -32)], ["ogro_arremessador", 27, 29, Vector3(88, 0, 16)],
-		["ogro_esmagador", 30, 30, Vector3(80, 0, 0)]]},
-	"dragoes": {"centro": Vector3(-55, 0, -575), "raio": 90.0, "inimigos": [
-		["dragao_fogo", 32, 32, Vector3(-75, 0, 40)], ["dragao_gelo", 34, 34, Vector3(-75, 0, -50)],
-		["dragao_raio", 36, 36, Vector3(75, 0, -50)], ["dragao_veneno", 38, 38, Vector3(75, 0, 40)]]},
+	"acampamento": {"centro": Vector3(-238, 0, 172), "raio": 18.0, "inimigos": [
+		["bandido_espada", 12, 13, Vector3(5, 0, -4)], ["bandido_espada", 12, 14, Vector3(7, 0, 7)],
+		["bandido_espada", 13, 14, Vector3(-2, 0, -10)], ["bandido_espada", 13, 15, Vector3(10, 0, 0)],
+		["bandido_arco", 12, 14, Vector3(-4, 0, 9)], ["bandido_arco", 13, 14, Vector3(-4, 0, -4)],
+		["bandido_arco", 13, 15, Vector3(3, 0, 13)], ["capitao", 16, 16, Vector3(1, 0, 2)]]},
+	"estrada_velha": {"centro": Vector3(-156, 0, -104), "raio": 10.0, "inimigos": [
+		["bandido_espada", 10, 11, Vector3(2, 0, 2)], ["bandido_arco", 10, 11, Vector3(-3, 0, -1)]]},
+	# o brejo fica do lado da vila; as poças rasas dele são em (104,-32), (100,10) e (120,-56), longe da água funda do lago
+	"pantano": {"centro": Vector3(104, 0, -18), "raio": 40.0, "inimigos": [
+		["sapo", 7, 8, Vector3(0, 0, -16)], ["sapo", 8, 9, Vector3(-4, 0, 28)], ["sapo", 8, 9, Vector3(4, 0, -8)],
+		["espirito_agua", 8, 10, Vector3(-4, 0, -12)], ["espirito_agua", 9, 11, Vector3(-4, 0, 32)],
+		["arvore_ancia", 12, 13, Vector3(-12, 0, 2)]]},
+	"elfos": {"centro": Vector3(270, 0, -208), "raio": 95.0, "inimigos": [
+		["elfo_assassino", 18, 19, Vector3(-52, 0, 34)], ["elfo_arcanista", 18, 20, Vector3(-44, 0, -6)],
+		["elfo_assassino", 19, 20, Vector3(-14, 0, 30)], ["elfo_assassino", 19, 21, Vector3(-6, 0, -48)],
+		["elfo_arcanista", 20, 21, Vector3(26, 0, -30)], ["elfo_assassino", 20, 22, Vector3(44, 0, 6)],
+		["elfo_arcanista", 21, 22, Vector3(10, 0, 52)], ["elfo_assassino", 21, 23, Vector3(56, 0, -34)],
+		["elfo_arcanista", 22, 23, Vector3(2, 0, -26)], ["elfo_assassino", 23, 23, Vector3(70, 0, 34)]]},
+	"elfos_ruina": {"centro": Vector3(166, 0, -112), "raio": 12.0, "inimigos": [
+		["elfo_assassino", 18, 18, Vector3(5, 0, 3)], ["elfo_arcanista", 18, 18, Vector3(-3, 0, -6)]]},
+	"ogros": {"centro": Vector3(445, 0, -92), "raio": 75.0, "inimigos": [
+		["ogro_esmagador", 24, 25, Vector3(-36, 0, 6)], ["ogro_arremessador", 24, 26, Vector3(-12, 0, 14)],
+		["ogro_esmagador", 25, 27, Vector3(10, 0, -10)], ["ogro_arremessador", 26, 27, Vector3(-4, 0, -48)],
+		["ogro_esmagador", 26, 28, Vector3(8, 0, 44)], ["ogro_arremessador", 27, 29, Vector3(42, 0, 28)],
+		["ogro_esmagador", 30, 30, Vector3(44, 0, -30)]]},
+	"cinzas": {"centro": Vector3(34, 0, -362), "raio": 60.0, "inimigos": [
+		["cultista", 32, 33, Vector3(-30, 0, 20)], ["salamandra", 32, 33, Vector3(18, 0, 26)],
+		["salamandra", 33, 34, Vector3(-34, 0, -22)], ["brasa_bruto", 34, 35, Vector3(26, 0, -18)],
+		["cultista", 34, 35, Vector3(52, 0, 6)], ["salamandra", 33, 34, Vector3(-62, 0, 4)],
+		["brasa_bruto", 35, 36, Vector3(-18, 0, -48)]]},
+	"cratera": {"centro": Vector3(44, 0, -515), "raio": 55.0, "inimigos": [
+		["cultista", 37, 38, Vector3(-12, 0, 40)], ["cultista", 37, 38, Vector3(14, 0, 38)],
+		["brasa_bruto", 38, 39, Vector3(-34, 0, 4)], ["brasa_bruto", 38, 39, Vector3(34, 0, 2)],
+		["salamandra", 37, 38, Vector3(-22, 0, -26)], ["salamandra", 37, 38, Vector3(26, 0, -24)],
+		["ignarok", 45, 45, Vector3(0, 0, -12)]]},
+	"gelo": {"centro": Vector3(-200, 0, 412), "raio": 40.0, "inimigos": [["dragao_gelo", 34, 34, Vector3(0, 0, 6)]]},
+	"tempestade": {"centro": Vector3(265, 0, 408), "raio": 50.0, "inimigos": [["dragao_raio", 36, 36, Vector3(6, 0, 4)]]},
+	"veneno": {"centro": Vector3(-485, 0, -142), "raio": 45.0, "inimigos": [
+		["dragao_veneno", 38, 38, Vector3(-8, 0, 0)], ["sapo", 34, 35, Vector3(18, 0, 22)], ["sapo", 34, 35, Vector3(20, 0, -24)],
+		["arvore_ancia", 35, 36, Vector3(-34, 0, 18)]]},
 }
 
 var jogador: Jogador
@@ -80,7 +97,8 @@ func nascer(id: String) -> void:
 
 
 func _do_bando(bando: Dictionary, i: Array) -> void:
-	criar(get_parent(), jogador, i[0], randi_range(i[1], i[2]), bando["centro"] + i[3] + Vector3(0, 0.05, 0))
+	var p: Vector3 = bando["centro"] + i[3]
+	criar(get_parent(), jogador, i[0], randi_range(i[1], i[2]), Relevo.no_chao(p.x, p.z, 0.1))
 
 
 ## Um inimigo no mundo, com a chance de vir abençoado ou amaldiçoado.
