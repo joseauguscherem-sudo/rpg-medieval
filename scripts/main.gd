@@ -10,7 +10,7 @@ extends Node3D
 ##   --quadros=n             quantos quadros esperar antes da foto
 ##   --mapa                  abre o mapa grande
 ##   --arma=id [--caminho=id] [--maestria=nivel,passos]   começa com essa arma
-##   --ficha[=maestria]      abre o menu do Tab (na aba Maestria)
+##   --ficha[=maestria|missoes|inventario]   abre o menu do Tab (na aba pedida)
 ##   --usar=hab_q            aperta a ação uns quadros antes da foto (--antes=quadros)
 ##   --monstro=id,nivel,metros   põe um inimigo parado na frente (vários separados por ";")
 ##   --dash                  dá um dash logo antes da foto
@@ -230,6 +230,8 @@ func _process(_delta: float) -> void:
 					no.mostrar_maestria()
 				elif _args["ficha"] == "missoes":
 					no.mostrar_missoes()
+				elif _args["ficha"] == "inventario":
+					no.mostrar_inventario()
 	if _args.has("usar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		jogador.foco = 1.0
 		Input.action_press(_args["usar"])
