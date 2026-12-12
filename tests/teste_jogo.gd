@@ -137,6 +137,7 @@ func _rodar() -> void:
 	await _testa_missoes()
 	_testa_organizacao()
 	await _testa_ciclo()
+	await _testa_arvore()
 	await _testa_interface()
 	await _testa_arena_dev()
 	Engine.time_scale = 1.0
@@ -960,6 +961,93 @@ func _testa_bonus_sem_ruido() -> void:
 	_checa("os bônus de bênção e classe não têm ruído de ponto flutuante", limpos, exemplo)
 
 
+## Árvore de maestria grande: dados, regras, pontos compartilhados com a trilha, orçamento, save, zoom e clique.
+func _testa_arvore() -> void:
+	var salvo_arvore := j.arvore.duplicate(true)
+	var salvo_maestria := j.maestria.duplicate(true)
+	var salvo_trilha := j.trilha.duplicate(true)
+	var quatro_ok := true
+	var reservados := true
+	var orcamento_ok := true
+	for arma: String in ["espada", "adaga", "arco", "cajado"]:
+		var nos := Arvore.nos(arma)
+		quatro_ok = quatro_ok and nos.size() == 1 + 7 * Arvore.ramos(arma).size()
+		reservados = reservados and Arvore.ramos(arma).any(func(r): return r[5])
+		var compravel := 0
+		for id: String in nos:
+			if nos[id]["disponivel"] and not nos[id]["reservado"]:
+				compravel += nos[id]["custo"]
+		orcamento_ok = orcamento_ok and compravel > Arvore.ORCAMENTO_TIPICO
+	_checa("cada arma tem a sua árvore (emblema + 7 nós por ramo)", quatro_ok)
+	_checa("todas têm ramos reservados pra ascensão (celestial e demoníaco)", reservados)
+	_checa("o orçamento de uma arma no nível 100 não compra tudo (dá pra fechar ~2 ramos e sobrar)", orcamento_ok)
+	var ligado := true
+	for id: String in Arvore.nos("arco"):
+		for outro: String in Arvore.nos("arco")[id]["ligacoes"]:
+			ligado = ligado and Arvore.nos("arco")[outro]["ligacoes"].has(id)
+	_checa("as ligações são de mão dupla, e ramos vizinhos se ligam", ligado and Arvore.nos("arco")["r0n2"]["ligacoes"].has("r1n2"))
+	j.equipar("arco")
+	j.maestria["arco"] = [30, 0]
+	j.trilha["arco"] = 0
+	j.arvore["arco"] = []
+	_checa("1 ponto por nível da arma", j.pontos_de_maestria("arco") == 29, "%d" % j.pontos_de_maestria("arco"))
+	_checa("sem um nó ligado já aprendido, não aprende", Arvore.motivo(j, "arco", "r0n2") != "")
+	_checa("o primeiro nó liga no emblema e dá pra aprender", Arvore.motivo(j, "arco", "r0n0") == "")
+	var recarga_antes := j.bonus("recarga")
+	_checa("aprender o nó gasta os pontos e vale de verdade (recarga menor)", Arvore.comprar(j, "arco", "r0n0") and j.pontos_de_maestria("arco") == 29 - Arvore.CUSTOS[0]
+		and j.bonus("recarga") > recarga_antes, "recarga %.3f -> %.3f" % [recarga_antes, j.bonus("recarga")])
+	_checa("o mesmo nó não se aprende duas vezes", not Arvore.comprar(j, "arco", "r0n0"))
+	_checa("nó de habilidade ativa ainda está em desenvolvimento", "desenvolvimento" in Arvore.motivo(j, "arco", "r0n4"))
+	_checa("ramo reservado não aprende", "ascensão" in Arvore.motivo(j, "arco", "r6n0"))
+	j.maestria["arco"] = [3, 0]
+	_checa("o nível da arma conta (pede nível 5 no segundo nó)", "nível" in Arvore.motivo(j, "arco", "r0n1"))
+	j.maestria["arco"] = [30, 0]
+	var antes_trilha := j.pontos_de_maestria("arco")
+	j.evoluir("arco")
+	_checa("a trilha da Maestria e a árvore gastam dos mesmos pontos", j.pontos_de_maestria("arco") == antes_trilha - 1, "%d -> %d" % [antes_trilha, j.pontos_de_maestria("arco")])
+	# fica gravado no save
+	Progresso.ativo = true
+	var arquivo_anterior := Progresso.arquivo
+	Progresso.arquivo = "user://teste-arvore.cfg"
+	Progresso.salvar(j)
+	j.arvore["arco"] = []
+	Progresso.carregar(j)
+	_checa("os nós aprendidos sobrevivem ao salvamento", j.arvore["arco"] == ["r0n0"], str(j.arvore["arco"]))
+	Progresso.arquivo = arquivo_anterior
+	_checa("zerar devolve todos os pontos", Arvore.zerar(j, "arco") == Arvore.CUSTOS[0] and j.arvore["arco"].is_empty())
+	# a tela: zoom que segura o ponto sob o cursor, arrastar, acertar o nó, clicar aprende
+	var tela_da_arvore := ArvoreMaestria.new()
+	tela_da_arvore.jogador = j
+	tela_da_arvore.arma = "arco"
+	mundo.add_child(tela_da_arvore)
+	tela_da_arvore.size = Vector2(1100, 560)
+	await _espera(0.2)
+	var tela := tela_da_arvore._tela
+	var cursor := Vector2(500, 300)
+	var ponto := tela.do_mundo(cursor)
+	tela.aproximar(1.5, cursor)
+	_checa("o zoom aproxima e mantém o ponto sob o cursor", tela.zoom > 0.6 and tela.do_mundo(cursor).distance_to(ponto) < 0.5, "zoom %.2f" % tela.zoom)
+	for i in 30:
+		tela.aproximar(1.5, cursor)
+	_checa("o zoom tem teto", is_equal_approx(tela.zoom, ArvoreMaestria.Tela.ZOOM_MAX))
+	for i in 60:
+		tela.aproximar(0.5, cursor)
+	_checa("e piso", is_equal_approx(tela.zoom, ArvoreMaestria.Tela.ZOOM_MIN))
+	tela.centralizar()
+	var onde := tela.para_tela(Arvore.nos("arco")["r0n0"]["pos"])
+	_checa("a árvore acha o nó sob o cursor", tela.no_em(onde) == "r0n0" and tela.no_em(Vector2(2, 2)) == "")
+	_checa("clicar num nó que dá pra aprender aprende", tela_da_arvore.aprender("r0n0") and j.arvore["arco"].has("r0n0"))
+	_checa("e num que não dá, não aprende (e avisa)", not tela_da_arvore.aprender("r0n4") and not j.arvore["arco"].has("r0n4"))
+	var dica := DadosTooltip.de_no(j, "arco", "r0n1")
+	_checa("o tooltip do nó diz o bônus e que dá pra aprender", "Clique" in dica["rodape"] and "%" in dica["corpo"], dica["rodape"])
+	tela_da_arvore.queue_free()
+	j.arvore = salvo_arvore
+	j.maestria = salvo_maestria
+	j.trilha = salvo_trilha
+	TooltipRpg.esconder()
+	await _espera(0.2)
+
+
 ## Interface do Tab (diretriz de 12/12): tooltips com dados reais, limites da tela, abas, barra de habilidades, inventário.
 func _testa_interface() -> void:
 	var salvo := j.equipamento.duplicate(true)
@@ -1023,7 +1111,7 @@ func _testa_interface() -> void:
 	var abas: Array[String] = []
 	for i in ficha._abas.get_tab_count():
 		abas.append(ficha._abas.get_tab_title(i))
-	_checa("as abas: Personagem, Inventário, Maestria, Talentos, Missões", abas == ["Personagem", "Inventário", "Maestria", "Talentos", "Missões"], str(abas))
+	_checa("as abas: Personagem, Inventário, Maestria, Árvore, Talentos, Missões", abas == ["Personagem", "Inventário", "Maestria", "Árvore", "Talentos", "Missões"], str(abas))
 	_checa("embaixo do personagem: ativas, suprema, mobilidade e passivas", ficha._barra.get_child_count() == 4, "%d grupos" % ficha._barra.get_child_count())
 	var passivas: HBoxContainer = ficha._barra.get_child(3).get_child(1)
 	_checa("as passivas são as 2 da trilha mais o dom de cada peça vestida", passivas.get_child_count() >= 2, "%d" % passivas.get_child_count())

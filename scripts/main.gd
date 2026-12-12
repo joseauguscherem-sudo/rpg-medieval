@@ -10,7 +10,7 @@ extends Node3D
 ##   --quadros=n             quantos quadros esperar antes da foto
 ##   --mapa                  abre o mapa grande
 ##   --arma=id [--caminho=id] [--maestria=nivel,passos]   começa com essa arma
-##   --ficha[=maestria|missoes|inventario]   abre o menu do Tab (na aba pedida)
+##   --ficha[=maestria|missoes|inventario|arvore]   abre o menu do Tab (na aba pedida)
 ##   --usar=hab_q            aperta a ação uns quadros antes da foto (--antes=quadros)
 ##   --monstro=id,nivel,metros   põe um inimigo parado na frente (vários separados por ";")
 ##   --dash                  dá um dash logo antes da foto
@@ -235,6 +235,8 @@ func _process(_delta: float) -> void:
 					no.mostrar_missoes()
 				elif _args["ficha"] == "inventario":
 					no.mostrar_inventario()
+				elif _args["ficha"] == "arvore":
+					no.mostrar_arvore()
 	if _args.has("usar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		jogador.foco = 1.0
 		Input.action_press(_args["usar"])
@@ -267,6 +269,12 @@ func _process(_delta: float) -> void:
 	if _args.has("mochila") and _frames == 2:
 		for n in int(_args["mochila"]):
 			jogador.inventario.append(Itens.sortear(14, 6, 1 + n % 5))
+	if _args.has("arvore") and _frames == 3:                      # --arvore=nivel_da_arma: aprende uns nós de cada ramo (pras fotos)
+		jogador.maestria[jogador.arma] = [int(_args["arvore"]), 0]
+		var tudo := Arvore.nos(jogador.arma)
+		for k in 4:
+			for ri in 3:
+				Arvore.comprar(jogador, jogador.arma, "r%dn%d" % [ri, k])
 	if _args.has("detalhe") and _args.has("ficha") and _frames == 9:
 		for no in find_children("*", "", true, false):
 			if no is Ficha:

@@ -23,10 +23,10 @@ Colada pelo José no meio da sessão. **Vale sobre instruções anteriores de in
 | 2 | Reconstruir a estrutura visual do Tab | feito: `TemaRpg` (ardósia, aço, marfim), abas Personagem · Inventário · Maestria · Talentos · Missões, Q/E passam as abas |
 | 3 | Tela do personagem | feito: personagem 3D central com as peças vestidas, slots em volta, atributos compactos, barra de habilidades e passivas embaixo |
 | 4 | Sistema universal de tooltips | feito: `TooltipRpg` (componente) + `DadosTooltip` (conteúdo a partir dos dados reais); `TooltipRpg.ligar(controle, gerador)` serve pra qualquer coisa |
-| 5 | Inventário | feito: grade com casas vazias, filtro (Todas/Armaduras/Acessórios), ordenação (Poder/Raridade/Nível/Chegada), barra de capacidade, tooltip com comparação. Falta: mochilas equipáveis que aumentam a capacidade, mais categorias (consumíveis, materiais), ícones renderizados do Blender |
-| 6 | Árvore de maestria demonstrativa | **a fazer** (a aba Maestria ainda é a antiga, só reestilizada pelo tema) |
+| 5 | Inventário | feito: grade com casas vazias, filtro (Todas/Armaduras/Acessórios), ordenação (Poder/Raridade/Nível/Chegada), barra de capacidade, tooltip com comparação, **mochila equipável** (espaço novo; capacidade por raridade, teto 60; não deixa tirar nem trocar se os itens não couberem). Falta: mais categorias (consumíveis, materiais), ícones renderizados do Blender, modelo 3D da mochila nas costas |
+| 6 | Árvore de maestria | **feito** (aba "Árvore", `classes/arvore.gd` + `interface/arvore_maestria.gd`): por arma, 5 a 8 ramos de 7 nós, ramos vizinhos ligados, **zoom (roda do mouse) e arrastar**, tooltip em cada nó, clique aprende. Pontos = os mesmos da trilha (1 por nível); orçamento não compra tudo. Nós pequenos e médios dão bônus reais; **habilidades ativas e supremas aparecem como "em desenvolvimento"**; ramos de luz, sombras, escuridão, abismo e bênçãos **reservados pra ascensão**. Falta: as habilidades de cada ramo, requisitos de relíquia, missão e chefe, combinar subclasses (hoje as subclasses continuam na aba Maestria) |
 | 7 | Integrar habilidades e passivas equipadas | feito na tela do personagem; as passivas são as 2 da trilha + o dom de cada acessório vestido |
-| 8 | Testar na arena DEV | o Tab abre na arena (`ARENA.bat`); falta uma bateria de fotos lá |
+| 8 | Testar na arena DEV | **F12** no jogo abre a arena (de novo volta), com o Tab e a árvore; falta uma bateria de fotos lá |
 
 Outros arquivos: `scripts/interface/tema_rpg.gd`, `tooltip_rpg.gd`, `dados_de_tooltip.gd`; fotos de conferência com
 `-- --ficha[=inventario|maestria] --detalhe=capa|hab3|passiva|mochila0`.

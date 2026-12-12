@@ -4,6 +4,7 @@ Registro compartilhado entre os assistentes. **Linha nova a cada entrega**, a ma
 
 | Data | Quem | Assunto | Pasta | O que é | Estado |
 | --- | --- | --- | --- | --- | --- |
+| 12/12 | Claude Code | árvore de maestria | `scripts/classes/arvore.gd`, `scripts/interface/arvore_maestria.gd` | árvore grande por arma com zoom e arrastar, mochila equipável, F12 abre a arena | feito |
 | 12/12 | Claude Code | organização | `docs/` | regra de pastas (`ORGANIZACAO.md`), pastas das cidades, caixa `entregas/`, docs agrupados por assunto | feito |
 | 12/12 | Claude Code | interface | `scripts/interface/`, `docs/interface/` | Tab novo, tooltip universal, inventário com filtros, mochila equipável | feito |
 | 12/12 | Claude Code | arcos | `assets/3d/armas/`, `tools/blender/` | arcos de Carvalho e do Caçador, câmera de mira de lado | feito |

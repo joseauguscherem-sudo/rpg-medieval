@@ -68,6 +68,7 @@ var poderes_da_forja := PoderesDaForja.new()
 var equipamento := {}              # espaço → peça
 ## Passos feitos na trilha de maestria de cada arma (ver maestria.gd).
 var trilha := {"espada": 0, "adaga": 0, "arco": 0, "cajado": 0}
+var arvore := {"espada": [], "adaga": [], "arco": [], "cajado": []}      # nós aprendidos na árvore grande de cada arma (classes/arvore.gd)
 ## Caminho escolhido em cada família (ver classes.gd).
 var caminho := {"espada": "guerreiro", "adaga": "assassino", "arco": "arqueiro", "cajado": "elemental"}
 ## Arma na mão de cada subclasse (vazio = a da arma).
@@ -177,7 +178,7 @@ func nome_da_arma() -> String:
 ## Cada nível da arma dá 1 ponto; os já gastos na trilha saem da conta.
 func pontos_de_maestria(id := "") -> int:
 	var qual := arma if id.is_empty() else id
-	return maxi(0, maestria[qual][0] - 1 - trilha[qual])
+	return maxi(0, maestria[qual][0] - 1 - trilha[qual] - Arvore.gasto(qual, arvore[qual]))
 
 
 ## Gasta um ponto no próximo passo da trilha.
@@ -231,7 +232,7 @@ func tamanho_mult() -> float:
 
 ## Soma de um bônus em todas as peças equipadas.
 func bonus(chave: String) -> float:
-	var total := 0.0 if sem_arma else Maestria.bonus(arma, trilha[arma], chave)
+	var total := 0.0 if sem_arma else Maestria.bonus(arma, trilha[arma], chave) + Arvore.bonus(arma, arvore[arma], chave)
 	for peca: Dictionary in equipamento.values():
 		total += peca["bonus"].get(chave, 0.0)
 	return total + _bonus_dos_dons(chave)

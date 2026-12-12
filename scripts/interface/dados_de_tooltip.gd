@@ -100,3 +100,30 @@ static func de_dom(peca: Dictionary) -> Dictionary:
 	if dom.is_empty():
 		return {"titulo": "Sem dom", "cor": TemaRpg.MARFIM_FRACO, "subtitulo": "Passiva da peça", "corpo": "Esta peça não traz um dom."}
 	return {"titulo": Dons.TODOS[dom]["nome"], "cor": cor, "subtitulo": "Dom  ·  %s" % peca["nome"], "corpo": Dons.texto_do_dom(peca)}
+
+
+## Um nó da árvore de maestria: o que dá, o que pede e se dá pra aprender agora.
+static func de_no(j: Jogador, arma: String, id: String) -> Dictionary:
+	var no: Dictionary = Arvore.nos(arma)[id]
+	if id == "c":
+		return {"titulo": "Maestria · %s" % ArmasIniciais.DADOS[arma][0], "cor": TemaRpg.OURO, "subtitulo": "Nível %d da arma" % j.nivel_arma(arma),
+			"corpo": "Cada nível da arma dá 1 ponto. Aprende os nós ligados ao emblema e vai abrindo caminho.",
+			"rodape": "Pontos livres: %d" % j.pontos_de_maestria(arma)}
+	var ramo: Array = Arvore.ramos(arma)[no["ramo"]]
+	var tipo: String = {"pequeno": "Nó", "medio": "Passiva", "ativa": "Habilidade ativa", "suprema": "Habilidade suprema"}[no["tipo"]]
+	var dados := {"titulo": no["nome"], "cor": no["cor"], "subtitulo": "%s  ·  %s  ·  %d pontos" % [ramo[0], tipo, no["custo"]]}
+	if no["reservado"]:
+		dados["corpo"] = "Este ramo é das especializações celestiais e demoníacas, reservadas ao futuro sistema de ascensão das armas."
+	elif not no["disponivel"]:
+		dados["corpo"] = "%s do ramo %s. Vai pedir a arma no nível %d, uma relíquia da subclasse, uma missão e a derrota de um chefe." % [tipo, ramo[0], no["nivel_min"]]
+	else:
+		dados["corpo"] = "[color=#%s]%s[/color]\n[color=#%s]%s[/color]" % [_html(TemaRpg.MARFIM), Arvore.texto_do_bonus(no["bonus"]),
+			_html(TemaRpg.MARFIM_FRACO), "Pede a arma no nível %d e um nó ligado já aprendido." % no["nivel_min"]]
+	var motivo := Arvore.motivo(j, arma, id)
+	if j.arvore[arma].has(id):
+		dados["rodape"] = "[color=#%s]Aprendido.[/color]" % _html(TemaRpg.VERDE)
+	elif motivo.is_empty():
+		dados["rodape"] = "[color=#%s]Clique pra aprender.[/color]" % _html(TemaRpg.OURO)
+	else:
+		dados["rodape"] = "[color=#e59a7a]%s[/color]" % motivo
+	return dados

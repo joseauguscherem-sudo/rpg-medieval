@@ -49,10 +49,18 @@ static func _barra_embaixo(fundo: Color, cor_da_linha: Color, grossura: int) -> 
 	return s
 
 
+static var _fonte: SystemFont
+
+
 static func _fonte_de_titulo() -> SystemFont:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Cambria", "Georgia", "Palatino Linotype", "Book Antiqua", "serif"])
-	return f
+	if _fonte == null:
+		_fonte = SystemFont.new()
+		_fonte.font_names = PackedStringArray(["Cambria", "Georgia", "Palatino Linotype", "Book Antiqua", "serif"])
+	return _fonte
+
+
+static func fonte_de_titulo() -> SystemFont:
+	return _fonte_de_titulo()
 
 
 static func criar() -> Theme:

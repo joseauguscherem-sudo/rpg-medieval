@@ -9,7 +9,7 @@ static func salvar(j: Jogador) -> void:
 	if not ativo:
 		return
 	var c := ConfigFile.new()
-	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "equipamento", "inventario", "caminho", "trilha", "minerio", "pocoes", "missoes", "licencas", "baus", "montarias", "montaria_ativa", "terrenos", "casa_ativa"]:
+	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "arvore", "equipamento", "inventario", "caminho", "trilha", "minerio", "pocoes", "missoes", "licencas", "baus", "montarias", "montaria_ativa", "terrenos", "casa_ativa"]:
 		c.set_value("jogador", campo, j.get(campo))
 	if j.arma_escolhida:
 		c.set_value("jogador", "arma", j.arma)
@@ -68,6 +68,14 @@ static func carregar(j: Jogador) -> void:
 			j.trilha[id] = teto
 		if not j.pode_escolher(id, j.caminho[id]):
 			j.caminho[id] = Classes.CAMINHOS[id][0][0]
+	var arvores: Dictionary = c.get_value("jogador", "arvore", {})        # só ficam os nós que ainda existem
+	for id in j.arvore:
+		var tudo := Arvore.nos(id)
+		var validos: Array = []
+		for no in arvores.get(id, []):
+			if tudo.has(no) and not validos.has(no):
+				validos.append(no)
+		j.arvore[id] = validos
 	var arma: String = c.get_value("jogador", "arma", "")
 	if ArmasIniciais.IDS.has(arma):
 		j.equipar(arma)

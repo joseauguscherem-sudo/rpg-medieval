@@ -23,6 +23,7 @@ var _rotulo_mochila: Label
 var _visto := ""                 # pra só redesenhar a lista quando mudar
 var _abas: TabContainer
 var _maestria: AbaMaestria
+var _arvore: ArvoreMaestria
 
 
 func _ready() -> void:
@@ -59,7 +60,12 @@ func _ready() -> void:
 	_maestria.jogador = jogador
 	_maestria.mudou.connect(_redesenhar)
 	abas.add_child(_maestria)
-	abas.move_child(_maestria, 2)                      # Personagem, Inventário, Maestria, Talentos, Habilidades, Missões
+	abas.move_child(_maestria, 2)                      # Personagem, Inventário, Maestria, Árvore, Talentos, Missões
+	_arvore = ArvoreMaestria.new()
+	_arvore.jogador = jogador
+	_arvore.mudou.connect(_redesenhar)
+	abas.add_child(_arvore)
+	abas.move_child(_arvore, 3)
 	var rolagem := ScrollContainer.new()
 	rolagem.name = "Missões"
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -335,13 +341,15 @@ func mostrar_tooltip_de_teste(qual: String) -> void:
 		dados = DadosTooltip.de_habilidade(jogador, int(qual.substr(3)))
 	elif qual == "passiva":
 		dados = DadosTooltip.de_passiva_da_trilha(jogador, 1)
+	elif qual.begins_with("no:"):
+		dados = DadosTooltip.de_no(jogador, _arvore.arma, qual.substr(3))
 	elif qual.begins_with("mochila"):
 		var peca: Dictionary = jogador.inventario[int(qual.substr(7))]
 		dados = DadosTooltip.de_peca(jogador, peca, peca["espaco"], true)
 	elif jogador.equipamento.has(qual):
 		dados = DadosTooltip.de_peca(jogador, jogador.equipamento[qual], qual, false)
 	if not dados.is_empty():
-		TooltipRpg.obter(self).mostrar(dados, Vector2(420, 250) if qual.begins_with("hab") or qual == "passiva" else Vector2(300, 170))
+		TooltipRpg.obter(self).mostrar(dados, Vector2(420, 250) if qual.begins_with("hab") or qual == "passiva" or qual.begins_with("no:") else Vector2(300, 170))
 
 
 func _mostrar_peca(peca: Dictionary, espaco: String, da_mochila: bool) -> void:
@@ -536,6 +544,10 @@ func mostrar_missoes() -> void:
 	_abas.current_tab = _lista_de_missoes.get_parent().get_index()
 
 
+func mostrar_arvore() -> void:
+	_abas.current_tab = _arvore.get_index()
+
+
 func mostrar_inventario() -> void:
 	_abas.current_tab = 1
 
@@ -548,6 +560,8 @@ func abrir(sim: bool) -> void:
 	if sim:
 		_maestria.escolhida = jogador.arma
 		_maestria.redesenhar()
+		_arvore.arma = jogador.arma
+		_arvore.atualizar()
 		_redesenhar()
 		_listar_missoes()
 	_fundo.visible = sim
