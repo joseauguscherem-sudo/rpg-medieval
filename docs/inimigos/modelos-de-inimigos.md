@@ -36,3 +36,19 @@ Rodar: `"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --backgrou
 Pendentes na região 1: Lenhador Oco (humanoide, precisa de esqueleto humano), Lobo Grandão e Lobisomem (já existem, outro modelo),
 Chefe da Matilha (o bestiário diz que o visual ainda não foi aprovado). Os conceitos novos estão marcados "ainda não aprovado" no
 bestiário: são blockouts. As animações são procedurais (poses por código); as de verdade o José faz com o chat.
+
+### Humanoides (peças no esqueleto do herói)
+
+Os humanoides do jogo usam o esqueleto do herói e as animações dele (Universal Animation Library), então o Blender só faz **peças novas**
+ligadas a esse esqueleto (`humanoide.py`: abre a roupa base `Male_Ranger` só pra conferir; `bandidos.py` cria e exporta). No jogo, a
+espécie lista o GLB das peças em `pecas`, e a roupa base perde o que não vale (`sem`: capuz, ombreira). Cor vai nos vértices.
+
+| Inimigo | Peças (GLB em `assets/3d/inimigos/bandidos/`) |
+| --- | --- |
+| Bandido Espadachim (nv 15) | máscara costurada, bandana, ombreira de metal só no esquerdo, bandoleira, cinto com fivela, bainha |
+| Bandido Atirador (nv 20) | capuz pontudo carvão, lenço, aljava com flechas, braçadeiras |
+| Bandido do Escudo (nv 30, **novo**) | elmo com nasal, escudo quadrado no antebraço, tabardo gasto |
+| Capitão dos Bandidos (nv 48) | máscara lisa de ferro, capuz, manto assimétrico, ombreira de ferro, argola com chaves grandes |
+
+Rodar: `blender --background --python tools/blender/criaturas/bandidos.py` (um só: `... -- capitao`). Falta: Lenhador Oco, Armadura Vazia,
+Esqueleto dos Sinos, Cultista, Vigia de Vidro Fosco, Vigia do Sino Rachado e os elfos (mesmo caminho).

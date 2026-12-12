@@ -48,7 +48,7 @@ def _perp(eixo, anterior=None):
     return u, w
 
 
-def tubo(pontos, raios, lados=10, tampa_ini=True, tampa_fim=True):
+def tubo(pontos, raios, lados=10, tampa_ini=True, tampa_fim=True, fechar=False):
     """Tubo que passa pelos pontos. raios: um número ou (largura, espessura) por ponto. Pontas arredondadas."""
     bm = bmesh.new()
     n = len(pontos)
@@ -86,10 +86,15 @@ def tubo(pontos, raios, lados=10, tampa_ini=True, tampa_fim=True):
             bm.faces.new((anel[k], anel[k2], meio[k2], meio[k]))
             bm.faces.new((meio[k], meio[k2], polo))
 
-    if tampa_ini:
-        tampa(aneis[0], pontos[0], -eixos[0], raios[0])
-    if tampa_fim:
-        tampa(aneis[-1], pontos[-1], eixos[-1], raios[-1])
+    if fechar:                                    # tubo em laço (cinto, faixa, aro): liga o último anel ao primeiro
+        for k in range(lados):
+            k2 = (k + 1) % lados
+            bm.faces.new((aneis[-1][k], aneis[-1][k2], aneis[0][k2], aneis[0][k]))
+    else:
+        if tampa_ini:
+            tampa(aneis[0], pontos[0], -eixos[0], raios[0])
+        if tampa_fim:
+            tampa(aneis[-1], pontos[-1], eixos[-1], raios[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 
@@ -169,7 +174,8 @@ class Criatura:
             self.ossos[b.name] = (arm.matrix_world @ b.head_local, arm.matrix_world @ b.tail_local, b.parent.name if b.parent else None)
 
     # -- construção
-    def construir(self):
+    def construir(self, estatico=False):
+        """estatico=True: peça sem esqueleto (armas, escudos, props) — só malha e cor nos vértices."""
         bm = bmesh.new()
         camada = bm.verts.layers.int.new("parte")
         for i, pt in enumerate(self.partes):
@@ -193,6 +199,8 @@ class Criatura:
         self.co = np.array([v.co[:] for v in malha.vertices], dtype=float)
         self._material()
         self._cores()
+        if estatico:
+            return obj
         if self.arm is None:
             self._esqueleto()
         self._pesos()
@@ -324,6 +332,19 @@ class Criatura:
         bpy.context.view_layer.update()
 
     # -- saída
+    def exportar_estatico(self, caminho, blend=None):
+        """Props sem esqueleto (o machado do Lenhador, escudos...): origem na empunhadura, +Z do Blender pra cima."""
+        bpy.ops.object.select_all(action="DESELECT")
+        self.obj.select_set(True)
+        bpy.context.view_layer.objects.active = self.obj
+        os.makedirs(os.path.dirname(caminho), exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=caminho, export_format="GLB", use_selection=True, export_yup=True,
+                                  export_cameras=False, export_lights=False, export_animations=False, export_skins=False,
+                                  export_apply=True, export_vertex_color="ACTIVE", export_active_vertex_color_when_no_material=True)
+        if blend:
+            os.makedirs(os.path.dirname(blend), exist_ok=True)
+            bpy.ops.wm.save_as_mainfile(filepath=blend)
+
     def exportar_pecas(self, caminho, blend=None):
         """Humanoides: exporta só as peças novas (malhas ligadas ao esqueleto do herói), sem animação nenhuma."""
         bpy.ops.object.select_all(action="DESELECT")

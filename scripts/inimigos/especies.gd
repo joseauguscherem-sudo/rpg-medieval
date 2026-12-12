@@ -20,12 +20,19 @@ const URSO := "res://assets/3d/inimigos/urso/urso.glb"
 const ROEDOR := "res://assets/3d/inimigos/roedor/roedor.glb"
 const CORVO := "res://assets/3d/inimigos/corvo/corvo.glb"
 
+const BANDIDOS := "res://assets/3d/inimigos/bandidos/"      # peças feitas no Blender (tools/blender/criaturas/bandidos.py)
+
 const PELE_ELFO := Color(0.46, 0.37, 0.62)
 const CABELO_BRANCO := Color(1.9, 1.9, 2.1)
 
 
 static func _bandido(tom: Color, mulher := false) -> Array:
 	return [[RANGER_M if mulher else RANGER_H, {"tinta": tom}], [CABECA, {}]]
+
+
+## Bandido com as peças novas do Blender (máscara, capuz, ombreira, escudo, manto...): a roupa base perde capuz e ombreira.
+static func _bandido_novo(tom: Color, peca: String, sem := ["Hood", "Pauldron"]) -> Array:
+	return [[RANGER_H, {"tinta": tom, "sem": sem}], [CABECA, {}], [BANDIDOS + peca, {}]]
 
 
 static func _elfo(arquivo: String, roupa: String) -> Array:
@@ -56,7 +63,7 @@ static func _dragao(nome: String, nivel: int, pele: Array, cor: Color, golpes: A
 
 ## Jeitos de lutar de cada espécie (ver tracos.gd): é o que faz um parecer diferente do outro.
 const TRACOS := {
-	"bandido_espada": ["reforco"], "bandido_arco": ["covarde"], "capitao": ["reforco", "enfurece"],
+	"bandido_espada": ["reforco"], "bandido_arco": ["covarde"], "bandido_escudo": ["reforco"], "capitao": ["reforco", "enfurece"],
 	"sapo": ["enfurece"], "espirito_agua": ["regenera"], "arvore_ancia": ["regenera", "esporos"],
 	"elfo_assassino": ["enfurece"], "elfo_arcanista": ["cura_aliados", "covarde"],
 	"ogro_esmagador": ["enfurece", "reforco"], "ogro_arremessador": ["covarde"],
@@ -91,7 +98,7 @@ static func _montar() -> void:
 	var agua := Color("#4fc3ff")
 
 	# ---------------------------------------------------------------- acampamento dos bandidos
-	_cache["bandido_espada"] = {"nome": "Bandido Espadachim", "corpo": "humano", "pecas": _bandido(Color(0.55, 0.45, 0.36)),
+	_cache["bandido_espada"] = {"nome": "Bandido Espadachim", "corpo": "humano", "pecas": _bandido_novo(Color(0.5, 0.4, 0.31), "bandido_espadachim.glb"),
 		"arma": "espada", "altura": 1.0, "raio": 0.42, "alto": 1.8, "vida": 1.35, "dano": 1.0, "vel": 5.6, "papel": "agil",
 		"dist": [1.6, 2.4], "magico": false, "xp": 1.2, "cor": Color("#c9a064"), "golpes": [
 			{"id": "corte_sujo", "nome": "Corte sujo", "tipo": "golpe", "min": 0.0, "max": 2.6, "rec": 3.2, "carga": 0.45, "dano": 1.0,
@@ -101,7 +108,7 @@ static func _montar() -> void:
 				"dano": 1.25, "clipe": "u2/Sword_Dash", "ritmo": 1.4, "toques": [0.34], "dur": 0.8, "alcance": 2.2, "angulo": 0.6,
 				"avanco": 3.8, "mov": "inclina"},
 		]}
-	_cache["bandido_arco"] = {"nome": "Bandido Atirador", "corpo": "humano", "pecas": _bandido(Color(0.42, 0.5, 0.38), true),
+	_cache["bandido_arco"] = {"nome": "Bandido Atirador", "corpo": "humano", "pecas": _bandido_novo(Color(0.3, 0.31, 0.34), "bandido_atirador.glb", ["Hood"]),
 		"arma": "arco", "altura": 0.98, "raio": 0.4, "alto": 1.75, "vida": 1.0, "dano": 1.0, "vel": 5.4, "papel": "longe",
 		"dist": [7.0, 14.0], "magico": false, "xp": 1.2, "cor": Color("#c9a064"), "golpes": [
 			{"id": "tiro_marcado", "nome": "Tiro marcado", "tipo": "tiro", "min": 4.0, "max": 18.0, "rec": 3.0, "carga": 0.75,
@@ -112,7 +119,16 @@ static func _montar() -> void:
 				"voo": 0.75, "raio": 2.0, "projetil": "flecha_fogo", "cor": fogo, "mov": "empina",
 				"zona": {"dura": 4.0, "dano": 0.22}},
 		]}
-	_cache["capitao"] = {"nome": "Capitão dos Bandidos", "corpo": "humano", "pecas": _bandido(Color(0.62, 0.2, 0.16)),
+	_cache["bandido_escudo"] = {"nome": "Bandido do Escudo", "corpo": "humano", "pecas": _bandido_novo(Color(0.45, 0.4, 0.33), "bandido_escudeiro.glb"),
+		"arma": "espada", "altura": 1.0, "raio": 0.46, "alto": 1.8, "vida": 2.0, "dano": 1.0, "vel": 4.8, "papel": "tanque",
+		"dist": [1.6, 2.6], "magico": false, "xp": 1.8, "cor": Color("#9aa0a6"), "pesado": 0.35, "golpes": [
+			{"id": "ombrada_ferro", "nome": "Ombrada de Ferro", "tipo": "investida", "min": 3.0, "max": 7.5, "rec": 6.0, "carga": 0.6,
+				"dano": 1.2, "clipe": "u2/Shield_Dash", "ritmo": 1.0, "dur": 0.6, "vel": 9.5, "mov": "cabecada"},
+			{"id": "varredura_guarda", "nome": "Varredura da Guarda", "tipo": "golpe", "min": 0.0, "max": 3.2, "rec": 4.0, "carga": 0.55,
+				"dano": 1.0, "clipe": "u2/Sword_Regular_B", "ritmo": 1.0, "toques": [0.3], "dur": 0.8, "alcance": 3.0, "angulo": 1.5,
+				"mov": "agacha", "efeito": {"empurra": 4.0}},
+		]}
+	_cache["capitao"] = {"nome": "Capitão dos Bandidos", "corpo": "humano", "pecas": _bandido_novo(Color(0.62, 0.2, 0.16), "bandido_capitao.glb"),
 		"arma": "espada_adaga", "altura": 1.15, "raio": 0.5, "alto": 2.1, "vida": 3.2, "dano": 1.2, "vel": 6.0, "papel": "chefe",
 		"dist": [1.8, 3.0], "magico": false, "xp": 4.0, "cor": Color("#e0663c"), "pesado": 0.4, "golpes": [
 			{"id": "bomba_fumaca", "nome": "Bomba de fumaça", "tipo": "fumaca", "min": 0.0, "max": 5.0, "rec": 9.0, "carga": 0.45,

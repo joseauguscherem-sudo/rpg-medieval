@@ -61,6 +61,14 @@ func _vestir(arquivo: String, opcoes: Dictionary) -> void:
 		if ["Eyes", "Hair", "Belt", "Bracer", "Pauldron", "Face", "Horns"].any(func(t): return nome.contains(t)):
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			m.visibility_range_end = 35.0
+		# peças pintadas no Blender trazem a cor nos vértices (o Godot não liga isso sozinho)
+		for s in m.mesh.get_surface_count():
+			if m.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR != 0:
+				var pintada := m.get_active_material(s)
+				if pintada is BaseMaterial3D:
+					var cor_v := pintada.duplicate() as BaseMaterial3D
+					cor_v.vertex_color_use_as_albedo = true
+					m.set_surface_override_material(s, cor_v)
 		if opcoes.has("tinta"):
 			for s in m.mesh.get_surface_count():
 				var material := m.get_active_material(s)

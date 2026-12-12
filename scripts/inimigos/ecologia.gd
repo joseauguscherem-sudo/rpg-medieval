@@ -21,7 +21,7 @@ const FAUNA := {
 	"pantano": [["sapo", 3, 1, 2, 0.0], ["espirito_agua", 2, 1, 1, 0.0]],
 	"sombrio": [["elfo_assassino", 3, 1, 2, 0.0], ["elfo_arcanista", 2, 1, 2, 0.0]],
 	"ogros": [["ogro_esmagador", 3, 1, 2, 0.0], ["ogro_arremessador", 2, 1, 2, 0.0]],
-	"bandidos": [["bandido_espada", 3, 2, 3, 0.0], ["bandido_arco", 2, 1, 2, 0.0]],
+	"bandidos": [["bandido_espada", 3, 2, 3, 0.0], ["bandido_arco", 2, 1, 2, 0.0], ["bandido_escudo", 2, 1, 2, 0.0]],
 	"fogo": [["salamandra", 3, 2, 3, 0.0], ["cultista", 2, 1, 2, 0.0], ["brasa_bruto", 2, 1, 1, 0.0]],
 	"gelo": [["lobo:da Geada", 1, 2, 3, 0.0]],
 	"tempestade": [["lobo:do Trovão", 1, 2, 3, 0.0]],
