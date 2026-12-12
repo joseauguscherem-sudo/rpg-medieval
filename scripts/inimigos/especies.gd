@@ -21,6 +21,7 @@ const ROEDOR := "res://assets/3d/inimigos/roedor/roedor.glb"
 const CORVO := "res://assets/3d/inimigos/corvo/corvo.glb"
 
 const LENHADOR := "res://assets/3d/inimigos/lenhador/lenhador.glb"      # peças do Lenhador Oco (tools/blender/criaturas/lenhador.py)
+const OGROS := "res://assets/3d/inimigos/ogros/"      # corpo inteiro feito no Blender (tools/blender/criaturas/ogros.py)
 const BANDIDOS := "res://assets/3d/inimigos/bandidos/"      # peças feitas no Blender (tools/blender/criaturas/bandidos.py)
 
 const PELE_ELFO := Color(0.46, 0.37, 0.62)
@@ -285,7 +286,7 @@ static func _montar() -> void:
 		]}
 
 	# ---------------------------------------------------------------- terras dos ogros
-	_cache["ogro_esmagador"] = {"nome": "Ogro Esmagador", "corpo": "humano", "pecas": _ogro(Color(0.85, 0.95, 0.8)),
+	_cache["ogro_esmagador"] = {"nome": "Ogro Esmagador", "corpo": "humano", "pecas": [[OGROS + "ogro_esmagador.glb", {}]],
 		"arma": "clava", "altura": 1.75, "raio": 0.85, "alto": 3.2, "vida": 4.2, "dano": 1.4, "vel": 4.2, "papel": "tanque",
 		"dist": [2.0, 4.0], "magico": false, "xp": 2.5, "cor": Color("#d98e4a"), "pesado": 0.55, "percepcao": 16.0, "golpes": [
 			{"id": "clava_sismica", "nome": "Clava sísmica", "tipo": "linha", "min": 0.0, "max": 8.0, "rec": 5.0, "carga": 0.95,
@@ -295,7 +296,7 @@ static func _montar() -> void:
 				"carga": 0.95, "dano": 1.5, "clipe": "u2/Shield_Dash", "ritmo": 0.8, "dur": 1.1, "vel": 12.5, "tonto": 2.2,
 				"mov": "cabecada"},
 		]}
-	_cache["ogro_arremessador"] = {"nome": "Ogro Arremessador", "corpo": "humano", "pecas": _ogro(Color(1.05, 0.9, 0.7)),
+	_cache["ogro_arremessador"] = {"nome": "Ogro Arremessador", "corpo": "humano", "pecas": [[OGROS + "ogro_arremessador.glb", {}]],
 		"arma": "", "altura": 1.6, "raio": 0.8, "alto": 3.0, "vida": 3.4, "dano": 1.35, "vel": 4.0, "papel": "longe",
 		"dist": [6.0, 15.0], "magico": false, "xp": 2.5, "cor": Color("#d98e4a"), "pesado": 0.55, "percepcao": 18.0, "golpes": [
 			{"id": "arremesso_pedregulho", "nome": "Arremesso de pedregulho", "tipo": "arremesso", "min": 4.5, "max": 18.0,
@@ -335,7 +336,7 @@ static func _montar() -> void:
 				"carga": 0.6, "dano": 0.8, "clipe": "u2/OverhandThrow", "ritmo": 1.2, "dur": 0.7, "raio": 4.2, "cor": fogo,
 				"mov": "gira", "efeito": {"empurra": 12.0}},
 		]}
-	_cache["brasa_bruto"] = {"nome": "Brutamontes de Brasa", "corpo": "humano", "pecas": _ogro(Color(0.45, 0.16, 0.1)),
+	_cache["brasa_bruto"] = {"nome": "Brutamontes de Brasa", "corpo": "humano", "pecas": [[OGROS + "brutamontes.glb", {}]],
 		"arma": "clava", "altura": 1.55, "raio": 0.75, "alto": 2.9, "vida": 4.4, "dano": 1.4, "vel": 4.6, "papel": "tanque",
 		"dist": [2.0, 3.6], "magico": false, "xp": 2.8, "cor": fogo, "pesado": 0.55, "percepcao": 17.0, "golpes": [
 			{"id": "pancada_ardente", "nome": "Pancada ardente", "tipo": "golpe", "min": 0.0, "max": 3.8, "rec": 3.2,

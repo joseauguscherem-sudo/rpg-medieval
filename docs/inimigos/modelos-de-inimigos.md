@@ -67,5 +67,6 @@ Referência em `docs/inimigos/bestiario-pranchas/`. Como funciona:
 4. No jogo, `CorpoCriatura`/`CorpoHumano`/`Lobo3D` desligam a cor dos vértices nas superfícies com textura.
 
 Já com textura do bestiário: Javali, Roedor, Corvo, Cervo, Urso, Lenhador Oco, os 4 bandidos, o **Lobo** novo (`lobo.py`, `lobo_bestiario.glb`,
-em metros; o jogo usa este agora, bem maior que o antigo) e os 3 gigantes (`ogros.py`). Ainda com o modelo antigo (cor lisa): Sapo, Lobisomem,
-os 4 dragões e Ignarok, Espírito das Águas, Árvore Anciã, Salamandra, os 2 elfos e o Cultista das Chamas.
+em metros; o jogo usa este agora, bem maior que o antigo; os raros e o alfa trocam só a textura: Geada, Peçonha, Trovão, Alfa) e os 3 gigantes
+(`ogros.py`: Ogro Esmagador, Arremessador e Brutamontes de Brasa, corpo inteiro no esqueleto do herói). Ainda com o modelo antigo (cor lisa):
+Sapo, Lobisomem, os 4 dragões e Ignarok, Espírito das Águas, Árvore Anciã, Salamandra, os 2 elfos e o Cultista das Chamas.

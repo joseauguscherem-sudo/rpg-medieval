@@ -55,7 +55,7 @@ func tornar_raro(tipo: String) -> void:
 	vida = vida_max
 	dano *= 1.15
 	_cor = CORES_RARAS[tipo]
-	_modelo.pintar(_cor)
+	_modelo.texturizar(PELOS[tipo])
 	_etiqueta.text = _nome_exibido()
 
 ## Como este inimigo conta nas missões.
@@ -302,6 +302,8 @@ var _alvo_hab := Vector3.ZERO
 var _marca_alvo: MeshInstance3D
 
 const CORES_RARAS := {"da Geada": Color("#82b7ed"), "da Peçonha": Color("#91c879"), "do Trovão": Color("#e8c379")}
+## O pelo de cada lobo raro é o da prancha dele no bestiário (a cor acima fica pros efeitos e o nome).
+const PELOS := {"da Geada": "pelo_geada", "da Peçonha": "pelo_peconha", "do Trovão": "pelo_trovao"}
 
 
 ## Números do lobo conforme o nível.
@@ -367,6 +369,11 @@ func _ready() -> void:
 	_modelo = _criar_modelo()
 	_modelo.tamanho = _escala
 	_modelo.cor = _cor
+	if PELOS.has(raridade):
+		_modelo.cor = Color.WHITE
+		_modelo.pelo = PELOS[raridade]
+	elif alfa or guardiao:
+		_modelo.pelo = "pelo_alfa"
 	_carcaca.add_child(_modelo)
 	_sombra = Sombra.nova(0.75 * _escala)
 	_sombra.top_level = true
