@@ -12,8 +12,11 @@ var _boneco: Boneco3D
 var _linhas := {}
 var _armas: VBoxContainer
 var _lista_de_missoes: VBoxContainer
-var _vestidos: VBoxContainer
-var _mochila: VBoxContainer
+var _col_esq: VBoxContainer          # espaços do lado esquerdo do boneco
+var _col_dir: VBoxContainer
+var _mochila: GridContainer
+var _detalhe: RichTextLabel          # o que mostra a peça sobre a qual o mouse está
+var _rotulo_mochila: Label
 var _visto := ""                 # pra só redesenhar a lista quando mudar
 var _abas: TabContainer
 var _maestria: AbaMaestria
@@ -46,7 +49,7 @@ func _ready() -> void:
 	centro.add_child(_fundo)
 
 	var abas := TabContainer.new()
-	abas.custom_minimum_size = Vector2(880, 480)
+	abas.custom_minimum_size = Vector2(1020, 600)
 	abas.tab_focus_mode = Control.FOCUS_NONE
 	_fundo.add_child(abas)
 	_abas = abas
@@ -70,16 +73,30 @@ func _ready() -> void:
 	rolagem.add_child(_lista_de_missoes)
 
 
+const LADO_SLOT := 62.0
+const LADO_MOCHILA := 52.0
+const COLUNA_ESQ := ["capacete", "colete", "luvas", "botas", "escudo"]
+const COLUNA_DIR := ["capa", "anel", "brinco", "acessorio"]
+const DICA := "Passa o mouse numa peça pra ver os detalhes.\nClique numa peça vestida pra guardar, ou numa da mochila pra vestir.\n\n[color=#9ed6ff]◆[/color] tem dom único    [color=#ffd86a]✦[/color] classe divina ou amaldiçoada    [color=#7fe08a]▲[/color] melhor que a vestida"
+
+
 func _montar_personagem(abas: TabContainer) -> void:
-	var pagina := HBoxContainer.new()
+	var pagina := VBoxContainer.new()
 	pagina.name = "Personagem"
-	pagina.add_theme_constant_override("separation", 20)
+	pagina.add_theme_constant_override("separation", 6)
 	abas.add_child(pagina)
+	var topo := HBoxContainer.new()
+	topo.add_theme_constant_override("separation", 10)
+	pagina.add_child(topo)
+
+	_col_esq = VBoxContainer.new()
+	_col_esq.add_theme_constant_override("separation", 6)
+	topo.add_child(_col_esq)
 
 	var quadro := SubViewportContainer.new()
 	quadro.stretch = true
-	quadro.custom_minimum_size = Vector2(300, 340)
-	pagina.add_child(quadro)
+	quadro.custom_minimum_size = Vector2(250, 340)
+	topo.add_child(quadro)
 	var tela := SubViewport.new()
 	tela.own_world_3d = true
 	tela.transparent_bg = true
@@ -97,81 +114,160 @@ func _montar_personagem(abas: TabContainer) -> void:
 	_boneco.rotation.y = PI               # de frente
 	tela.add_child(_boneco)
 
-	var lista := VBoxContainer.new()
-	lista.add_theme_constant_override("separation", 6)
-	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pagina.add_child(lista)
-	_vestidos = VBoxContainer.new()
-	_vestidos.add_theme_constant_override("separation", 2)
-	lista.add_child(_vestidos)
-	var rotulo := Label.new()
-	rotulo.text = "Mochila (clique pra vestir)"
-	rotulo.modulate = Color(0.85, 0.72, 0.38)
-	lista.add_child(rotulo)
+	_col_dir = VBoxContainer.new()
+	_col_dir.add_theme_constant_override("separation", 6)
+	topo.add_child(_col_dir)
+
+	var painel := PanelContainer.new()
+	painel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fundo := StyleBoxFlat.new()
+	fundo.bg_color = Color(0.04, 0.055, 0.045, 0.92)
+	fundo.border_color = Color(0.85, 0.72, 0.38, 0.55)
+	fundo.set_border_width_all(1)
+	fundo.set_corner_radius_all(8)
+	fundo.set_content_margin_all(12)
+	painel.add_theme_stylebox_override("panel", fundo)
+	topo.add_child(painel)
+	_detalhe = RichTextLabel.new()
+	_detalhe.bbcode_enabled = true
+	_detalhe.scroll_active = false
+	_detalhe.add_theme_font_size_override("normal_font_size", 14)
+	_detalhe.add_theme_font_size_override("bold_font_size", 16)
+	painel.add_child(_detalhe)
+
+	_rotulo_mochila = Label.new()
+	_rotulo_mochila.modulate = Color(0.85, 0.72, 0.38)
+	pagina.add_child(_rotulo_mochila)
 	var rolagem := ScrollContainer.new()
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	lista.add_child(rolagem)
-	_mochila = VBoxContainer.new()
-	_mochila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pagina.add_child(rolagem)
+	_mochila = GridContainer.new()
+	_mochila.columns = 14
+	_mochila.add_theme_constant_override("h_separation", 5)
+	_mochila.add_theme_constant_override("v_separation", 5)
 	rolagem.add_child(_mochila)
+
+
+## Um quadrado de equipamento: ícone pintado pela raridade, moldura da cor da raridade, marcas de dom e de classe.
+func _slot(peca: Dictionary, espaco: String, lado: float, melhor := false, bloqueada := false) -> Button:
+	var botao := Button.new()
+	botao.focus_mode = Control.FOCUS_NONE
+	botao.custom_minimum_size = Vector2(lado, lado)
+	botao.expand_icon = true
+	botao.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	botao.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	botao.add_theme_constant_override("icon_max_width", int(lado - 12.0))
+	var vazio := peca.is_empty()
+	var cor := Color(0.32, 0.34, 0.32, 0.8) if vazio else (Itens.CORES[peca["raridade"]] as Color)
+	var tinta := Color(0.42, 0.44, 0.42, 0.5) if vazio else cor.lerp(Color.WHITE, 0.12)
+	if not vazio and Forja.icone(peca) != null:
+		tinta = Color.WHITE                    # peça da Forja já vem colorida
+	botao.icon = Itens.icone_do_espaco(espaco) if vazio else Itens.icone(peca)
+	for nome in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color", "icon_disabled_color"]:
+		botao.add_theme_color_override(nome, tinta if not bloqueada else tinta.darkened(0.55))
+	for nome in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = Color(0.07, 0.09, 0.08, 0.95) if nome != "hover" else Color(0.14, 0.17, 0.14, 0.98)
+		estilo.border_color = cor if nome != "hover" else cor.lerp(Color.WHITE, 0.45)
+		estilo.set_border_width_all(2 if vazio else 3)
+		estilo.set_corner_radius_all(6)
+		botao.add_theme_stylebox_override(nome, estilo)
+	if not vazio:
+		if not Dons.da_peca(peca).is_empty():
+			_marca(botao, "◆", Color("#9ed6ff"), Control.PRESET_TOP_RIGHT)
+		if peca.has("divindade"):
+			_marca(botao, "✦", Dons.cor_divina(peca).lerp(Color("#ffd86a"), 0.4), Control.PRESET_TOP_LEFT)
+		if melhor:
+			_marca(botao, "▲", Color("#7fe08a"), Control.PRESET_BOTTOM_RIGHT)
+	return botao
+
+
+func _marca(botao: Button, texto: String, cor: Color, canto: int) -> void:
+	var marca := Label.new()
+	marca.text = texto
+	marca.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marca.add_theme_font_size_override("font_size", 13)
+	marca.add_theme_color_override("font_color", cor)
+	marca.add_theme_color_override("font_outline_color", Color.BLACK)
+	marca.add_theme_constant_override("outline_size", 4)
+	botao.add_child(marca)
+	marca.set_anchors_and_offsets_preset(canto, Control.PRESET_MODE_MINSIZE, 4)
 
 
 func _listar_itens() -> void:
 	_boneco.vestir(jogador.equipamento)
 	_visto = str(jogador.equipamento) + str(jogador.inventario)
-	for caixa in [_vestidos, _mochila]:
+	for caixa in [_col_esq, _col_dir, _mochila]:
 		for filho in caixa.get_children():
 			caixa.remove_child(filho)
 			filho.queue_free()
-	for espaco in Itens.ESPACOS:
-		var linha := Button.new()
-		linha.flat = true
-		linha.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		linha.focus_mode = Control.FOCUS_NONE
-		linha.add_theme_font_size_override("font_size", 14)
-		var peca: Dictionary = jogador.equipamento.get(espaco, {})
-		if peca.is_empty():
-			linha.text = "%s:  vazio" % Itens.NOMES_ESPACO[espaco]
-			linha.modulate = Color(0.6, 0.6, 0.6)
-		else:
-			linha.text = "%s:  %s   %s" % [Itens.NOMES_ESPACO[espaco], peca["nome"], Itens.resumo(peca)]
-			linha.add_theme_color_override("font_color", Itens.CORES[peca["raridade"]])
-			linha.tooltip_text = Forja.descricao(peca) + "\nClique para tirar e guardar."
-			linha.icon = Forja.icone(peca)
-			linha.add_theme_constant_override("icon_max_width", 24)
-			linha.pressed.connect(jogador.tirar.bind(espaco))
-		_vestidos.add_child(linha)
-		if not peca.is_empty() and not Dons.descricao(peca).is_empty():
-			var dom := Label.new()                          # o dom único e a bênção/maldição, logo abaixo da peça
-			dom.text = "      " + Dons.descricao(peca).replace("\n", "\n      ")
-			dom.add_theme_font_size_override("font_size", 12)
-			dom.add_theme_color_override("font_color", Dons.cor_divina(peca).lerp(Color.WHITE, 0.35) if peca.has("divindade") else Color("#9ed6ff"))
-			dom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_vestidos.add_child(dom)
-	if jogador.inventario.is_empty():
-		var nada := Label.new()
-		nada.text = "Nada ainda. Os monstros deixam cair peças."
-		nada.modulate = Color(0.6, 0.6, 0.6)
-		_mochila.add_child(nada)
+	for par in [[_col_esq, COLUNA_ESQ], [_col_dir, COLUNA_DIR]]:
+		for espaco: String in par[1]:
+			var peca: Dictionary = jogador.equipamento.get(espaco, {})
+			var botao := _slot(peca, espaco, LADO_SLOT)
+			botao.mouse_entered.connect(_mostrar_peca.bind(peca, espaco, false))
+			botao.mouse_exited.connect(_mostrar_dica)
+			if not peca.is_empty():
+				botao.pressed.connect(jogador.tirar.bind(espaco))
+			par[0].add_child(botao)
 	for i in jogador.inventario.size():
 		var peca: Dictionary = jogador.inventario[i]
 		var atual: Dictionary = jogador.equipamento.get(peca["espaco"], {})
 		var melhor := atual.is_empty() or Itens.poder(peca) > Itens.poder(atual)
-		var botao := Button.new()
-		botao.focus_mode = Control.FOCUS_NONE
-		botao.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		botao.add_theme_font_size_override("font_size", 14)
-		botao.add_theme_color_override("font_color", Itens.CORES[peca["raridade"]])
-		botao.text = "%s%s · %s   %s" % ["▲ " if melhor else "", Itens.NOMES_ESPACO[peca["espaco"]], peca["nome"], Itens.resumo(peca)]
-		botao.clip_text = true
-		botao.icon = Forja.icone(peca)
-		botao.add_theme_constant_override("icon_max_width", 28)
 		var bloqueio := Forja.impedimento(jogador, peca)
-		botao.tooltip_text = Forja.descricao(peca) + ("\n" + bloqueio if not bloqueio.is_empty() else "")
+		var botao := _slot(peca, peca["espaco"], LADO_MOCHILA, melhor and bloqueio.is_empty(), not bloqueio.is_empty())
+		botao.mouse_entered.connect(_mostrar_peca.bind(peca, peca["espaco"], true))
+		botao.mouse_exited.connect(_mostrar_dica)
 		botao.disabled = not bloqueio.is_empty()
 		botao.pressed.connect(jogador.vestir.bind(i))
 		_mochila.add_child(botao)
+	_rotulo_mochila.text = "Mochila   %d / %d" % [jogador.inventario.size(), jogador.mochila_max()]
+	if jogador.inventario.is_empty():
+		var nada := Label.new()
+		nada.text = "Nada ainda. Os monstros e os baús deixam cair peças."
+		nada.modulate = Color(0.6, 0.6, 0.6)
+		_mochila.add_child(nada)
+	_mostrar_dica()
+
+
+func _mostrar_dica() -> void:
+	_detalhe.text = DICA
+
+
+## O texto de uma peça no painel da direita (e, se veio da mochila, o que está vestido no lugar).
+func _mostrar_peca(peca: Dictionary, espaco: String, da_mochila: bool) -> void:
+	if peca.is_empty():
+		_detalhe.text = "[color=#8a8f8a][b]%s[/b][/color]\nEspaço vazio." % Itens.NOMES_ESPACO[espaco]
+		return
+	var cor := (Itens.CORES[peca["raridade"]] as Color).to_html(false)
+	var t := "[font_size=21][color=#%s][b]%s[/b][/color][/font_size]\n" % [cor, peca["nome"]]
+	t += "[color=#%s]%s[/color]  ·  %s  ·  nível %d\n\n" % [cor, Itens.RARIDADES[peca["raridade"]], Itens.NOMES_ESPACO[espaco], peca["nivel"]]
+	for linha in Itens.linhas(peca):
+		t += "[color=#e9e4cf]•  %s[/color]\n" % linha
+	var dom := Dons.da_peca(peca)
+	if not dom.is_empty():
+		t += "\n[color=#9ed6ff][b]◆ Dom: %s[/b][/color]\n[color=#bfe3f7]%s[/color]\n" % [Dons.TODOS[dom]["nome"], Dons.texto_do_dom(peca)]
+	if peca.has("divindade"):
+		var maldita: bool = peca.get("amaldicoado", false)
+		var cor_divina := Dons.cor_divina(peca).lerp(Color.WHITE, 0.3).to_html(false)
+		t += "\n[color=#%s][b]✦ %s[/b][/color]\n[color=#%s]%s[/color]\n" % [cor_divina, Dons.rotulo_divino(peca), cor_divina,
+			"Alcance e tamanho dos ataques maiores, mas cobra um preço." if maldita else "Alcance e tamanho dos ataques maiores."]
+	var bloqueio := Forja.impedimento(jogador, peca)
+	if not bloqueio.is_empty():
+		t += "\n[color=#e59a7a]%s[/color]\n" % bloqueio
+	if da_mochila:
+		var atual: Dictionary = jogador.equipamento.get(espaco, {})
+		if atual.is_empty():
+			t += "\n[color=#7fe08a]Nada vestido nesse espaço.[/color]"
+		else:
+			var diferenca := Itens.poder(peca) - Itens.poder(atual)
+			t += "\n[color=#8a8f8a]Vestido agora:[/color] [color=#%s]%s[/color]  [color=%s]%s[/color]" % [
+				(Itens.CORES[atual["raridade"]] as Color).to_html(false), atual["nome"], "#7fe08a" if diferenca > 0.0 else "#e59a7a",
+				"(esta é melhor)" if diferenca > 0.0 else "(esta é pior)"]
+	else:
+		t += "\n[color=#8a8f8a]Clique pra guardar na mochila.[/color]"
+	_detalhe.text = t
 
 
 func _montar_evolucao(abas: TabContainer) -> void:

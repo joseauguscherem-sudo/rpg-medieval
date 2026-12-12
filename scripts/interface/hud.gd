@@ -266,7 +266,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var nome: String = "Aventureiro" if jogador.sem_arma else ArmasIniciais.DADOS[jogador.arma][0]
-	_txt_classe.text = "Nível %d    ·    %d moedas" % [jogador.nivel, jogador.moedas]
+	_txt_classe.text = "Nível %d    ·    %d moedas    ·    %s %s" % [jogador.nivel, jogador.moedas, Ciclo.nome_da_fase(), Ciclo.hora_texto()]
 	var dons := ""
 	for espaco: String in Dons.ESPACOS:
 		var peca: Dictionary = jogador.equipamento.get(espaco, {})

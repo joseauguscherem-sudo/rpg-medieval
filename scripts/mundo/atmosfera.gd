@@ -1,6 +1,7 @@
 class_name Atmosfera
 extends Node
-## Cada lugar tem o próprio céu, névoa e cor do sol. A troca é suave quando o jogador atravessa.
+## Cada lugar tem o próprio céu, névoa e cor do sol (a troca é suave quando o jogador atravessa) e, por cima,
+## a hora do dia (Ciclo): amanhecer, dia, entardecer e noite mudam a cor do céu, a luz, a névoa, e o sol e a lua passeiam.
 
 ## lugar → [céu em cima, horizonte, cor da névoa, névoa começa, névoa fecha, força da névoa,
 ##          cor do sol, força do sol, luz ambiente]
@@ -23,6 +24,15 @@ const CLIMAS := {
 	"veneno": [Color(0.07, 0.12, 0.08), Color(0.42, 0.55, 0.2), Color(0.26, 0.37, 0.12), 12.0, 210.0, 0.93, Color(0.8, 0.95, 0.55), 0.9, 1.0],
 }
 
+const NOITE_CEU := Color(0.012, 0.018, 0.07)
+const NOITE_HORIZONTE := Color(0.05, 0.07, 0.17)
+const NOITE_NEVOA := Color(0.035, 0.045, 0.11)
+const COR_DA_LUA := Color(0.62, 0.72, 1.0)
+const ENERGIA_DA_LUA := 0.3
+const QUENTE_HORIZONTE := Color(1.0, 0.52, 0.3)
+const QUENTE_SOL := Color(1.0, 0.6, 0.34)
+const DISTANCIA_DO_ASTRO := 1300.0
+
 var jogador: Jogador
 var ambiente: Environment
 var sol: DirectionalLight3D
@@ -30,10 +40,14 @@ var sol: DirectionalLight3D
 var _clima := ""
 var _falta := 0.0
 var _relogio := 0.0
+var _base: Array = CLIMAS[""].duplicate()      # o clima do lugar, já misturado com o anterior (sem a hora do dia)
+var _estrelas: MeshInstance3D
+var _astro: MeshInstance3D
 
 
 func _ready() -> void:
-	_aplicar(CLIMAS[""], 1.0)
+	_criar_ceu()
+	_escrever()
 
 
 func _qual() -> String:
@@ -51,6 +65,7 @@ static var sem_neblina := false
 func _process(delta: float) -> void:
 	if jogador == null or ambiente == null:
 		return
+	Ciclo.avancar(delta)
 	ambiente.fog_enabled = not sem_neblina
 	_relogio += delta
 	if _relogio > 0.4:
@@ -61,20 +76,100 @@ func _process(delta: float) -> void:
 			_falta = 3.5
 	if _falta > 0.0:
 		_falta -= delta
-		_aplicar(CLIMAS[_clima], minf(1.0, delta * 1.6) if _falta > 0.0 else 1.0)
+		_misturar(CLIMAS[_clima], minf(1.0, delta * 1.6) if _falta > 0.0 else 1.0)
+	_escrever()
 
 
-func _aplicar(c: Array, peso: float) -> void:
-	if ambiente == null:
+func _misturar(c: Array, peso: float) -> void:
+	for i in _base.size():
+		_base[i] = (_base[i] as Color).lerp(c[i], peso) if c[i] is Color else lerpf(_base[i], c[i], peso)
+
+
+## Põe no céu e na luz o clima do lugar com a hora do dia por cima.
+func _escrever() -> void:
+	if ambiente == null or sol == null:
 		return
+	var claridade := Ciclo.claridade()
+	var noite := 1.0 - claridade
+	var calor := Ciclo.calor()
 	var ceu := ambiente.sky.sky_material as ProceduralSkyMaterial
-	ceu.sky_top_color = ceu.sky_top_color.lerp(c[0], peso)
-	ceu.sky_horizon_color = ceu.sky_horizon_color.lerp(c[1], peso)
-	ceu.ground_horizon_color = ceu.sky_horizon_color
-	ambiente.fog_light_color = ambiente.fog_light_color.lerp(c[2], peso)
-	ambiente.fog_depth_begin = lerpf(ambiente.fog_depth_begin, c[3], peso)
-	ambiente.fog_depth_end = lerpf(ambiente.fog_depth_end, c[4], peso)
-	ambiente.fog_density = lerpf(ambiente.fog_density, c[5], peso)
-	sol.light_color = sol.light_color.lerp(c[6], peso)
-	sol.light_energy = lerpf(sol.light_energy, c[7], peso)
-	ambiente.ambient_light_energy = lerpf(ambiente.ambient_light_energy, c[8], peso)
+	var horizonte: Color = (_base[1] as Color).lerp(NOITE_HORIZONTE, noite).lerp(QUENTE_HORIZONTE, calor * 0.62)
+	ceu.sky_top_color = (_base[0] as Color).lerp(NOITE_CEU, noite)
+	ceu.sky_horizon_color = horizonte
+	ceu.ground_horizon_color = horizonte
+	ambiente.fog_light_color = (_base[2] as Color).lerp(NOITE_NEVOA, noite).lerp(QUENTE_HORIZONTE.lerp(Color.WHITE, 0.3), calor * 0.4)
+	ambiente.fog_depth_begin = _base[3]
+	ambiente.fog_depth_end = _base[4]
+	ambiente.fog_density = _base[5]
+	sol.rotation_degrees = Ciclo.rotacao_da_luz()
+	var cor_do_sol: Color = (_base[6] as Color).lerp(QUENTE_SOL, calor * 0.7)
+	sol.light_color = COR_DA_LUA.lerp(cor_do_sol, claridade)
+	sol.light_energy = lerpf(ENERGIA_DA_LUA, _base[7], claridade)
+	ambiente.ambient_light_energy = _base[8] * lerpf(0.34, 1.0, claridade)
+	_atualizar_ceu(noite, cor_do_sol)
+
+
+# ---------------------------------------------------------------- estrelas, sol e lua
+
+func _criar_ceu() -> void:
+	var pontos := PackedVector3Array()
+	var cores := PackedColorArray()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	while pontos.size() < 700:
+		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.04, 1), rng.randf_range(-1, 1))
+		if d.length() < 0.2 or d.length() > 1.0:
+			continue
+		pontos.append(d.normalized() * 1450.0)
+		var brilho := rng.randf_range(0.45, 1.0)
+		cores.append(Color(brilho, brilho, minf(1.0, brilho + 0.15), 1.0))
+	var dados := []
+	dados.resize(Mesh.ARRAY_MAX)
+	dados[Mesh.ARRAY_VERTEX] = pontos
+	dados[Mesh.ARRAY_COLOR] = cores
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, dados)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.use_point_size = true
+	mat.point_size = 2.6
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.disable_fog = true
+	mat.albedo_color = Color(1, 1, 1, 0)
+	_estrelas = MeshInstance3D.new()
+	_estrelas.mesh = malha
+	_estrelas.material_override = mat
+	_estrelas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_estrelas.extra_cull_margin = 4000.0
+	add_child(_estrelas)
+	# o disco do sol (de dia) e da lua (de noite)
+	var esfera := SphereMesh.new()
+	esfera.radius = 1.0
+	esfera.height = 2.0
+	esfera.radial_segments = 24
+	esfera.rings = 12
+	var disco := StandardMaterial3D.new()
+	disco.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disco.disable_fog = true
+	_astro = MeshInstance3D.new()
+	_astro.mesh = esfera
+	_astro.material_override = disco
+	_astro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_astro.extra_cull_margin = 4000.0
+	add_child(_astro)
+
+
+func _atualizar_ceu(noite: float, cor_do_sol: Color) -> void:
+	if _estrelas == null or jogador == null or not is_instance_valid(jogador.camera):
+		return
+	var centro := jogador.camera.global_position
+	_estrelas.global_position = centro
+	(_estrelas.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, clampf((noite - 0.55) * 2.2, 0.0, 1.0))
+	var rumo := sol.global_basis.z.normalized()            # da terra pro sol ou pra lua
+	_astro.visible = rumo.y > -0.02
+	_astro.global_position = centro + rumo * DISTANCIA_DO_ASTRO
+	var de_dia := Ciclo.claridade() > 0.5
+	_astro.scale = Vector3.ONE * (62.0 if de_dia else 40.0)
+	var mat := _astro.material_override as StandardMaterial3D
+	mat.albedo_color = Color(1.0, 0.97, 0.88).lerp(cor_do_sol, 0.3) * 3.0 if de_dia else Color(0.92, 0.95, 1.0) * 1.8

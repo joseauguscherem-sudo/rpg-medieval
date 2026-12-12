@@ -2,7 +2,7 @@ class_name Baus
 extends CanvasLayer
 ## Baús e lugares de inspeção espalhados pelo mundo, e a tela de "vasculhar": segura E perto do baú
 ## e os quadradinhos vão enchendo, um por um, e revelando o que tem dentro (como alguém revirando).
-## Baú trancado pede a Licença de Arrombador; ruína, a de Explorador; selado, a de Mestre (Guilda de Oakhaven).
+## Qualquer um abre qualquer baú (licença só vale pra entrar em masmorra de guilda, ver licencas.gd).
 
 const ALCANCE := 2.7
 const SORTE_DO_BAU := 0.05                 # cada ponto de sorte acelera a busca em 5%
@@ -61,8 +61,7 @@ func _dica() -> void:
 
 
 func bloqueia_habilidade_e() -> bool:
-	return _atual != null or (_perto != null and _falta_licenca(_perto).is_empty() and not _perto.vazio()
-		and not jogador.em_menu and not jogador.morto)
+	return _atual != null or (_perto != null and not _perto.vazio() and not jogador.em_menu and not jogador.morto)
 
 
 # ---------------------------------------------------------------- onde ficam
@@ -144,13 +143,9 @@ func _process(delta: float) -> void:
 	if not e:
 		_ate_soltar = false
 	var livre := _perto != null and not jogador.em_menu and not jogador.morto
-	var falta := _falta_licenca(_perto) if livre else ""
-	var pode := livre and falta.is_empty() and not _perto.vazio()
-	_chamada.visible = livre and (not falta.is_empty() or pode)
-	if livre and not falta.is_empty():
-		_convite.text = "%s  ·  precisa da %s  (Guilda de Oakhaven)" % [_perto.rotulo(), Licencas.TODAS[_perto.licenca_exigida()]["nome"]]
-		_convite.add_theme_color_override("font_color", Color("#e59a7a"))
-	elif pode:
+	var pode := livre and not _perto.vazio()
+	_chamada.visible = pode
+	if pode:
 		_convite.text = "Segura  E  ·  %s" % _perto.rotulo()
 		_convite.add_theme_color_override("font_color", Estilo.TEXTO)
 	if pode and e and not _ate_soltar:
@@ -176,14 +171,6 @@ func _mais_perto() -> Bau:
 			d_melhor = d
 			melhor = b
 	return melhor
-
-
-## "" se pode mexer; senão o id da licença que falta.
-func _falta_licenca(b: Bau) -> String:
-	var id := b.licenca_exigida()
-	if id.is_empty() or Licencas.tem(jogador, id):
-		return ""
-	return id
 
 
 func _interromper(_quanto: float) -> void:

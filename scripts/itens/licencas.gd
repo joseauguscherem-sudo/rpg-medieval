@@ -1,14 +1,11 @@
 class_name Licencas
-## Licenças da Guilda de Oakhaven. Quem fica forte compra o direito de abrir baús trancados,
-## inspecionar ruínas e abrir os selados. Ficam guardadas no jogador (`licencas`).
+## Licenças das guildas. Baú qualquer um abre; a licença é pra masmorra: cada guilda cuida de alguns lugares e,
+## sem a licença dela, dá pra entrar mas os guardas da guilda e os monstros vão atrás de ti (a regra de entrada
+## entra junto com as masmorras; ver docs/guildas-e-masmorras.md). Ficam guardadas no jogador (`licencas`).
 
 const TODAS := {
-	"arrombador": {"nome": "Licença de Arrombador", "preco": 120, "nivel": 3,
-		"texto": "Abre baús trancados (cadeado). Os trancados guardam peças melhores."},
-	"explorador": {"nome": "Licença de Explorador", "preco": 260, "nivel": 6,
-		"texto": "Permite inspecionar ruínas, carroças e restos de aventureiros pelo mundo."},
-	"mestre": {"nome": "Licença de Mestre da Guilda", "preco": 900, "nivel": 14, "requer": ["arrombador", "explorador"],
-		"texto": "Abre os baús selados, os melhores do mapa. Pede as outras duas licenças."},
+	"cacador": {"nome": "Licença de Caçador", "guilda": "Guilda dos Caçadores de Oakhaven", "preco": 150, "nivel": 3,
+		"texto": "Registro da Guilda dos Caçadores de Oakhaven: dá entrada livre nas masmorras que ela cuida. Sem a licença dá pra entrar, mas os guardas da guilda e os monstros vão caçar quem entrar."},
 }
 
 

@@ -16,6 +16,8 @@ var floresta: Floresta
 
 
 func _initialize() -> void:
+	Ciclo.parado = true             # o relógio do mundo não anda durante o teste (o teste do ciclo liga quando precisa)
+	Ciclo.hora = 12.0
 	_rodar()
 
 
@@ -132,6 +134,7 @@ func _rodar() -> void:
 	await _testa_moradores()
 	await _testa_missoes()
 	_testa_organizacao()
+	await _testa_ciclo()
 	Engine.time_scale = 1.0
 	# desmonta o mundo antes de sair, pra não sobrar aviso de memória no final
 	# (sem placa de som o áudio não "termina" sozinho: para os sons que ainda tocam)
@@ -1552,7 +1555,7 @@ func _testa_ecologia() -> void:
 	j.invulneravel = false
 
 
-## Baús: estão no mundo, pedem licença, e vasculhar leva tempo e dá o que tem dentro.
+## Baús: estão no mundo, qualquer um abre, e vasculhar leva tempo e dá o que tem dentro.
 func _testa_baus() -> void:
 	var gerente: Baus
 	for n in mundo.get_children():
@@ -1574,21 +1577,19 @@ func _testa_baus() -> void:
 		tiers[b.tier] += 1
 	_checa("tem baú comum, trancado e selado", tiers[0] > 5 and tiers[1] > 5 and tiers[2] > 3, str(tiers))
 
-	# licenças
-	var trancado: Bau
-	for b: Bau in gerente.baus:
-		if b.id == "oak_taverna":
-			trancado = b
+	# licenças: baú não pede nenhuma; a de Caçador é das guildas (masmorras)
 	j.licencas = {}
 	j.moedas = 0
 	j.nivel = 1
-	_checa("baú trancado pede a Licença de Arrombador", gerente._falta_licenca(trancado) == "arrombador")
-	_checa("sem moedas e sem nível não dá pra comprar", Licencas.comprar(j, "arrombador") != "" and not Licencas.tem(j, "arrombador"))
+	var alguma_pede_licenca := false
+	for b: Bau in gerente.baus:
+		alguma_pede_licenca = alguma_pede_licenca or b.has_method("licenca_exigida")
+	_checa("nenhum baú pede licença (qualquer um abre)", not alguma_pede_licenca and not Licencas.TODAS.has("arrombador") and not Licencas.TODAS.has("mestre"))
+	_checa("sem moedas e sem nível não dá pra comprar a Licença de Caçador", Licencas.comprar(j, "cacador") != "" and not Licencas.tem(j, "cacador"))
 	j.nivel = 5
 	j.moedas = 500
-	_checa("a de Mestre pede as outras antes", Licencas.impedimento(j, "mestre").contains("Antes"))
-	_checa("compra a de Arrombador", Licencas.comprar(j, "arrombador") == "" and j.moedas == 380 and gerente._falta_licenca(trancado) == "")
-	_checa("não vende duas vezes", Licencas.comprar(j, "arrombador") != "" and j.moedas == 380)
+	_checa("compra a Licença de Caçador", Licencas.comprar(j, "cacador") == "" and j.moedas == 350 and Licencas.tem(j, "cacador"))
+	_checa("não vende duas vezes", Licencas.comprar(j, "cacador") != "" and j.moedas == 350)
 
 	# vasculhar um baú comum, de perto, segurando E
 	var comum: Bau
@@ -1956,6 +1957,52 @@ func _testa_acabamento() -> void:
 	espada.free()
 	_checa("a mesma cor e o mesmo papel dividem o material", Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas") \
 		== Acabamento._material(m.call(Color(0.73, 0.84, 0.89), 0.7, 0.3), "armas"))
+
+
+## Dia e noite: 4 fases, a noite passa mais rápido, o céu e a luz seguem a hora, e os ícones da ficha existem.
+func _testa_ciclo() -> void:
+	_checa("as 4 fases: amanhecer, dia, entardecer e noite", Ciclo.fase(6.0) == "amanhecer" and Ciclo.fase(12.0) == "dia"
+		and Ciclo.fase(18.0) == "entardecer" and Ciclo.fase(23.0) == "noite" and Ciclo.fase(3.0) == "noite")
+	_checa("a claridade sobe no amanhecer e desce no entardecer",
+		Ciclo.claridade(4.0) == 0.0 and Ciclo.claridade(6.0) > 0.2 and Ciclo.claridade(6.0) < 0.8 and Ciclo.claridade(12.0) == 1.0
+		and Ciclo.claridade(18.0) > 0.2 and Ciclo.claridade(18.0) < 0.8 and Ciclo.claridade(21.0) == 0.0)
+	_checa("a luz a 10 h é o ângulo de sempre do jogo", Ciclo.rotacao_da_luz(10.0).distance_to(Vector3(-42.4, -48.0, 0.0)) < 0.5)
+	Ciclo.parado = false
+	Ciclo.hora = 12.0
+	Ciclo.avancar(10.0)
+	var de_dia := Ciclo.hora - 12.0
+	Ciclo.hora = 23.0
+	Ciclo.avancar(10.0)
+	var de_noite := Ciclo.hora - 23.0
+	_checa("a noite passa mais rápido que o dia", de_noite > de_dia * 1.2 and de_noite < de_dia * 1.5, "dia %.4f h, noite %.4f h em 10 s" % [de_dia, de_noite])
+	Ciclo.hora = 23.9
+	Ciclo.avancar(60.0)
+	_checa("o relógio dá a volta depois da meia-noite", Ciclo.hora < 3.0 and Ciclo.hora >= 0.0 and Ciclo.hora_texto().length() == 5)
+	Ciclo.parado = true
+	var clima := Atmosfera.new()                 # o mundo do teste não traz a atmosfera do jogo: monta uma
+	clima.jogador = j
+	clima.ambiente = cidade.ambiente
+	clima.sol = cidade.sol
+	mundo.add_child(clima)
+	Ciclo.hora = 12.0
+	await _espera(0.2)
+	var energia_dia := clima.sol.light_energy
+	var ceu_dia := ((clima.ambiente.sky.sky_material as ProceduralSkyMaterial).sky_top_color as Color).get_luminance()
+	Ciclo.hora = 1.0
+	await _espera(0.2)
+	var energia_noite := clima.sol.light_energy
+	var ceu_noite := ((clima.ambiente.sky.sky_material as ProceduralSkyMaterial).sky_top_color as Color).get_luminance()
+	_checa("de noite a luz e o céu ficam escuros (lua), de dia claros", energia_dia > 1.0 and energia_noite < 0.5 and ceu_noite < ceu_dia * 0.2,
+		"luz %.2f→%.2f, céu %.2f→%.2f" % [energia_dia, energia_noite, ceu_dia, ceu_noite])
+	_checa("de noite o sol vira lua azulada", clima.sol.light_color.b > clima.sol.light_color.r)
+	Ciclo.hora = 12.0
+	await _espera(0.2)
+	clima.queue_free()
+	var todos_icones := true
+	for espaco: String in Itens.ESPACOS:
+		todos_icones = todos_icones and Itens.icone_do_espaco(espaco) != null
+	_checa("os 9 espaços de equipamento têm ícone", todos_icones)
+	_checa("o resumo da peça separa cada bônus numa linha", Itens.linhas({"bonus": {"vida": 10.0, "dano": 0.02}}).size() == 2)
 
 
 ## Organização: todo caminho "res://..." escrito nos scripts aponta pra um arquivo que existe

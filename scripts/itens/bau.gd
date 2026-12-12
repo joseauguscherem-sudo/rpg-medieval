@@ -3,7 +3,7 @@ extends Node3D
 ## Um baú (ou um lugar pra inspecionar) no mundo. Guarda o que tem dentro e em que pé está a busca
 ## de cada coisa; quem mostra a busca na tela é o `Baus`.
 ##
-## tipo "bau": tier 0 comum, 1 trancado (Licença de Arrombador), 2 selado (Licença de Mestre).
+## tipo "bau": tier 0 comum, 1 trancado, 2 selado (quanto maior, melhor o que tem dentro). Qualquer um abre qualquer baú.
 ## tipo "ruina": lugar de inspeção (Licença de Explorador): carroça abandonada, restos de aventureiro.
 
 const MODELOS := {"bau": "res://assets/3d/aderecos/Chest_Wood.gltf", "ruina": "res://assets/3d/aderecos/Crate_Wooden.gltf"}
@@ -24,13 +24,6 @@ var _esqueleto: Skeleton3D
 var _osso := -1
 var _tampa := 0.0                    # 0 fechado, 1 aberto
 var _brilho: OmniLight3D
-
-
-## Licença que falta pra mexer, ou "".
-func licenca_exigida() -> String:
-	if tipo == "ruina":
-		return "explorador"
-	return ["", "arrombador", "mestre"][tier]
 
 
 func rotulo() -> String:

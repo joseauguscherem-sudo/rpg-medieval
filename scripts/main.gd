@@ -26,8 +26,10 @@ extends Node3D
 ##   --acessorios            já veste anel, brincos, acessório e capa (foto dos dons)
 ##   --montado=cavalo        já nasce montado (cavalo ou zebra)
 ##   --terreno=campos        já é dono desse terreno (campos, vale ou brejo)
+##   --mochila=14            enche a mochila com 14 peças sorteadas; --detalhe=capa mostra os detalhes dessa peça vestida (junto de --ficha)
+##   --hora=14               hora do dia da foto (0 a 24; padrão 10). Nas fotos o relógio fica parado
 ##   --viajar=nome [--antes=quadros]   um efeito de magia cruzando a tela, da esquerda pra direita
-##   --vfx=a,b,c [--vfx-em=x,y,z] [--antes=quadros]   toca esses efeitos (nomes de Vfx.CENAS) em fila, 2,2 m um do outro
+##   --vfx=a,b,c [--vfx-em=x,y,z] [--vfx-rumo=x,y,z] [--antes=quadros]   toca esses efeitos (nomes de Vfx.CENAS) em fila, 2,2 m um do outro
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -40,6 +42,9 @@ var _abertura_ms := 0                 # quanto o jogo levou pra montar o mundo (
 func _ready() -> void:
 	Entradas.configurar()
 	_ler_argumentos()
+	if _args.has("captura") or _args.has("hora"):
+		Ciclo.parado = true
+		Ciclo.hora = float(_args.get("hora", "10")) if _args.get("hora", "") != "" else 10.0
 	var cidade := Cidade.new()
 	add_child(cidade)
 
@@ -224,13 +229,24 @@ func _process(_delta: float) -> void:
 		for i in nomes.size():
 			var partes := nomes[i].split("@")            # "sombra_area@ff8800" pinta o efeito dessa cor
 			var cor := Color(partes[1]) if partes.size() > 1 else Color(0, 0, 0, 0)
-			Vfx.tocar(self, partes[0], base + Vector3((i - (nomes.size() - 1) / 2.0) * 2.2, 0, 0), cor, 1.0, 4.0)
+			var rumo := Vector3.ZERO
+			if _args.has("vfx-rumo"):
+				var r: PackedStringArray = _args["vfx-rumo"].split(",")
+				rumo = Vector3(float(r[0]), float(r[1]), float(r[2]))
+			Vfx.tocar(self, partes[0], base + Vector3((i - (nomes.size() - 1) / 2.0) * 2.2, 0, 0), cor, 1.0, 4.0, rumo)
 	if _args.has("viajar") and _frames == int(_args.get("quadros", "90")) - int(_args.get("antes", "30")):
 		Vfx.viajar(self, _args["viajar"], Vector3(-4, 1.3, -2), Vector3(4, 1.3, -2), 1.4)
 	if _args.has("montado") and _frames == 3:
 		jogador.montarias[_args["montado"]] = true
 		jogador.montaria_ativa = _args["montado"]
 		jogador.montar_em(_args["montado"])
+	if _args.has("mochila") and _frames == 2:
+		for n in int(_args["mochila"]):
+			jogador.inventario.append(Itens.sortear(14, 6, 1 + n % 5))
+	if _args.has("detalhe") and _args.has("ficha") and _frames == 9:
+		for no in find_children("*", "", true, false):
+			if no is Ficha and jogador.equipamento.has(_args["detalhe"]):
+				no._mostrar_peca(jogador.equipamento[_args["detalhe"]], _args["detalhe"], false)
 	if _args.has("acessorios") and _frames == 2:
 		for espaco: String in Dons.ESPACOS:
 			jogador.equipamento[espaco] = Itens.criar(espaco, 3, 10)

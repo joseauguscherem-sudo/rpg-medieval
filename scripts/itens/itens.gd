@@ -99,8 +99,9 @@ static func _pct(v: float) -> String:
 	return ("%+.1f" % (v * 100.0)).replace(".", ",").trim_suffix(",0")
 
 
-static func resumo(item: Dictionary) -> String:
-	var partes := []
+## Cada bônus numa linha ("+34 vida", "+2,4% dano"...), sem o dom e a classe.
+static func linhas(item: Dictionary) -> Array[String]:
+	var partes: Array[String] = []
 	var b: Dictionary = item["bonus"]
 	if b.has("vida"):
 		partes.append("%+d vida" % b["vida"])
@@ -123,7 +124,25 @@ static func resumo(item: Dictionary) -> String:
 		partes.append("%s%% alcance dos ataques" % _pct(b["alcance"]))
 	if b.has("tamanho"):
 		partes.append("%s%% tamanho dos ataques" % _pct(b["tamanho"]))
+	return partes
+
+
+static func resumo(item: Dictionary) -> String:
+	var partes: Array = linhas(item)
 	var dom := Dons.resumo(item)
 	if not dom.is_empty():
 		partes.append(dom)
 	return " · ".join(partes)
+
+
+## O desenho da peça: o ícone próprio (peças da Forja) ou o do espaço (assets/interface/itens, em tons de aço pra pintar pela raridade).
+static func icone(peca: Dictionary) -> Texture2D:
+	var proprio := Forja.icone(peca)
+	if proprio != null:
+		return proprio
+	return icone_do_espaco(peca.get("espaco", ""))
+
+
+static func icone_do_espaco(espaco: String) -> Texture2D:
+	var caminho := "res://assets/interface/itens/%s.png" % espaco
+	return load(caminho) as Texture2D if ResourceLoader.exists(caminho, "Texture2D") else null
