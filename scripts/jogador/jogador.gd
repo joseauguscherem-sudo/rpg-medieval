@@ -37,6 +37,8 @@ var pontos := 0
 var moedas := 0
 var licencas := {}                    # licenças da Guilda já compradas
 var montarias := {}                   # montarias compradas no estábulo (id → true)
+var terrenos := {}                    # terrenos comprados da Guilda (id → true)
+var casa_ativa := ""                  # o terreno onde tu volta quando cai
 var montaria_ativa := ""              # a que o G chama
 var _montaria: Montaria               # o bicho em que está montado (null = a pé)
 var _cd_montaria := 0.0
@@ -237,6 +239,11 @@ func foi_critico() -> bool:
 	return randf() < 0.03 * atributos["sorte"] + bonus("critico")
 
 
+## Quantas peças cabem na mochila: cada terreno comprado dá mais espaço.
+func mochila_max() -> int:
+	return MOCHILA + Terrenos.mochila_extra(self)
+
+
 ## Item novo: veste se o espaço está vazio, senão vai pra mochila.
 func pegar_item(peca: Dictionary) -> void:
 	var espaco: String = peca["espaco"]
@@ -247,7 +254,7 @@ func pegar_item(peca: Dictionary) -> void:
 		_recalcular()
 	else:
 		inventario.append(peca)
-		if inventario.size() > MOCHILA:
+		if inventario.size() > mochila_max():
 			inventario.sort_custom(func(a, b): return Itens.poder(a) > Itens.poder(b))
 			var vendida: Dictionary = inventario.pop_back()
 			moedas += Itens.preco_de_venda(vendida)
@@ -284,7 +291,7 @@ func vestir(indice: int) -> void:
 
 ## Recalcula vida e vigor máximos mantendo a mesma proporção (trocar peça não cura).
 func tirar(espaco: String) -> void:
-	if not equipamento.has(espaco) or inventario.size() >= MOCHILA:
+	if not equipamento.has(espaco) or inventario.size() >= mochila_max():
 		return
 	var peca: Dictionary = equipamento[espaco]
 	equipamento.erase(espaco)
@@ -785,6 +792,9 @@ func _renascer() -> void:
 	lento = 0.0
 	vulneravel = 0.0
 	global_position = ponto_inicial
+	var casa := Terrenos.indice_de(casa_ativa)
+	if casa >= 0 and terrenos.get(casa_ativa, false):          # quem tem terreno volta pra fogueira dele
+		global_position = Terrenos.descanso_de(casa) + Vector3(0, 0.1, 1.2)
 	_tentar_agachar(false)
 	velocity = Vector3.ZERO
 	vida = vida_max

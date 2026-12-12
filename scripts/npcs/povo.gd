@@ -255,6 +255,10 @@ func _entrada(recado := "") -> void:
 		for lid: String in Licencas.TODAS:
 			if not Licencas.tem(jogador, lid):
 				_resposta("%s   (%d moedas)" % [Licencas.TODAS[lid]["nome"], Licencas.TODAS[lid]["preco"]], _oferta.bind(lid), Color("#9ed6ff"))
+	if dados.get("licencas", false):
+		for l: Dictionary in Terrenos.LOTES:
+			if not jogador.terrenos.get(l["id"], false):
+				_resposta("Terreno: %s   (%d moedas, nível %d)" % [l["nome"], l["preco"], l["nivel"]], _oferta_terreno.bind(l["id"]), Color("#e8c98a"))
 	if dados.get("montarias", false):
 		for mid: String in Montaria.TODAS:
 			var m: Dictionary = Montaria.TODAS[mid]
@@ -265,6 +269,23 @@ func _entrada(recado := "") -> void:
 	if dados["falas"].size() > 1:
 		_resposta("Me conta alguma coisa.", _papo)
 	_resposta("Até mais.", fechar)
+
+
+func _oferta_terreno(id: String) -> void:
+	var l: Dictionary = Terrenos.LOTES[Terrenos.indice_de(id)]
+	_fala.text = "%s\n\n%s\nCom a escritura tu ganha: casa, fogueira de descanso (cura tudo e é onde tu volta quando cair) e +%d de espaço na mochila.\nPreço: %d moedas. Vale a partir do nível %d." % [l["nome"], l["texto"], Terrenos.MOCHILA_POR_TERRENO, l["preco"], l["nivel"]]
+	_limpar()
+	_resposta("Comprar a escritura", _comprar_terreno.bind(id), Color("#ffd86a"))
+	_resposta("Deixa pra lá.", _entrada)
+
+
+func _comprar_terreno(id: String) -> void:
+	var motivo := Terrenos.comprar(jogador, id)
+	if motivo.is_empty():
+		Som.tocar(jogador, "nivel", -8.0, 0.0)
+		_entrada("Escritura registrada. A fogueira já está acesa lá.")
+	else:
+		_entrada(motivo)
 
 
 func _oferta_montaria(id: String) -> void:

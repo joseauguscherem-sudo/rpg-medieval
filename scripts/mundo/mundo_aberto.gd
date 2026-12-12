@@ -24,6 +24,9 @@ static func montar(pai: Node3D, jogador: Jogador, com_inimigos := true) -> Povoa
 	var baus := Baus.new()
 	baus.jogador = jogador
 	pai.add_child(baus)
+	var terrenos := Terrenos.new()
+	terrenos.jogador = jogador
+	pai.add_child(terrenos)
 	if not com_inimigos:
 		return null
 	var povoador := Povoador.new()

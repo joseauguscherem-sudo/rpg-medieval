@@ -124,6 +124,7 @@ func _rodar() -> void:
 	await _testa_dons()
 	_testa_acabamento()
 	await _testa_montaria()
+	await _testa_terrenos()
 	await _testa_comerciantes()
 	await _testa_golpes_dos_lobos()
 	await _testa_subclasses()
@@ -1976,6 +1977,58 @@ func _testa_montaria() -> void:
 	j.montaria_ativa = ""
 	j.moedas = 0
 	j.nivel = 1
+
+
+## Terreno próprio: compra pela Guilda, ganha casa e fogueira de descanso, mochila maior, volta pra lá quando cai.
+func _testa_terrenos() -> void:
+	j.terrenos = {}
+	j.casa_ativa = ""
+	j.moedas = 0
+	j.nivel = 1
+	var lote: Lote
+	var gerente: Terrenos
+	for n in mundo.get_children():
+		if n is Lote:
+			lote = n
+		elif n is Terrenos:
+			gerente = n
+	_checa("os três terrenos existem e a Iara vende", lote != null and gerente != null and Terrenos.LOTES.size() == Relevo.TERRENOS.size())
+	_checa("sem nível e sem moedas não compra", Terrenos.comprar(j, "campos") != "" and j.terrenos.is_empty())
+	var mochila_antes := j.mochila_max()
+	var filhos_antes := lote.get_child_count()
+	j.nivel = 6
+	j.moedas = 450
+	_checa("compra o Sítio dos Campos", Terrenos.comprar(j, "campos") == "" and j.moedas == 50 and j.terrenos.get("campos", false) and j.casa_ativa == "campos")
+	_checa("não vende duas vezes", Terrenos.comprar(j, "campos") != "")
+	_checa("a mochila cresce", j.mochila_max() == mochila_antes + Terrenos.MOCHILA_POR_TERRENO)
+	await _espera(0.3)
+	_checa("o terreno comprado ganha casa e fogueira", lote.get_child_count() != filhos_antes)
+
+	# descansar na fogueira
+	var fogo := Terrenos.descanso_de(0)
+	await _por(fogo + Vector3(1.2, 0, 0), Vector3(-1, 0, 0), -0.1)
+	j.vida = 5.0
+	j.vigor = 3.0
+	j.casa_ativa = ""
+	Input.action_press("hab_e")
+	await _espera(2.0)
+	Input.action_release("hab_e")
+	_checa("segurando E na fogueira o personagem descansa", j.vida >= j.vida_max - 0.5 and j.vigor >= j.vigor_max - 0.5, "%.0f de %.0f" % [j.vida, j.vida_max])
+	_checa("e passa a voltar pra lá quando cair", j.casa_ativa == "campos")
+
+	# cair e voltar pro terreno
+	j.vida = 5.0
+	j.receber_dano(500.0, false)
+	_checa("caiu", j.morto)
+	await _espera(3.6)
+	_checa("quem tem terreno volta pra fogueira dele", not j.morto and j.global_position.distance_to(fogo) < 4.0, "%.1f m" % j.global_position.distance_to(fogo))
+	j.terrenos = {}
+	j.casa_ativa = ""
+	j.moedas = 0
+	j.nivel = 1
+	lote.reconstruir()
+	await _espera(0.2)
+	_checa("sem terreno volta pra vila", j.casa_ativa.is_empty())
 
 
 func _testa_comerciantes() -> void:

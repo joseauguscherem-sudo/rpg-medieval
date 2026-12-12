@@ -9,7 +9,7 @@ static func salvar(j: Jogador) -> void:
 	if not ativo:
 		return
 	var c := ConfigFile.new()
-	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "equipamento", "inventario", "caminho", "trilha", "minerio", "pocoes", "missoes", "licencas", "baus", "montarias", "montaria_ativa"]:
+	for campo in ["nivel", "xp", "pontos", "atributos", "moedas", "maestria", "equipamento", "inventario", "caminho", "trilha", "minerio", "pocoes", "missoes", "licencas", "baus", "montarias", "montaria_ativa", "terrenos", "casa_ativa"]:
 		c.set_value("jogador", campo, j.get(campo))
 	if j.arma_escolhida:
 		c.set_value("jogador", "arma", j.arma)
@@ -42,6 +42,8 @@ static func carregar(j: Jogador) -> void:
 	j.baus = c.get_value("jogador", "baus", {}).duplicate()
 	j.montarias = c.get_value("jogador", "montarias", {}).duplicate()
 	j.montaria_ativa = c.get_value("jogador", "montaria_ativa", "")
+	j.terrenos = c.get_value("jogador", "terrenos", {}).duplicate()
+	j.casa_ativa = c.get_value("jogador", "casa_ativa", "")
 	var guardadas: Dictionary = c.get_value("jogador", "pocoes", {})
 	for chave in j.pocoes:
 		j.pocoes[chave] = guardadas.get(chave, 0)

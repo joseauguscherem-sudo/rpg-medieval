@@ -25,6 +25,7 @@ extends Node3D
 ##   --morrer=quadros        o personagem morre esse tanto de quadros antes da foto
 ##   --acessorios            já veste anel, brincos, acessório e capa (foto dos dons)
 ##   --montado=cavalo        já nasce montado (cavalo ou zebra)
+##   --terreno=campos        já é dono desse terreno (campos, vale ou brejo)
 
 const ARQUEIRO := preload("res://data/classes/arqueiro.tres")
 var jogador: Jogador
@@ -52,6 +53,9 @@ func _ready() -> void:
 	if _args.has("angulo"):
 		var a: PackedStringArray = _args["angulo"].split(",")
 		jogador.definir_angulo(float(a[0]), float(a[1]))
+	if _args.has("terreno"):
+		jogador.terrenos[_args["terreno"]] = true
+		jogador.casa_ativa = _args["terreno"]
 	add_child(jogador)
 	jogador.ponto_inicial = Vector3(0, 0.05, 5)
 
