@@ -134,6 +134,17 @@ def capitao(c):
     correias(c)
 
 
+COURO_Z = {"bandoleira": "couro_cintos", "cinto": "couro_cintos", "bolsa": "couro_cintos", "bainha": "couro_cintos", "tira_mascara": "couro_cintos",
+           "aljava": "couro_cintos", "alca": "couro_cintos", "braçadeira": "couro_cintos"}
+MAPAS = {
+    "espadachim": dict(COURO_Z, mascara="pano_surrado", bandana="pano_rasgado", no_bandana="pano_rasgado", ponta_bandana="pano_rasgado",
+                       ombreira="metal_ferrugem", ombreira_2="metal_ferrugem"),
+    "atirador": dict(COURO_Z, capuz="pano_negro", capuz_ponta="pano_negro", gola="pano_negro", lenco="pano_negro"),
+    "escudeiro": dict(COURO_Z, elmo="metal_ferrugem", nasal="metal_ferrugem", gola="pano_surrado", escudo="couro_cintos", borda_h="metal_ferrugem",
+                      borda_v="metal_ferrugem", botao="metal_ferrugem", tabardo="pano_surrado", tabardo_trapo="pano_surrado"),
+    "capitao": dict(COURO_Z, mascara_ferro="metal_ferrugem", nariz_ferro="metal_ferrugem", capuz="pano_oliva", manto_ombro="pano_oliva", manto_longo="pano_oliva",
+                    manto_barra="pano_rasgado", manto_curto="pano_oliva", ombreira_ferro="metal_ferrugem"),
+}
 VARIANTES = {"espadachim": (espadachim, (0.5, 0.4, 0.3)), "atirador": (atirador, (0.28, 0.29, 0.31)),
              "escudeiro": (escudeiro, (0.45, 0.4, 0.33)), "capitao": (capitao, (0.42, 0.18, 0.15))}
 
@@ -147,6 +158,7 @@ def principal(quais=None):
         c = lib.Criatura("Bandido_" + nome)
         c.usar_esqueleto(arm)
         fn(c)
+        c.mapear(MAPAS[nome], padrao=None)
         c.construir()
         c.exportar_pecas(os.path.join(saida, "bandido_%s.glb" % nome), os.path.join(lib.RAIZ, "tools", "blender", "fontes", "criaturas", "bandido_%s.blend" % nome))
         lib._estudio = False

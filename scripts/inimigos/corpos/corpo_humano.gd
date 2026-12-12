@@ -67,7 +67,7 @@ func _vestir(arquivo: String, opcoes: Dictionary) -> void:
 				var pintada := m.get_active_material(s)
 				if pintada is BaseMaterial3D:
 					var cor_v := pintada.duplicate() as BaseMaterial3D
-					cor_v.vertex_color_use_as_albedo = true
+					cor_v.vertex_color_use_as_albedo = cor_v.albedo_texture == null      # com textura, a cor dos vértices não entra
 					m.set_surface_override_material(s, cor_v)
 		if opcoes.has("tinta"):
 			for s in m.mesh.get_surface_count():

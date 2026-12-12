@@ -10,6 +10,7 @@ Use V(x, frente, z): "frente" positivo vai na direção da cara.
 Animação: as poses são escritas em graus, nos eixos do esqueleto em repouso (eixo X = o lado do bicho):
 rx negativo leva a ponta de um osso que aponta pra baixo (perna) pra frente, e o focinho pra cima.
 """
+import json
 import math
 import os
 import sys
@@ -24,6 +25,11 @@ sys.path.insert(0, os.path.join(AQUI, ".."))
 import rpg_blender as rb  # noqa: E402
 
 RAIZ = rb.RAIZ
+TEXTURAS = os.path.join(RAIZ, "assets", "3d", "texturas", "bestiario")      # feitas por tools/texturas/bestiario.py
+try:
+    META_TEXTURAS = json.load(open(os.path.join(TEXTURAS, "texturas.json")))
+except OSError:
+    META_TEXTURAS = {}
 
 
 def V(x, frente, z):
@@ -156,12 +162,33 @@ class Criatura:
         self.ossos = {}
         self.clipes = {}
         self.arm = None
+        self.tintas = {}
 
     # -- partes
-    def parte(self, nome, bm, cor, ossos, suave=True, ruido=0.12, cor_fn=None):
-        """ossos: lista dos ossos que movem a peça (1 = rígida; vários = mistura pela distância)."""
+    def parte(self, nome, bm, cor, ossos, suave=True, ruido=0.12, cor_fn=None, zona=None):
+        """ossos: lista dos ossos que movem a peça (1 = rígida; vários = mistura pela distância).
+        zona: nome de uma textura do bestiário (ver mapear/zonas); sem zona a peça usa só a cor dos vértices."""
         self.partes.append({"nome": nome, "bm": bm, "cor": hexa(cor) if isinstance(cor, str) else cor, "ossos": ossos,
-                            "suave": suave, "ruido": ruido, "cor_fn": cor_fn})
+                            "suave": suave, "ruido": ruido, "cor_fn": cor_fn, "zona": zona})
+
+    def mapear(self, prefixos, padrao=None):
+        """Dá zona de textura às peças pelo começo do nome: {"placa": "pedra_ogro", "presa": None}. 'padrao' vale pro resto
+        (None = continua só com a cor dos vértices). Peças que já têm zona não mudam."""
+        for pt in self.partes:
+            if pt["zona"] is not None:
+                continue
+            achou = False
+            for pref, z in prefixos.items():
+                if (pref[1:] in pt["nome"]) if pref.startswith("*") else pt["nome"].startswith(pref):
+                    pt["zona"] = z
+                    achou = True
+                    break
+            if not achou and padrao is not None:
+                pt["zona"] = padrao
+
+    def tingir(self, zona, tinta):
+        """Tinta (multiplica RGB) uma zona: cria uma cópia da textura. Chame antes de construir()."""
+        self.tintas[zona] = tinta
 
     def osso(self, nome, cabeca, ponta, pai=None):
         self.ossos[nome] = (cabeca, ponta, pai)
@@ -197,8 +224,9 @@ class Criatura:
         self.obj = obj
         self.pidx = pidx
         self.co = np.array([v.co[:] for v in malha.vertices], dtype=float)
-        self._material()
+        self._materiais()
         self._cores()
+        self._uv_e_materiais()
         if estatico:
             return obj
         if self.arm is None:
@@ -206,7 +234,7 @@ class Criatura:
         self._pesos()
         return obj
 
-    def _material(self):
+    def _material_plano(self):
         mat = bpy.data.materials.new(self.nome + "_pele")
         mat.use_nodes = True
         nos, lig = mat.node_tree.nodes, mat.node_tree.links
@@ -218,7 +246,85 @@ class Criatura:
         lig.new(cor.outputs["Color"], bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.82
         lig.new(bsdf.outputs["BSDF"], saida.inputs["Surface"])
-        self.obj.data.materials.append(mat)
+        return mat
+
+    def _imagem(self, arquivo, tinta=None, nao_cor=False):
+        caminho = os.path.join(TEXTURAS, arquivo)
+        img = bpy.data.images.load(caminho, check_existing=False)
+        if tinta is not None:                         # cópia tingida: multiplica os pixels e empacota
+            px = np.empty(len(img.pixels), dtype=np.float32)
+            img.pixels.foreach_get(px)
+            px = px.reshape(-1, 4)
+            lin = rb.srgb_para_linear(np.array(tinta))
+            px[:, :3] = np.clip(px[:, :3] * lin, 0, 1)
+            img.pixels.foreach_set(px.ravel())
+            img.pack()
+        img.colorspace_settings.name = "Non-Color" if nao_cor else "sRGB"
+        return img
+
+    def _material_textura(self, zona):
+        meta = META_TEXTURAS[zona]
+        mat = bpy.data.materials.new("%s_%s" % (self.nome, zona))
+        mat.use_nodes = True
+        nos, lig = mat.node_tree.nodes, mat.node_tree.links
+        nos.clear()
+        saida = nos.new("ShaderNodeOutputMaterial")
+        bsdf = nos.new("ShaderNodeBsdfPrincipled")
+        lig.new(bsdf.outputs["BSDF"], saida.inputs["Surface"])
+        alb = nos.new("ShaderNodeTexImage")
+        alb.image = self._imagem(zona + ".png", self.tintas.get(zona))
+        lig.new(alb.outputs["Color"], bsdf.inputs["Base Color"])
+        nor = nos.new("ShaderNodeTexImage")
+        nor.image = self._imagem(zona + "_n.png", nao_cor=True)
+        mapa = nos.new("ShaderNodeNormalMap")
+        mapa.inputs["Strength"].default_value = 1.0
+        lig.new(nor.outputs["Color"], mapa.inputs["Color"])
+        lig.new(mapa.outputs["Normal"], bsdf.inputs["Normal"])
+        bsdf.inputs["Roughness"].default_value = meta["rugosidade"]
+        bsdf.inputs["Metallic"].default_value = meta["metal"]
+        return mat
+
+    def _materiais(self):
+        """Um material pra peças sem zona (cor nos vértices) e um por zona de textura usada."""
+        self.zonas_usadas = []
+        for pt in self.partes:
+            z = pt["zona"]
+            if z not in self.zonas_usadas:
+                self.zonas_usadas.append(z)
+        for z in self.zonas_usadas:
+            self.obj.data.materials.append(self._material_plano() if z is None else self._material_textura(z))
+
+    def _uv_e_materiais(self):
+        """UV por projeção de caixa (cada face usa o plano mais de frente pra ela), em metros do ladrilho da zona,
+        e o índice de material de cada face."""
+        malha = self.obj.data
+        npoly = len(malha.polygons)
+        if npoly == 0:
+            return
+        normais = np.empty(npoly * 3, dtype=np.float64)
+        malha.polygons.foreach_get("normal", normais)
+        normais = normais.reshape(-1, 3)
+        inicio = np.empty(npoly, dtype=np.int64)
+        total = np.empty(npoly, dtype=np.int64)
+        malha.polygons.foreach_get("loop_start", inicio)
+        malha.polygons.foreach_get("loop_total", total)
+        vloop = np.empty(len(malha.loops), dtype=np.int64)
+        malha.loops.foreach_get("vertex_index", vloop)
+        poly_do_loop = np.repeat(np.arange(npoly), total)
+        parte_do_poly = self.pidx[vloop[inicio]]
+        eixo = np.abs(normais).argmax(axis=1)[poly_do_loop]
+        co = self.co[vloop]
+        c1 = np.where(eixo == 0, co[:, 1], co[:, 0])
+        c2 = np.where(eixo == 2, co[:, 1], co[:, 2])
+        escala = np.array([(META_TEXTURAS[pt["zona"]]["ladrilho"] if pt["zona"] else 1.0) for pt in self.partes])[parte_do_poly][poly_do_loop]
+        desloca = ((parte_do_poly * 0.6180339) % 1.0)[poly_do_loop]
+        uv = np.stack([c1 / escala + desloca, c2 / escala + desloca * 0.7], axis=1)
+        camada = malha.uv_layers.new(name="UVMap")
+        camada.data.foreach_set("uv", uv.astype(np.float32).ravel())
+        idx_mat = np.array([self.zonas_usadas.index(pt["zona"]) for pt in self.partes])[parte_do_poly]
+        malha.polygons.foreach_set("material_index", idx_mat.astype(np.int32))
+        for p in malha.polygons:
+            pass
 
     def _cores(self):
         malha = self.obj.data

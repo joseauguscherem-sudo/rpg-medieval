@@ -40,11 +40,13 @@ var nome_lobo := ""
 var vinganca := 0
 
 static func escala_do_lobo(n: int, lider: bool, ultimo := false) -> float:
+	# o José achou os lobos pequenos demais. O modelo novo (Blender, em metros) já é bem maior que o antigo:
+	# nível 3 = ~0,8 m na cernelha; o líder e o guardião crescem a partir daí.
 	if ultimo:
-		return 2.18
+		return 2.5
 	if lider:
-		return 1.76
-	return 0.7 + 0.115 * clampi(n - 3, 0, 7)
+		return 1.9
+	return 0.95 + 0.07 * clampi(n - 3, 0, 7)
 
 ## Transforma um lobo comum já criado num raro (usado pra garantir um de cada na partida).
 func tornar_raro(tipo: String) -> void:

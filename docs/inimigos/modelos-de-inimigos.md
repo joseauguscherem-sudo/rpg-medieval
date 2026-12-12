@@ -53,3 +53,19 @@ espécie lista o GLB das peças em `pecas`, e a roupa base perde o que não vale
 
 Rodar: `blender --background --python tools/blender/criaturas/bandidos.py` (um só: `... -- capitao`). Falta: Armadura Vazia,
 Esqueleto dos Sinos, Cultista, Vigia de Vidro Fosco, Vigia do Sino Rachado e os elfos (mesmo caminho).
+
+## Texturas do bestiário (a partir de 12/12/2026, noite)
+
+O José mandou as 24 pranchas do bestiário (arte de pele, pelo, ferrugem, pano rasgado, pedra, escama) e pediu **a textura delas** nos monstros.
+Referência em `docs/inimigos/bestiario-pranchas/`. Como funciona:
+
+1. `tools/texturas/candidatas.py` acha, em cada prancha, recortes só de bicho (sem o fundo liso). `candidatas_pranchas.json` guarda as caixas.
+2. `tools/texturas/bestiario.py` (tabela ZONAS) escolhe um recorte por zona, tira o fundo que sobrou, tira a luz pintada na prancha, deixa a textura
+   **repetível** (256 px) e gera o relevo (`_n.png`). Saída em `assets/3d/texturas/bestiario/` (40 zonas + `texturas.json`).
+3. A fábrica (`lib.py`) dá UV por projeção de caixa em metros (`ladrilho` da zona), um material por zona e tinta por zona (`c.tingir`). Cada
+   script de monstro chama `c.mapear({prefixo_da_peça: zona}, padrao=zona)`; peça sem zona fica só com a cor dos vértices (olho, dente).
+4. No jogo, `CorpoCriatura`/`CorpoHumano`/`Lobo3D` desligam a cor dos vértices nas superfícies com textura.
+
+Já com textura do bestiário: Javali, Roedor, Corvo, Cervo, Urso, Lenhador Oco, os 4 bandidos, o **Lobo** novo (`lobo.py`, `lobo_bestiario.glb`,
+em metros; o jogo usa este agora, bem maior que o antigo) e os 3 gigantes (`ogros.py`). Ainda com o modelo antigo (cor lisa): Sapo, Lobisomem,
+os 4 dragões e Ignarok, Espírito das Águas, Árvore Anciã, Salamandra, os 2 elfos e o Cultista das Chamas.

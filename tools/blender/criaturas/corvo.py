@@ -84,6 +84,8 @@ def construir():
         for g in (-1, 0, 1):
             c.parte("garra", tubo([V(lado * 0.1, 0.1, 0.03), V(lado * 0.1 + g * 0.035, 0.2, 0.012)], [0.014, 0.006], lados=5), "#2a2325", [pe2], ruido=0.03)
         c.parte("garra_tras", tubo([V(lado * 0.1, 0.1, 0.03), V(lado * 0.1, 0.02, 0.012)], [0.014, 0.006], lados=5), "#2a2325", [pe2], ruido=0.03)
+    c.mapear({"bico": None, "olho": None, "sombra_olho": None, "perna": None, "canela": None, "garra": None}, padrao="pena_raio")
+    c.tingir("pena_raio", (0.7, 0.7, 0.78))
     c.construir()
     return c
 

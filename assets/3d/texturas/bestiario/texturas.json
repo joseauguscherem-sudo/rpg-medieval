@@ -1,0 +1,242 @@
+{
+ "pele_sapo": {
+  "ladrilho": 0.8,
+  "rugosidade": 0.55,
+  "metal": 0.0,
+  "prancha": "01"
+ },
+ "musgo_folhas": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.85,
+  "metal": 0.0,
+  "prancha": "01"
+ },
+ "pelo_lobo": {
+  "ladrilho": 0.55,
+  "rugosidade": 0.95,
+  "metal": 0.0,
+  "prancha": "09"
+ },
+ "pelo_lobo_liso": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.9,
+  "metal": 0.0,
+  "prancha": "09"
+ },
+ "pelo_alfa": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.95,
+  "metal": 0.0,
+  "prancha": "09"
+ },
+ "pelo_peconha": {
+  "ladrilho": 0.55,
+  "rugosidade": 0.95,
+  "metal": 0.0,
+  "prancha": "11"
+ },
+ "pelo_trovao": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.8,
+  "metal": 0.0,
+  "prancha": "12"
+ },
+ "pelo_geada": {
+  "ladrilho": 0.55,
+  "rugosidade": 0.95,
+  "metal": 0.0,
+  "prancha": "10"
+ },
+ "pele_lobisomem": {
+  "ladrilho": 0.7,
+  "rugosidade": 0.7,
+  "metal": 0.0,
+  "prancha": "03"
+ },
+ "escama_fogo": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.7,
+  "metal": 0.1,
+  "prancha": "04"
+ },
+ "cristal_brasa": {
+  "ladrilho": 0.45,
+  "rugosidade": 0.45,
+  "metal": 0.0,
+  "prancha": "04"
+ },
+ "escama_salamandra": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.6,
+  "metal": 0.1,
+  "prancha": "15"
+ },
+ "brasa_viva": {
+  "ladrilho": 0.5,
+  "rugosidade": 0.5,
+  "metal": 0.0,
+  "prancha": "15"
+ },
+ "pena_raio": {
+  "ladrilho": 0.5,
+  "rugosidade": 0.55,
+  "metal": 0.0,
+  "prancha": "06"
+ },
+ "membrana_raio": {
+  "ladrilho": 0.8,
+  "rugosidade": 0.5,
+  "metal": 0.0,
+  "prancha": "06"
+ },
+ "escama_veneno": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.55,
+  "metal": 0.0,
+  "prancha": "07"
+ },
+ "barriga_veneno": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.5,
+  "metal": 0.0,
+  "prancha": "07"
+ },
+ "escama_ignarok": {
+  "ladrilho": 0.7,
+  "rugosidade": 0.75,
+  "metal": 0.0,
+  "prancha": "08"
+ },
+ "espirito_agua": {
+  "ladrilho": 0.7,
+  "rugosidade": 0.35,
+  "metal": 0.0,
+  "prancha": "13"
+ },
+ "veu_agua": {
+  "ladrilho": 0.8,
+  "rugosidade": 0.3,
+  "metal": 0.0,
+  "prancha": "13"
+ },
+ "casca_anciao": {
+  "ladrilho": 0.7,
+  "rugosidade": 0.9,
+  "metal": 0.0,
+  "prancha": "14"
+ },
+ "casca_oca": {
+  "ladrilho": 0.7,
+  "rugosidade": 0.9,
+  "metal": 0.0,
+  "prancha": "14"
+ },
+ "metal_ferrugem": {
+  "ladrilho": 0.5,
+  "rugosidade": 0.6,
+  "metal": 0.45,
+  "prancha": "16"
+ },
+ "couro_cintos": {
+  "ladrilho": 0.5,
+  "rugosidade": 0.75,
+  "metal": 0.0,
+  "prancha": "16"
+ },
+ "pano_surrado": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.95,
+  "metal": 0.0,
+  "prancha": "16"
+ },
+ "pano_negro": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.95,
+  "metal": 0.0,
+  "prancha": "17"
+ },
+ "pano_oliva": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.9,
+  "metal": 0.0,
+  "prancha": "18"
+ },
+ "pano_rasgado": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.95,
+  "metal": 0.0,
+  "prancha": "18"
+ },
+ "tiras_elfo": {
+  "ladrilho": 0.55,
+  "rugosidade": 0.9,
+  "metal": 0.0,
+  "prancha": "19"
+ },
+ "espinhos_elfo": {
+  "ladrilho": 0.55,
+  "rugosidade": 0.85,
+  "metal": 0.0,
+  "prancha": "19"
+ },
+ "folhas_arcanista": {
+  "ladrilho": 0.5,
+  "rugosidade": 0.7,
+  "metal": 0.2,
+  "prancha": "20"
+ },
+ "manto_arcanista": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.9,
+  "metal": 0.0,
+  "prancha": "20"
+ },
+ "pedra_ogro": {
+  "ladrilho": 0.8,
+  "rugosidade": 0.9,
+  "metal": 0.0,
+  "prancha": "21"
+ },
+ "pele_ogro": {
+  "ladrilho": 0.8,
+  "rugosidade": 0.85,
+  "metal": 0.0,
+  "prancha": "21"
+ },
+ "trapo_ogro": {
+  "ladrilho": 0.55,
+  "rugosidade": 0.95,
+  "metal": 0.0,
+  "prancha": "21"
+ },
+ "pele_magra": {
+  "ladrilho": 0.7,
+  "rugosidade": 0.8,
+  "metal": 0.0,
+  "prancha": "22"
+ },
+ "habito_cultista": {
+  "ladrilho": 0.6,
+  "rugosidade": 0.9,
+  "metal": 0.0,
+  "prancha": "23"
+ },
+ "pedra_brasa": {
+  "ladrilho": 0.8,
+  "rugosidade": 0.85,
+  "metal": 0.0,
+  "prancha": "24"
+ },
+ "casca_brasa": {
+  "ladrilho": 0.7,
+  "rugosidade": 0.8,
+  "metal": 0.0,
+  "prancha": "24"
+ },
+ "corrente_ferro": {
+  "ladrilho": 0.5,
+  "rugosidade": 0.55,
+  "metal": 0.5,
+  "prancha": "24"
+ }
+}

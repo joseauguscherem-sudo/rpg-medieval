@@ -2,8 +2,8 @@ class_name Lobo3D
 extends Node3D
 ## O corpo do lobo: modelo 3D animado (Quaternius, CC0). Quem decide o que ele faz é o Lobo.
 
-const MODELO := "res://assets/3d/lobo/lobo.glb"
-const ESCALA := 0.36
+const MODELO := "res://assets/3d/lobo/lobo_bestiario.glb"      # feito no Blender (tools/blender/criaturas/lobo.py), em metros
+const ESCALA := 1.0
 const REPETEM := ["Idle", "Idle_2", "Idle_2_HeadLow", "Walk", "Gallop"]
 
 var tamanho := 1.0
@@ -26,6 +26,8 @@ func _ready() -> void:
 		for s in m.mesh.get_surface_count():
 			var tinta := m.mesh.surface_get_material(s).duplicate() as BaseMaterial3D
 			tinta.albedo_color *= cor
+			if m.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR != 0:
+				tinta.vertex_color_use_as_albedo = tinta.albedo_texture == null      # peças só de cor (olho, nariz, dentes)
 			m.set_surface_override_material(s, tinta)
 	_tocador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	for nome in REPETEM:
@@ -51,7 +53,7 @@ func golpe(nome: String, ritmo := 1.0, _de := 0.0) -> void:
 func pintar(tom: Color) -> void:
 	for m in _malhas:
 		for sup in m.mesh.get_surface_count():
-			var tinta := m.mesh.surface_get_material(sup).duplicate() as BaseMaterial3D
+			var tinta := (m.get_surface_override_material(sup) if m.get_surface_override_material(sup) != null else m.mesh.surface_get_material(sup)).duplicate() as BaseMaterial3D
 			tinta.albedo_color *= tom
 			m.set_surface_override_material(sup, tinta)
 	cor = tom

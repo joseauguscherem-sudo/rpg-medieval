@@ -68,6 +68,8 @@ def construir():
         c.parte("casca_dorso_%d" % k, amassar(caixa(V((-1) ** k * 0.12, fr, z - 0.08), (0.24, 0.3, 0.08), giro=(0, (-1) ** k * 14, 0)), 0.02, 7, k), CASCA, ["lombo", "peito"], suave=False, ruido=0.14, cor_fn=casca_e_musgo)
     quad.pernas(c, pts, PELO, r_cima=(0.23, 0.16), r_baixo=(0.14, 0.11), cor_pe="#241b16", pe="pata", garras=GARRA, cor_fn=pelagem, ruido=0.15, grossura_tras=1.0)
     c.parte("cauda", elipsoide(V(0, -0.98, 0.86), (0.09, 0.1, 0.09), seg=(8, 6)), PELO, ["cauda_1"], ruido=0.1)
+    c.mapear({"casca": "casca_anciao", "nariz": None, "olho": None, "dentes": None, "*garra": None, "*_pata": None}, padrao="pelo_alfa")
+    c.tingir("pelo_alfa", (0.7, 0.62, 0.55))
     c.construir()
     return c, pts
 

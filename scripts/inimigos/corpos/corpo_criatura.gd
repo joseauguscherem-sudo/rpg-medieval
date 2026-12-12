@@ -35,7 +35,7 @@ func _ready() -> void:
 					copia.normal_texture = load(normal)
 			# modelos pintados no Blender (javali etc.) trazem a cor nos vértices
 			if m.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR != 0:
-				copia.vertex_color_use_as_albedo = true
+				copia.vertex_color_use_as_albedo = copia.albedo_texture == null      # com textura, a cor dos vértices não entra
 			if material and cores.has(material.resource_name):
 				copia.albedo_color = cores[material.resource_name]
 			copia.albedo_color *= tinta
