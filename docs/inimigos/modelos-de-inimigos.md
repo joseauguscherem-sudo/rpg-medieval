@@ -81,3 +81,10 @@ ganha em volta do corpo, na cor da divindade: **abençoado** = raios de luz, hal
 Se o José baixar uma folha de quadros do ParticleFX Studio e colocar em `assets/efeitos/auras/sagrada.png` ou `amaldicoada.png` (com um `.json`
 `{"colunas": 8, "linhas": 8, "quadros": 64, "fps": 30}`), ela passa a valer no lugar dos raios/sombra. O site libera uso comercial (inclusive jogo na
 Steam, sem crédito); baixar exige conta, e os efeitos novos (Aura Sagrada até 25/12) são só pra assinantes ($7,99/mês). Nada foi comprado.
+
+## Caminho pra qualidade das pranchas: modelo gerado fora + integração (12/12 noite)
+
+O José achou os modelos feitos por código "iguais" e quer cada monstro com o estilo da prancha dele. Formas simples feitas por código não chegam
+lá, então: o modelo bonito é gerado fora (imagem-para-3D a partir da prancha) e entregue em `entregas/inimigos/`; `tools/blender/integrar_modelo.py`
+encaixa o modelo no esqueleto de um monstro "doador", copia os pesos de pele e exporta o GLB animado. Testado com 3 tipos de doador (esqueleto
+próprio, GLB antigo do sapo e corpo humano) usando um modelo de mentira. Passo a passo e tabela de doadores em `entregas/inimigos/LEIA-ME.md`.
