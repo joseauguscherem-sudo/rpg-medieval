@@ -55,7 +55,8 @@ func tornar_raro(tipo: String) -> void:
 	vida = vida_max
 	dano *= 1.15
 	_cor = CORES_RARAS[tipo]
-	_modelo.texturizar(PELOS[tipo])
+	_modelo.trocar_variante(tipo)
+	_modelo.texturizar(PELOS[tipo])          # (só vale se o lobo do bestiário ainda não existir)
 	_etiqueta.text = _nome_exibido()
 
 ## Como este inimigo conta nas missões.
@@ -372,8 +373,10 @@ func _ready() -> void:
 	if PELOS.has(raridade):
 		_modelo.cor = Color.WHITE
 		_modelo.pelo = PELOS[raridade]
+		_modelo.variante = raridade
 	elif alfa or guardiao:
 		_modelo.pelo = "pelo_alfa"
+		_modelo.variante = "alfa"
 	_carcaca.add_child(_modelo)
 	_sombra = Sombra.nova(0.75 * _escala)
 	_sombra.top_level = true

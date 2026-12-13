@@ -26,6 +26,12 @@ const OGROS := "res://assets/3d/inimigos/ogros/"      # corpo inteiro feito no B
 const DRAGOES := "res://assets/3d/inimigos/dragoes/"      # feitos no Blender (tools/blender/criaturas/dragoes.py)
 const BANDIDOS := "res://assets/3d/inimigos/bandidos/"      # peças feitas no Blender (tools/blender/criaturas/bandidos.py)
 
+## Corpo inteiro gerado no Meshy (prancha do bestiário) e integrado: monstro -> arquivo em assets/3d/inimigos/.
+const MESHY_HUMANOS := {"bandido_espada": "bandidos/meshy_bandido_espada.glb", "bandido_arco": "bandidos/meshy_bandido_arco.glb",
+	"capitao": "bandidos/meshy_capitao.glb", "elfo_assassino": "elfos/elfo_assassino.glb", "elfo_arcanista": "elfos/elfo_arcanista.glb",
+	"cultista": "cultista/cultista.glb", "espirito_agua": "espirito_agua/espirito_agua.glb", "ogro_esmagador": "ogros/meshy_ogro_esmagador.glb",
+	"ogro_arremessador": "ogros/meshy_ogro_arremessador.glb", "brasa_bruto": "ogros/meshy_brutamontes.glb"}
+
 const PELE_ELFO := Color(0.46, 0.37, 0.62)
 const CABELO_BRANCO := Color(1.9, 1.9, 2.1)
 
@@ -86,9 +92,32 @@ static func todas() -> Dictionary:
 		# os dragões têm modelo próprio (Blender, textura das pranchas 04 a 08); o antigo era um só pintado de cores
 		for id: String in ["dragao_fogo", "ignarok", "dragao_gelo", "dragao_raio", "dragao_veneno"]:
 			if _cache.has(id):
-				_cache[id]["arquivo"] = DRAGOES + "dragao_%s.glb" % id.trim_prefix("dragao_")
+				var do_meshy := DRAGOES + "meshy_%s.glb" % id          # gerado no Meshy a partir da prancha e integrado
+				_cache[id]["arquivo"] = do_meshy if ResourceLoader.exists(do_meshy) else DRAGOES + "dragao_%s.glb" % id.trim_prefix("dragao_")
 				_cache[id]["cores"] = {}
 				_cache[id]["altura"] = 1.8 if id == "ignarok" else 1.0
+		# humanoides das pranchas (Meshy): corpo inteiro no esqueleto do herói, no lugar das peças feitas por código
+		for id: String in MESHY_HUMANOS:
+			var arq: String = "res://assets/3d/inimigos/" + MESHY_HUMANOS[id]
+			if _cache.has(id) and ResourceLoader.exists(arq):
+				_cache[id]["pecas"] = [[arq, {}]]
+				if id == "espirito_agua":
+					_cache[id]["agua"] = false          # o modelo da prancha já é o vulto escuro com as fitas de água
+		var arv := "res://assets/3d/inimigos/arvore/arvore_meshy.glb"          # prancha 14 (Meshy), nos clipes da árvore antiga
+		if _cache.has("arvore_ancia") and ResourceLoader.exists(arv):
+			var fa: Dictionary = _cache["arvore_ancia"]
+			fa["arquivo"] = arv
+			fa.erase("textura")
+			fa.erase("normal")
+			fa["altura"] = 1.0
+		var sal := "res://assets/3d/inimigos/salamandra/salamandra.glb"
+		if _cache.has("salamandra") and ResourceLoader.exists(sal):
+			var f: Dictionary = _cache["salamandra"]
+			f["arquivo"] = sal
+			f.erase("tinta")
+			f["clipes"] = {"Idle": "Idle", "Walk": "Walk", "Gallop": "Gallop", "Death": "Death", "Idle_HitReact_Left": "Idle_HitReact_Left",
+				"Idle_HitReact_Right": "Idle_HitReact_Right", "Frog_Idle": "Idle", "Frog_Jump": "Saida_Tunel", "Frog_Attack": "Arranque"}
+			f["repete"] = ["Idle", "Walk", "Gallop"]
 	return _cache
 
 

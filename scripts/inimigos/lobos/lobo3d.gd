@@ -16,8 +16,31 @@ var _atual := ""
 var _brilho: StandardMaterial3D
 
 
+## Arquivo de cada variante de lobo (o das pranchas do bestiário, gerado no Meshy e integrado). Sem o arquivo, vale o lobo feito por código.
+const VARIANTES := {"": "lobo_meshy", "alfa": "lobo_alfa", "da Geada": "lobo_geada", "da Peçonha": "lobo_peconha", "do Trovão": "lobo_trovao"}
+
+var variante := ""                  # "", "alfa", "da Geada", "da Peçonha" ou "do Trovão"
+var _raiz_modelo: Node3D
+var _modelo_novo := false
+
+
+static func arquivo_da_variante(v: String) -> String:
+	var novo := "res://assets/3d/lobo/%s.glb" % VARIANTES.get(v, "lobo_meshy")
+	return novo if ResourceLoader.exists(novo) else ""
+
+
 func _ready() -> void:
-	var modelo: Node3D = (load(MODELO) as PackedScene).instantiate()
+	_montar()
+	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	tocar("Idle")
+	_tocador.seek(randf() * 2.0)          # a matilha não respira toda junta
+
+
+func _montar() -> void:
+	var novo := arquivo_da_variante(variante)
+	_modelo_novo = not novo.is_empty()
+	var modelo: Node3D = (load(novo if _modelo_novo else MODELO) as PackedScene).instantiate()
+	_raiz_modelo = modelo
 	modelo.scale = Vector3.ONE * ESCALA * tamanho
 	modelo.rotation.y = PI                # o modelo olha pra +Z; o jogo, pra -Z
 	add_child(modelo)
@@ -26,7 +49,8 @@ func _ready() -> void:
 		_malhas.append(m)
 		for s in m.mesh.get_surface_count():
 			var tinta := m.mesh.surface_get_material(s).duplicate() as BaseMaterial3D
-			tinta.albedo_color *= cor
+			if not _modelo_novo:
+				tinta.albedo_color *= cor
 			if m.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR != 0:
 				tinta.vertex_color_use_as_albedo = tinta.albedo_texture == null      # peças só de cor (olho, nariz, dentes)
 			m.set_surface_override_material(s, tinta)
@@ -35,9 +59,18 @@ func _ready() -> void:
 	_tocador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	for nome in REPETEM:
 		_tocador.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
-	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	_atual = ""
+
+
+## Troca pro corpo de outra variante (o lobo que vira raro depois de criado).
+func trocar_variante(v: String) -> void:
+	variante = v
+	if _raiz_modelo != null:
+		remove_child(_raiz_modelo)
+		_raiz_modelo.free()
+	_malhas.clear()
+	_montar()
 	tocar("Idle")
-	_tocador.seek(randf() * 2.0)          # a matilha não respira toda junta
 
 
 func tocar(nome: String, ritmo := 1.0) -> void:
@@ -54,6 +87,8 @@ func golpe(nome: String, ritmo := 1.0, _de := 0.0) -> void:
 
 ## Troca a textura do pelo (zonas de assets/3d/texturas/bestiario/): cada lobo raro tem o pelo da sua prancha.
 func texturizar(zona: String) -> void:
+	if _modelo_novo:
+		return          # o modelo do bestiário já vem com o pelo da prancha
 	var alb := load("res://assets/3d/texturas/bestiario/%s.png" % zona) as Texture2D
 	var nor := load("res://assets/3d/texturas/bestiario/%s_n.png" % zona) as Texture2D
 	for m in _malhas:

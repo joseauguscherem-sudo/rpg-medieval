@@ -94,3 +94,15 @@ Gerado pela API v2 do Meshy a partir do recorte da prancha 01 (`tools/meshy/gera
 integrado no esqueleto e nas animações do sapo antigo (`tools/blender/integrar_modelo.py`, texturas reduzidas a 1024 em JPEG: 14 MB -> 2,5 MB) e ligado
 em `especies.gd` (`SAPO_BESTIARIO`). O GLB cru do Meshy fica só no PC (`entregas/inimigos/*.glb` está no `.gitignore`). A salamandra ainda usa o sapo antigo.
 Aprendido: na v2 a leitura da tarefa é `GET /openapi/v2/tasks/{id}`; esqueleto doador com escala própria (em cm) precisa de `matrix_parent_inverse`.
+
+## Os 24 das pranchas via Meshy (12/12 noite) — concluído, aguardando o José ver
+Os 24 monstros das pranchas foram gerados no Meshy (API v2, ~690 créditos, textura PBR 2K, humanoides em T-pose) e integrados no jogo:
+Sapo, Salamandra, Lobo, Lobo Alfa, Lobo da Geada, Lobo da Peçonha, Lobo do Trovão, Lobisomem, os 4 dragões + Ignarok, Espírito das Águas, Árvore Anciã,
+3 bandidos (Espadachim, Atirador, Capitão), 2 elfos, Cultista, 2 ogros e o Brutamontes de Brasa. Cada GLB do jogo tem ~2,5 MB (texturas em 1024).
+Onde mora cada um: lobos `assets/3d/lobo/lobo_*.glb`; dragões `.../dragoes/meshy_*.glb`; humanoides `.../bandidos|elfos|cultista|ogros|espirito_agua/`;
+Lobisomem em `.../lobisomem/`; Árvore `.../arvore/arvore_meshy.glb`; Sapo `.../sapo/sapo_bestiario.glb`; Salamandra `.../salamandra/`.
+O jogo usa cada um se o arquivo existir (senão cai no modelo feito por código): ver `especies.gd` (MESHY_HUMANOS, dragões, salamandra, árvore),
+`lobo3d.gd` (variantes) e `modelo_lobisomem.gd`. Como refazer: `python tools/meshy/gerar.py <id>` (chave em MESHY_API_KEY, nunca em arquivo) e
+`python tools/meshy/integrar_tudo.py <id> --refazer`. Os GLB crus ficam só no PC (`entregas/inimigos/*.glb`, fora do git): são o que custou crédito.
+Sem prancha ainda: Bandido do Escudo, Lenhador Oco e os outros do bestiário V5 (49 no total) — próxima leva, depois do OK dele.
+Tamanho: cada espécie tem `altura` no `especies.gd` (ogros grandes, lobos robustos, sapo médio/grande): ajustar vendo em jogo.

@@ -28,11 +28,26 @@ IDS = ["sapo", "lobo", "lobisomem", "dragao_fogo", "dragao_gelo", "dragao_raio",
        "elfo_assassino", "elfo_arcanista", "ogro_esmagador", "ogro_arremessador", "cultista", "brasa_bruto"]
 
 
+# humanoides saem em T-pose: o esqueleto do herói (que dá as animações) está em T-pose, e braço colado no corpo pegaria o peso errado
+HUMANOIDES = {"lobisomem", "espirito_agua", "bandido_espada", "bandido_arco", "capitao", "elfo_assassino", "elfo_arcanista", "ogro_esmagador",
+              "ogro_arremessador", "cultista", "brasa_bruto"}
+
+
 def corpo(id_):
     with open(os.path.join(PASTA, "recortes", id_ + ".jpg"), "rb") as f:
         b64 = base64.b64encode(f.read()).decode()
-    return {"image_url": "data:image/jpeg;base64," + b64, "ai_model": "meshy-7.5", "texture_model": "meshy-7", "enable_pbr": True,
-            "texture_resolution": "2k", "should_remesh": True, "target_polycount": 30000, "target_formats": ["glb"]}
+    c = {"image_url": "data:image/jpeg;base64," + b64, "ai_model": "meshy-7.5", "texture_model": "meshy-7", "enable_pbr": True,
+         "texture_resolution": "2k", "should_remesh": True, "target_polycount": 30000, "target_formats": ["glb"]}
+    if id_ in HUMANOIDES:
+        c["pose_mode"] = "t-pose"
+    return c
+
+
+class ErroMeshy(Exception):
+    def __init__(self, codigo, texto):
+        super().__init__("Meshy respondeu %d: %s" % (codigo, texto))
+        self.codigo = codigo
+        self.texto = texto
 
 
 def chamar(metodo, url, chave, dados=None):
@@ -43,7 +58,7 @@ def chamar(metodo, url, chave, dados=None):
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
         corpo_erro = e.read().decode(errors="ignore")[:400]
-        raise SystemExit("Meshy respondeu %d: %s" % (e.code, corpo_erro))
+        raise ErroMeshy(e.code, corpo_erro)
 
 
 def registro():
@@ -56,36 +71,56 @@ def salvar_registro(r):
         json.dump(r, f, indent=1)
 
 
-def gerar(id_, chave, reg):
+def baixar(id_, t):
     saida = os.path.join(PASTA, id_ + ".glb")
-    if os.path.exists(saida):
-        print(id_, ": já baixado, pulando")
-        return 0
-    tarefa = reg.get(id_, {}).get("id")
+    url = t["output"]["model_urls"]["glb"]
+    with urllib.request.urlopen(url, timeout=300) as r, open(saida, "wb") as f:
+        f.write(r.read())
+    print(id_, ": baixado", flush=True)
+
+
+def lote(ids, chave, teto):
+    """Manda as tarefas (as que cabem no limite de simultâneas da conta), espera e baixa cada GLB assim que fica pronto."""
+    reg = registro()
+    fila = [i for i in ids if not os.path.exists(os.path.join(PASTA, i + ".glb")) and not reg.get(i, {}).get("id")]
+    ativas = {i: reg[i]["id"] for i in ids if reg.get(i, {}).get("id") and not os.path.exists(os.path.join(PASTA, i + ".glb"))
+              and reg[i].get("status") not in ("FAILED", "CANCELED")}
     gasto = 0
-    if not tarefa:
-        d = chamar("POST", API, chave, corpo(id_))
-        tarefa = d.get("id") or d.get("result")
-        reg[id_] = {"id": tarefa, "status": "enviado"}
+    while fila or ativas:
+        while fila and gasto + CUSTO <= teto:
+            i = fila[0]
+            try:
+                d = chamar("POST", API, chave, corpo(i))
+            except ErroMeshy as e:
+                if e.codigo == 429:
+                    break                                   # limite de simultâneas: espera alguma acabar
+                raise
+            tarefa = d.get("id") or d.get("result")
+            reg[i] = {"id": tarefa, "status": "enviado"}
+            salvar_registro(reg)
+            ativas[i] = tarefa
+            gasto += CUSTO
+            fila.pop(0)
+            print(i, ": enviado", tarefa, flush=True)
+        if fila and gasto + CUSTO > teto and not ativas:
+            print("teto de créditos atingido (%d); sobraram: %s" % (teto, ", ".join(fila)))
+            break
+        for i, tarefa in list(ativas.items()):
+            t = chamar("GET", TAREFAS + "/" + tarefa, chave)
+            st = t.get("status")
+            reg[i]["status"] = st
+            if st == "SUCCEEDED":
+                baixar(i, t)
+                del ativas[i]
+            elif st in ("FAILED", "CANCELED"):
+                print(i, ": FALHOU:", t.get("task_error") or t.get("error") or "", flush=True)
+                del ativas[i]
+            else:
+                print(i, ":", st, t.get("progress", ""), flush=True)
         salvar_registro(reg)
-        gasto = CUSTO
-        print(id_, ": tarefa criada", tarefa)
-    while True:
-        t = chamar("GET", TAREFAS + "/" + tarefa, chave)
-        st = t.get("status")
-        print(id_, ":", st, t.get("progress", ""), flush=True)
-        reg[id_]["status"] = st
-        salvar_registro(reg)
-        if st == "SUCCEEDED":
-            url = t["output"]["model_urls"]["glb"]
-            with urllib.request.urlopen(url, timeout=300) as r, open(saida, "wb") as f:
-                f.write(r.read())
-            print(id_, ": baixado em", saida)
-            return gasto
-        if st in ("FAILED", "CANCELED"):
-            print(id_, ": falhou:", (t.get("task_error") or t.get("error") or ""))
-            return gasto
-        time.sleep(10)
+        if fila or ativas:
+            time.sleep(15)
+    print("créditos mandados nesta rodada (estimativa): ~%d" % gasto, flush=True)
 
 
 if __name__ == "__main__":
@@ -104,11 +139,4 @@ if __name__ == "__main__":
     chave = os.environ.get("MESHY_API_KEY", "")
     if not chave:
         raise SystemExit("faltou a variável de ambiente MESHY_API_KEY (a chave não pode ir em arquivo)")
-    reg = registro()
-    total = 0
-    for i in ids:
-        if total + CUSTO > teto:
-            print("teto de créditos atingido (%d); parando antes de %s" % (teto, i))
-            break
-        total += gerar(i, chave, reg)
-    print("créditos usados nesta rodada (estimativa): ~%d" % total)
+    lote(ids, chave, teto)

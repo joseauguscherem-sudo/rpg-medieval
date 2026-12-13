@@ -4,6 +4,7 @@ Registro compartilhado entre os assistentes. **Linha nova a cada entrega**, a ma
 
 | Data | Quem | Assunto | Pasta | O que é | Estado |
 | --- | --- | --- | --- | --- | --- |
+| 12/12 | Claude Code | 24 monstros via Meshy | `tools/meshy/`, `tools/blender/integrar_modelo.py`, `assets/3d/inimigos/` | modelos gerados a partir das pranchas do bestiário e integrados nos esqueletos existentes | feito, falta ele ver |
 | 12/12 | Claude Code | bandidos (Blender) | `tools/blender/criaturas/bandidos.py`, `assets/3d/inimigos/bandidos/` | peças novas no esqueleto do herói: Espadachim, Atirador, Escudeiro (novo) e Capitão | feito, falta ele ver jogando |
 | 12/12 | Claude Code | monstros novos (Blender) | `tools/blender/criaturas/`, `assets/3d/inimigos/{javali,cervo,urso,roedor,corvo}/` | fábrica de criaturas (modelo, esqueleto, cor, clipes, GLB) + 5 monstros da região 1 no jogo; golpes dos monstros soltam o corte de energia | feito, falta ele ver jogando |
 | 12/12 | Claude Code | árvore de maestria | `scripts/classes/arvore.gd`, `scripts/interface/arvore_maestria.gd` | árvore grande por arma com zoom e arrastar, mochila equipável, F12 abre a arena | feito |

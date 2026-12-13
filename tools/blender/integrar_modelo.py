@@ -10,6 +10,7 @@ vizinhos mais próximos) e exporta o GLB animado pro jogo. O doador pode ser um 
   giro       graus em volta do eixo vertical, se o modelo novo olha pro lado errado (o certo: de frente pro +Z do glTF)
   malha      nome da malha do doador (se não der pra achar sozinha)
   sem_anim   1 = não exporta animações (humanoides: o jogo usa as do herói)
+  ajuste     altura = escala pela altura (humanoides em T-pose); padrão = pela maior medida
   textura    lado máximo das texturas em pixels (padrão 1024; as do Meshy vêm em 2K ou mais)
 
 Os humanoides usam o esqueleto do herói (doadores ogro_esmagador, ogro_arremessador ou brutamontes têm o corpo inteiro nele).
@@ -40,7 +41,10 @@ def abrir_doador(doador):
         bpy.ops.wm.open_mainfile(filepath=caminho)
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.import_scene.gltf(filepath=caminho)
+        if caminho.lower().endswith(".fbx"):
+            bpy.ops.import_scene.fbx(filepath=caminho)
+        else:
+            bpy.ops.import_scene.gltf(filepath=caminho)
     arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
     return arm
 
@@ -85,7 +89,7 @@ def importar_novo(caminho, antes):
     return bpy.context.view_layer.objects.active
 
 
-def encaixar(novo, doador, giro):
+def encaixar(novo, doador, giro, por_altura=False):
     if giro:
         r = math.radians(giro)
         from mathutils import Matrix
@@ -93,7 +97,8 @@ def encaixar(novo, doador, giro):
     mn, mx = caixa(novo)
     dmn, dmx = caixa(doador)
     nd, dd = mx - mn, dmx - dmn
-    s = max(dd) / max(max(nd), 1e-6)
+    # humanoides em T-pose: pela altura (o vão dos braços varia); bichos: pela maior medida (comprimento ou envergadura)
+    s = (dd.z / max(nd.z, 1e-6)) if por_altura else (max(dd) / max(max(nd), 1e-6))
     novo.data.transform(__import__("mathutils").Matrix.Scale(s, 4))
     mn, mx = caixa(novo)
     desloca = Vector(((dmn.x + dmx.x) / 2 - (mn.x + mx.x) / 2, (dmn.y + dmx.y) / 2 - (mn.y + mx.y) / 2, dmn.z - mn.z))
@@ -151,7 +156,7 @@ def principal():
     antes = {o.name for o in bpy.data.objects}
     novo = importar_novo(os.path.abspath(modelo), antes)
     novo.name = os.path.splitext(os.path.basename(saida))[0]
-    s = encaixar(novo, doador, float(opt.get("giro", 0)))
+    s = encaixar(novo, doador, float(opt.get("giro", 0)), opt.get("ajuste") == "altura")
     copiar_pesos(doador, novo)
     mod = novo.modifiers.new("Esqueleto", "ARMATURE")
     mod.object = arm

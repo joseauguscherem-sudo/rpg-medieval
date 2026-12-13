@@ -5,6 +5,7 @@ extends Lobo3D
 ## lobo, garras, juba e uma postura curvada.
 
 const CORPO := "res://assets/3d/heroi/animacoes.glb"
+const DO_MESHY := "res://assets/3d/inimigos/lobisomem/lobisomem.glb"      # prancha 03, gerado no Meshy e integrado ao esqueleto do herói
 const PELO := Color(0.17, 0.14, 0.15)
 const PELO_CLARO := Color(0.36, 0.31, 0.29)
 const GARRA := Color(0.86, 0.82, 0.70)
@@ -25,6 +26,9 @@ func _ready() -> void:
 	modelo.rotation.y = PI
 	add_child(modelo)
 	_esqueleto = modelo.find_children("*", "Skeleton3D", true, false)[0]
+	if ResourceLoader.exists(DO_MESHY):
+		_vestir_do_meshy(modelo)
+		return
 	var pelo := _material(PELO)
 	var pelo_claro := _material(PELO_CLARO)
 	var couro := _material(Color.WHITE)
@@ -44,6 +48,27 @@ func _ready() -> void:
 	var postura := PoseCorcunda.new()
 	_esqueleto.add_child(postura)
 
+	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	tocar("Idle")
+
+
+## O corpo inteiro da prancha (Meshy) no lugar do manequim e das peças feitas por código; mantém a postura curvada e as animações do herói.
+func _vestir_do_meshy(modelo: Node3D) -> void:
+	for m: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
+		m.visible = false
+	var cena: Node = (load(DO_MESHY) as PackedScene).instantiate()
+	for m: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
+		m.get_parent().remove_child(m)
+		m.owner = null
+		_esqueleto.add_child(m)
+		m.skeleton = NodePath("..")
+		m.visibility_range_end = 90.0
+		_malhas.append(m)
+	cena.free()
+	_tocador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
+	for nome in EM_CICLO:
+		_tocador.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+	_esqueleto.add_child(PoseCorcunda.new())
 	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
 	tocar("Idle")
 
