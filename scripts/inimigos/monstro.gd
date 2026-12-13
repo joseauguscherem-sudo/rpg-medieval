@@ -124,7 +124,8 @@ func _em_caca() -> bool:
 const GRUPOS := {"bandido_espada": ["bandido"], "bandido_arco": ["bandido"], "capitao": ["bandido", "capitao"],
 	"sapo": ["sapo"], "espirito_agua": ["espirito"], "arvore_ancia": ["arvore"], "elfo_assassino": ["elfo"],
 	"elfo_arcanista": ["elfo", "arcanista"], "ogro_esmagador": ["ogro"], "ogro_arremessador": ["ogro"],
-	"salamandra": ["fogo"], "cultista": ["fogo", "cultista"], "brasa_bruto": ["fogo"], "ignarok": ["dragao", "ignarok"]}
+	"salamandra": ["fogo"], "cultista": ["fogo", "cultista"], "brasa_bruto": ["fogo"], "ignarok": ["dragao", "ignarok"], "filhote_fogo": ["filhote"], "filhote_gelo": ["filhote"],
+	"filhote_raio": ["filhote"], "filhote_veneno": ["filhote"], "filhote_ignarok": ["filhote"]}
 
 
 func etiquetas() -> Array:
@@ -135,7 +136,7 @@ func _morrer() -> void:
 	_cancelar_golpe_do_monstro()
 	Tracos.ao_morrer(self)
 	super()
-	var minerio := 40 if id_especie == "ignarok" else (6 if id_especie.begins_with("dragao") else (3 if ficha["papel"] in ["chefe", "tanque"] else 1))
+	var minerio := 40 if id_especie == "ignarok" else (6 if id_especie.begins_with("dragao") and not id_especie.ends_with("_comum") else (3 if ficha["papel"] in ["chefe", "tanque"] else 1))
 	jogador.minerio += minerio
 	Efeitos.numero(get_parent(), global_position + Vector3(0, 2.1, 0), "+%d minério" % minerio, Color("#c9b8a0"))
 

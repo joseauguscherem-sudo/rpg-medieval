@@ -41,12 +41,22 @@ const BANDOS := {
 		["cultista", 37, 38, Vector3(-12, 0, 40)], ["cultista", 37, 38, Vector3(14, 0, 38)],
 		["brasa_bruto", 38, 39, Vector3(-34, 0, 4)], ["brasa_bruto", 38, 39, Vector3(34, 0, 2)],
 		["salamandra", 37, 38, Vector3(-22, 0, -26)], ["salamandra", 37, 38, Vector3(26, 0, -24)],
-		["ignarok", 45, 45, Vector3(0, 0, -12)]]},
-	"gelo": {"centro": Vector3(-200, 0, 412), "raio": 40.0, "inimigos": [["dragao_gelo", 34, 34, Vector3(0, 0, 6)]]},
-	"tempestade": {"centro": Vector3(265, 0, 408), "raio": 50.0, "inimigos": [["dragao_raio", 36, 36, Vector3(6, 0, 4)]]},
-	"veneno": {"centro": Vector3(-485, 0, -142), "raio": 45.0, "inimigos": [
-		["dragao_veneno", 38, 38, Vector3(-8, 0, 0)], ["sapo", 34, 35, Vector3(18, 0, 22)], ["sapo", 34, 35, Vector3(20, 0, -24)],
-		["arvore_ancia", 35, 36, Vector3(-34, 0, 18)]]},
+		["ignarok", 45, 45, Vector3(0, 0, -12)], ["filhote_ignarok", 42, 43, Vector3(14, 0, -2)], ["filhote_ignarok", 42, 43, Vector3(-16, 0, 0)],
+		["filhote_ignarok", 43, 44, Vector3(0, 0, 14)], ["dragao_cinzento", 41, 42, Vector3(-44, 0, -30)], ["dragao_cinzento", 41, 42, Vector3(46, 0, -32)]]},
+	# TERRITÓRIOS DOS DRAGÕES: o chefão (grande) no meio, os filhotes dele em volta e uns dragões comuns pelo território
+	"gelo": {"centro": Vector3(-200, 0, 412), "raio": 95.0, "inimigos": [
+		["dragao_gelo", 34, 34, Vector3(0, 0, 6)], ["filhote_gelo", 30, 31, Vector3(16, 0, 12)], ["filhote_gelo", 30, 31, Vector3(-14, 0, 16)],
+		["filhote_gelo", 31, 32, Vector3(8, 0, -18)], ["dragao_gelo_comum", 32, 33, Vector3(64, 0, -34)], ["dragao_gelo_comum", 32, 33, Vector3(-70, 0, 30)]]},
+	"tempestade": {"centro": Vector3(265, 0, 408), "raio": 105.0, "inimigos": [
+		["dragao_raio", 36, 36, Vector3(6, 0, 4)], ["filhote_raio", 32, 33, Vector3(18, 0, 10)], ["filhote_raio", 32, 33, Vector3(-16, 0, 14)],
+		["filhote_raio", 33, 34, Vector3(4, 0, -20)], ["dragao_raio_comum", 34, 35, Vector3(70, 0, 36)], ["dragao_raio_comum", 34, 35, Vector3(-74, 0, -30)]]},
+	"veneno": {"centro": Vector3(-485, 0, -142), "raio": 90.0, "inimigos": [
+		["dragao_veneno", 38, 38, Vector3(-8, 0, 0)], ["filhote_veneno", 34, 35, Vector3(10, 0, 16)], ["filhote_veneno", 34, 35, Vector3(-22, 0, 12)],
+		["filhote_veneno", 35, 36, Vector3(2, 0, -20)], ["dragao_veneno_comum", 36, 37, Vector3(58, 0, -30)], ["dragao_veneno_comum", 36, 37, Vector3(-64, 0, 40)],
+		["sapo", 34, 35, Vector3(18, 0, 22)], ["sapo", 34, 35, Vector3(20, 0, -24)], ["arvore_ancia", 35, 36, Vector3(-34, 0, 18)]]},
+	"dragao_do_fogo": {"centro": Vector3(126, 0, -470), "raio": 95.0, "inimigos": [
+		["dragao_fogo", 40, 40, Vector3(0, 0, 0)], ["filhote_fogo", 36, 37, Vector3(16, 0, 12)], ["filhote_fogo", 36, 37, Vector3(-14, 0, 14)],
+		["filhote_fogo", 37, 38, Vector3(4, 0, -18)], ["dragao_fogo_comum", 38, 39, Vector3(66, 0, -30)], ["dragao_fogo_comum", 38, 39, Vector3(-62, 0, 36)]]},
 }
 
 var jogador: Jogador

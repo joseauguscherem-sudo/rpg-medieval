@@ -80,6 +80,9 @@ const TRACOS := {
 	"salamandra": ["estoura"], "cultista": ["cura_aliados"], "brasa_bruto": ["estoura", "enfurece"],
 	"javali": ["enfurece"], "roedor": ["covarde"], "cervo": ["covarde"], "urso": ["enfurece", "regenera"], "lenhador": ["regenera"], "corvo": ["covarde"],
 	"dragao_fogo": ["enfurece"], "ignarok": ["enfurece"], "dragao_gelo": ["enfurece"], "dragao_raio": ["enfurece"], "dragao_veneno": ["enfurece"],
+	"dragao_fogo_comum": ["enfurece"], "dragao_gelo_comum": ["enfurece"], "dragao_raio_comum": ["enfurece"], "dragao_veneno_comum": ["enfurece"],
+	"dragao_cinzento": ["enfurece"], "filhote_fogo": ["covarde"], "filhote_gelo": ["covarde"], "filhote_raio": ["covarde"], "filhote_veneno": ["covarde"],
+	"filhote_ignarok": ["covarde"],
 }
 
 
@@ -89,13 +92,79 @@ static func todas() -> Dictionary:
 		for id: String in TRACOS:
 			if _cache.has(id):
 				_cache[id]["tracos"] = TRACOS[id]
-		# os dragões têm modelo próprio (Blender, textura das pranchas 04 a 08); o antigo era um só pintado de cores
+		# DRAGÕES: o chefão de cada território é grande e tem o modelo novo (estilo do dragão do gelo do José); em volta dele nascem os
+		# filhotes (os modelos das pranchas) e uns dragões comuns (o modelo feito por código) andam pelo território.
 		for id: String in ["dragao_fogo", "ignarok", "dragao_gelo", "dragao_raio", "dragao_veneno"]:
-			if _cache.has(id):
-				var do_meshy := DRAGOES + "meshy_%s.glb" % id          # gerado no Meshy a partir da prancha e integrado
-				_cache[id]["arquivo"] = do_meshy if ResourceLoader.exists(do_meshy) else DRAGOES + "dragao_%s.glb" % id.trim_prefix("dragao_")
-				_cache[id]["cores"] = {}
-				_cache[id]["altura"] = 1.8 if id == "ignarok" else 1.0
+			if not _cache.has(id):
+				continue
+			var chefe: Dictionary = _cache[id]
+			var tipo := id.trim_prefix("dragao_")
+			var procedural := DRAGOES + "dragao_%s.glb" % ("ignarok" if id == "ignarok" else tipo)
+			# comum e filhote saem do dragão como ele é hoje (antes de virar chefão)
+			var comum: Dictionary = chefe.duplicate(true)
+			comum["arquivo"] = procedural
+			comum["cores"] = {}
+			comum["altura"] = 1.8 if id == "ignarok" else 1.0
+			comum["vida"] = chefe["vida"] * 0.4
+			comum["dano"] = chefe["dano"] * 0.7
+			comum["xp"] = chefe["xp"] * 0.35
+			comum["papel"] = "tanque"
+			comum["pesado"] = 0.45
+			comum["nome"] = ("Dragão-Cinzento" if id == "ignarok" else chefe["nome"])
+			var filhote: Dictionary = chefe.duplicate(true)
+			var arq_filhote := DRAGOES + "filhote_%s.glb" % ("ignarok" if id == "ignarok" else id)
+			filhote["arquivo"] = arq_filhote if ResourceLoader.exists(arq_filhote) else procedural
+			filhote["cores"] = {}
+			filhote["nome"] = "Filhote de " + ("Ignarok" if id == "ignarok" else chefe["nome"])
+			filhote["altura"] = 0.55 if filhote["arquivo"] == arq_filhote else 0.45
+			filhote["raio"] = 0.9
+			filhote["alto"] = 2.4
+			filhote["voa"] = 0.5
+			filhote["vida"] = 0.7
+			filhote["dano"] = chefe["dano"] * 0.35
+			filhote["xp"] = 0.8
+			filhote["vel"] = 7.5
+			filhote["papel"] = "agil"
+			filhote["dist"] = [2.0, 6.0]
+			filhote["pesado"] = 0.1
+			filhote["percepcao"] = 22.0
+			filhote["tracos"] = ["covarde"]
+			var leves: Array = []
+			for g: Dictionary in filhote["golpes"]:
+				if g["tipo"] in ["cone", "golpe"] and leves.size() < 2:
+					g["dano"] = g["dano"] * 0.5
+					g["rec"] = g["rec"] * 1.4
+					for k: String in ["alcance", "max"]:
+						if g.has(k):
+							g[k] = minf(g[k], 8.0)
+					leves.append(g)
+			filhote["golpes"] = leves
+			_cache["filhote_" + ("ignarok" if id == "ignarok" else tipo)] = filhote
+			if id != "ignarok":
+				_cache["dragao_%s_comum" % tipo] = comum
+			else:
+				_cache["dragao_cinzento"] = comum
+			# o chefão: bem maior, mais forte e com o alcance dos golpes na mesma proporção
+			var escala := 3.0 if id == "ignarok" else 2.6
+			var arq_chefe := DRAGOES + "chefe_%s.glb" % id
+			chefe["arquivo"] = arq_chefe if ResourceLoader.exists(arq_chefe) else procedural
+			chefe["cores"] = {}
+			chefe["altura"] = escala
+			if id != "ignarok":
+				chefe["nome"] = chefe["nome"] + " Ancestral"
+			chefe["raio"] = chefe["raio"] * (1.0 if id == "ignarok" else 2.2)
+			chefe["alto"] = chefe["alto"] * (1.0 if id == "ignarok" else 2.2)
+			chefe["voa"] = chefe.get("voa", 0.8) * 2.0
+			if id != "ignarok":
+				chefe["vida"] = chefe["vida"] * 1.8
+				chefe["dano"] = chefe["dano"] * 1.15
+				chefe["dist"] = [chefe["dist"][0] * 2.0, chefe["dist"][1] * 2.0]
+				for g: Dictionary in chefe["golpes"]:
+					for k: String in ["min", "max", "alcance", "largura"]:
+						if g.has(k):
+							g[k] = g[k] * 1.8
+					if g.has("raio") and not g.get("em_si", false):
+						g["raio"] = g["raio"] * 1.6
 		# humanoides das pranchas (Meshy): corpo inteiro no esqueleto do herói, no lugar das peças feitas por código
 		for id: String in MESHY_HUMANOS:
 			var arq: String = "res://assets/3d/inimigos/" + MESHY_HUMANOS[id]

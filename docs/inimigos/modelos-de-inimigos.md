@@ -106,3 +106,15 @@ O jogo usa cada um se o arquivo existir (senão cai no modelo feito por código)
 `python tools/meshy/integrar_tudo.py <id> --refazer`. Os GLB crus ficam só no PC (`entregas/inimigos/*.glb`, fora do git): são o que custou crédito.
 Sem prancha ainda: Bandido do Escudo, Lenhador Oco e os outros do bestiário V5 (49 no total) — próxima leva, depois do OK dele.
 Tamanho: cada espécie tem `altura` no `especies.gd` (ogros grandes, lobos robustos, sapo médio/grande): ajustar vendo em jogo.
+
+## Dragões: chefão, comum e filhote (12/12 noite)
+Decisão do José: **o chefão de cada território é grande**; os modelos das pranchas (que ele não gostou como chefão) viram **filhotes** em volta do chefe;
+e uns **dragões comuns** (o primeiro formato, feito por código no Blender) andam pelo território.
+- **Chefão** (`chefe_dragao_*.glb`, `chefe_ignarok.glb`): estilo do dragão do gelo que o José fez no Meshy (texto -> imagem -> 3D, `tools/meshy/gerar_via_imagem.py`;
+  o do gelo é o dele mesmo, reduzido de 3,1 milhões pra 40 mil faces). Tamanho 2,6x (Ignarok 3x), mais vida e golpes com alcance na mesma proporção.
+  Nome: "... Ancestral" (Dragão do Fogo/Gelo/Raio/Veneno Ancestral).
+- **Comum** (`dragao_<tipo>_comum`, Ignarok: `dragao_cinzento`): modelo de `dragoes.py`, tamanho de antes, ~40% da vida do chefão. 2 por território.
+- **Filhote** (`filhote_<tipo>`): modelos das pranchas (`filhote_dragao_*.glb`), pequenos, 2 golpes leves, 3 em volta de cada chefe.
+Onde: `povoador.gd` (bandos "gelo", "tempestade", "veneno", "dragao_do_fogo" novo, e "cratera" com Ignarok). As áreas desses bandos ficaram ~2,3x maiores.
+**Territórios maiores:** só os bandos cresceram. O mapa em si (formato do terreno, montanhas da borda em `relevo.gd`, estradas, minimapa) não: os territórios dos
+dragões ficam colados na borda (raio 622), então ampliar de verdade pede aumentar o mundo. Ver o aviso no relatório.
