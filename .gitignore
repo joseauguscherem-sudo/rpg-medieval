@@ -7,3 +7,7 @@ screenshots/*
 __pycache__/
 tools/gh/
 *.blend1
+
+# modelos crus do Meshy (grandes; ficam só no PC, a integração gera o GLB leve do jogo)
+entregas/inimigos/*.glb
+entregas/inimigos/meshy_tarefas.json

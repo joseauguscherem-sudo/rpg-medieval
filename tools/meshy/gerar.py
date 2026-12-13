@@ -21,6 +21,7 @@ import urllib.request
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 PASTA = os.path.join(RAIZ, "entregas", "inimigos")
 API = "https://api.meshy.ai/openapi/v2/image-to-3d"
+TAREFAS = "https://api.meshy.ai/openapi/v2/tasks"      # na v2 a leitura é por aqui, não pela rota de criação
 CUSTO = 30
 IDS = ["sapo", "lobo", "lobisomem", "dragao_fogo", "dragao_gelo", "dragao_raio", "dragao_veneno", "ignarok", "lobo_alfa", "lobo_geada",
        "lobo_peconha", "lobo_trovao", "espirito_agua", "arvore_ancia", "salamandra", "bandido_espada", "bandido_arco", "capitao",
@@ -70,9 +71,9 @@ def gerar(id_, chave, reg):
         gasto = CUSTO
         print(id_, ": tarefa criada", tarefa)
     while True:
-        t = chamar("GET", API + "/" + tarefa, chave)
+        t = chamar("GET", TAREFAS + "/" + tarefa, chave)
         st = t.get("status")
-        print(id_, ":", st, t.get("progress", ""))
+        print(id_, ":", st, t.get("progress", ""), flush=True)
         reg[id_]["status"] = st
         salvar_registro(reg)
         if st == "SUCCEEDED":

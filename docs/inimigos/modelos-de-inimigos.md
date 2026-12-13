@@ -88,3 +88,9 @@ O José achou os modelos feitos por código "iguais" e quer cada monstro com o e
 lá, então: o modelo bonito é gerado fora (imagem-para-3D a partir da prancha) e entregue em `entregas/inimigos/`; `tools/blender/integrar_modelo.py`
 encaixa o modelo no esqueleto de um monstro "doador", copia os pesos de pele e exporta o GLB animado. Testado com 3 tipos de doador (esqueleto
 próprio, GLB antigo do sapo e corpo humano) usando um modelo de mentira. Passo a passo e tabela de doadores em `entregas/inimigos/LEIA-ME.md`.
+
+### Primeiro modelo do Meshy no jogo: Sapo Gigante (12/12 noite)
+Gerado pela API v2 do Meshy a partir do recorte da prancha 01 (`tools/meshy/gerar.py`, ~30 créditos, meshy-7.5 + textura PBR 2K, 30 mil faces),
+integrado no esqueleto e nas animações do sapo antigo (`tools/blender/integrar_modelo.py`, texturas reduzidas a 1024 em JPEG: 14 MB -> 2,5 MB) e ligado
+em `especies.gd` (`SAPO_BESTIARIO`). O GLB cru do Meshy fica só no PC (`entregas/inimigos/*.glb` está no `.gitignore`). A salamandra ainda usa o sapo antigo.
+Aprendido: na v2 a leitura da tarefa é `GET /openapi/v2/tasks/{id}`; esqueleto doador com escala própria (em cm) precisa de `matrix_parent_inverse`.

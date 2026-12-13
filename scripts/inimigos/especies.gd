@@ -12,6 +12,7 @@ const ELFO_H := "res://assets/3d/inimigos/elfos/Elf_Male.glb"
 const ELFO_M := "res://assets/3d/inimigos/elfos/Elf_Female.glb"
 const ORC := "res://assets/3d/inimigos/orcs/Orc_Male.glb"
 const SAPO := "res://assets/3d/inimigos/sapo/sapo.glb"
+const SAPO_BESTIARIO := "res://assets/3d/inimigos/sapo/sapo_bestiario.glb"      # gerado pelo Meshy a partir da prancha 01 e integrado (tools/blender/integrar_modelo.py)
 const DRAGAO := "res://assets/3d/inimigos/dragao/Dragon.fbx"
 const ARVORE := "res://assets/3d/inimigos/arvore/arvore.fbx"
 const JAVALI := "res://assets/3d/inimigos/javali/javali.glb"      # feitos no Blender (tools/blender/criaturas/*.py)
@@ -225,7 +226,7 @@ static func _montar() -> void:
 		]}
 
 	# ---------------------------------------------------------------- pântano e lago
-	_cache["sapo"] = {"nome": "Sapo Gigante", "corpo": "criatura", "arquivo": SAPO, "altura": 1.25,
+	_cache["sapo"] = {"nome": "Sapo Gigante", "corpo": "criatura", "arquivo": SAPO_BESTIARIO, "altura": 1.25,
 		"clipes": {"Idle": "Frog_Idle", "Walk": "Frog_Jump", "Gallop": "Frog_Jump", "Death": "Frog_Death",
 			"Idle_HitReact_Left": "Frog_Idle", "Idle_HitReact_Right": "Frog_Idle"},
 		"repete": ["Frog_Idle", "Frog_Jump"], "raio": 1.0, "alto": 1.9, "vida": 1.9, "dano": 1.0, "vel": 4.6, "papel": "tanque",

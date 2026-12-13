@@ -10,6 +10,7 @@ vizinhos mais próximos) e exporta o GLB animado pro jogo. O doador pode ser um 
   giro       graus em volta do eixo vertical, se o modelo novo olha pro lado errado (o certo: de frente pro +Z do glTF)
   malha      nome da malha do doador (se não der pra achar sozinha)
   sem_anim   1 = não exporta animações (humanoides: o jogo usa as do herói)
+  textura    lado máximo das texturas em pixels (padrão 1024; as do Meshy vêm em 2K ou mais)
 
 Os humanoides usam o esqueleto do herói (doadores ogro_esmagador, ogro_arremessador ou brutamontes têm o corpo inteiro nele).
 Passo a passo e tabela de doadores: entregas/inimigos/LEIA-ME.md.
@@ -155,7 +156,13 @@ def principal():
     mod = novo.modifiers.new("Esqueleto", "ARMATURE")
     mod.object = arm
     novo.parent = arm
+    novo.matrix_parent_inverse = arm.matrix_world.inverted()          # esqueleto com escala própria (ex.: em cm) não pode mexer no tamanho
     bpy.data.objects.remove(doador)
+    # texturas do Meshy vêm em 2K/4K: pro jogo, 1024 é suficiente e o arquivo fica ~10x menor
+    lado = int(opt.get("textura", 1024))
+    for img in bpy.data.images:
+        if img.size[0] > lado or img.size[1] > lado:
+            img.scale(lado, lado)
     clipes = [] if opt.get("sem_anim") == "1" else refazer_faixas()
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True)
@@ -163,7 +170,8 @@ def principal():
     bpy.context.view_layer.objects.active = arm
     os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(saida), export_format="GLB", use_selection=True, export_yup=True, export_cameras=False,
-                              export_lights=False, export_animations=bool(clipes), export_animation_mode="NLA_TRACKS", export_skins=True, export_apply=False)
+                              export_lights=False, export_animations=bool(clipes), export_animation_mode="NLA_TRACKS", export_skins=True, export_apply=False,
+                              export_image_format="JPEG", export_jpeg_quality=88)
     print("INTEGRADO", saida, "escala", round(s, 3), "clipes", clipes)
 
 
