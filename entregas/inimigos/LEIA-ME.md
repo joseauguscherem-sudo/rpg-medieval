@@ -40,3 +40,10 @@ Depois liga o GLB na espécie (`scripts/inimigos/especies.gd`), confere em foto 
 - **Licença:** pra jogo vendido na Steam, os planos pagos do Meshy e do Tripo dizem permitir uso comercial; os planos grátis têm
   restrições (CC BY com crédito, ou modelos públicos) e as fontes divergem, então confira os termos atuais antes de usar. A Steam
   também pede que o desenvolvedor declare conteúdo gerado por IA na página do jogo (confira as regras atuais). Nada foi comprado.
+
+## Automático pela API do Meshy (opcional)
+`tools/meshy/recortar.py` já separou o personagem principal de cada prancha em `entregas/inimigos/recortes/<id>.jpg`.
+`tools/meshy/gerar.py` manda cada recorte pro Meshy (API v2, imagem-para-3D com textura PBR 2K, ~30 créditos por modelo), espera ficar pronto
+e baixa o GLB em `entregas/inimigos/<id>.glb`. A chave vem **só** da variável de ambiente `MESHY_API_KEY` (nunca em arquivo; apague a chave no
+site do Meshy quando terminar). Começa por um monstro de teste, mostra o resultado, e só então o resto, com teto de créditos (`--max-creditos`).
+Depois cada GLB passa por `tools/blender/integrar_modelo.py`.
