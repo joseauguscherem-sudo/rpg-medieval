@@ -60,7 +60,7 @@ def construir():
     # cauda cheia: três bolas de pelo em fila
     c.parte("cauda", amassar(tubo([V(0, -0.82, 0.72), V(0, -1.0, 0.66), V(0, -1.2, 0.56), V(0, -1.38, 0.46)], [(0.05, 0.05), (0.08, 0.08), (0.09, 0.09), (0.04, 0.04)], lados=8), 0.02, 7), "#4a4540",
             ["cauda_1", "cauda_2", "cauda_3"])
-    c.mapear({"olho": None, "nariz": None, "presa": None, "*_pata": None, "*_garra": None}, padrao="pelo_lobo")
+    c.mapear({"olho": "luz:#ffd23a", "nariz": None, "presa": None, "*_pata": None, "*_garra": None}, padrao="pelo_lobo")
     c.construir()
     return c
 

@@ -87,7 +87,7 @@ def construir():
         c.parte("coxa_grande", amassar(elipsoide(V(lado * 0.15, -0.38, 0.93), (0.12, 0.22, 0.24), seg=(10, 8)), 0.008, 6), PELO, ["quadril", "lombo"], cor_fn=pelagem)
         c.parte("ombro_grande", amassar(elipsoide(V(lado * 0.15, 0.4, 1.0), (0.1, 0.17, 0.22), seg=(10, 8)), 0.008, 6), PELO, ["peito"], cor_fn=pelagem)
     c.parte("cauda", elipsoide(V(0, -0.9, 1.02), (0.06, 0.1, 0.09), giro=(-30, 0, 0), seg=(8, 6)), CLARO, ["cauda_1", "cauda_2"], ruido=0.08)
-    c.mapear({"galhada": "casca_oca", "ponta": "casca_oca", "quebra": None, "olho": None, "nariz": None, "*casco": None}, padrao="pelo_geada")
+    c.mapear({"galhada": "casca_oca", "ponta": "casca_oca", "quebra": None, "olho": "luz:#b8ff9a", "nariz": None, "*casco": None}, padrao="pelo_geada")
     c.tingir("pelo_geada", (0.62, 0.56, 0.48))
     c.tingir("casca_oca", (1.25, 1.15, 0.95))
     c.construir()

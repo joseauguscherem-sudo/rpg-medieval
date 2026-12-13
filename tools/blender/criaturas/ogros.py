@@ -95,7 +95,7 @@ def principal(quais=None):
         c = lib.Criatura(nome)
         c.usar_esqueleto(arm)
         fn(c, arm)
-        c.mapear({}, padrao=None)
+        c.mapear({"corpo_olho": "luz:#ffd23a"}, padrao=None)
         c.construir()
         c.exportar_pecas(os.path.join(saida, nome + ".glb"), os.path.join(lib.RAIZ, "tools", "blender", "fontes", "criaturas", nome + ".blend"))
         lib._estudio = False

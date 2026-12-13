@@ -491,6 +491,12 @@ func coroar(cor: Color) -> void:
 	faiscas.gravity = Vector3(0, 1.2, 0)
 	faiscas.lifetime = 1.0
 	_carcaca.add_child(faiscas)
+	# aura em volta do corpo (luz dourada e penas pra bênção, fumaça e brasa pra maldição), na cor da divindade
+	var alto := 1.3 * _escala
+	var ficha_do_corpo: Variant = get("ficha")
+	if ficha_do_corpo is Dictionary:
+		alto = float(ficha_do_corpo.get("alto", alto)) + float(ficha_do_corpo.get("voa", 0.0)) * 0.5
+	AuraRpg.criar(_carcaca, amaldicoado, cor, alto, raio * 0.6)
 	_etiqueta.text = _nome_exibido()
 
 

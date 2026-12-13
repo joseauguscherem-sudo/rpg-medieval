@@ -102,7 +102,7 @@ def principal():
     c = lib.Criatura("Lenhador_Oco")
     c.usar_esqueleto(arm)
     pecas(c)
-    c.mapear({"oco": None, "fungo": None, "olho": None, "boca_oca": None, "musgo": "musgo_folhas", "broto": None, "ombro_casca": "casca_oca",
+    c.mapear({"oco": None, "fungo": "luz:#ff9a2a", "olho_brasa": "luz:#ff9a2a", "olho": None, "boca_oca": None, "musgo": "musgo_folhas", "broto": None, "ombro_casca": "casca_oca",
               "antebraco_casca": "casca_anciao", "anel_casca": "casca_anciao"}, padrao="casca_oca")
     c.construir()
     c.exportar_pecas(saida, os.path.join(lib.RAIZ, "tools", "blender", "fontes", "criaturas", "lenhador.blend"))

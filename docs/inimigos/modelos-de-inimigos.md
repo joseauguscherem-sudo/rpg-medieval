@@ -68,5 +68,16 @@ Referência em `docs/inimigos/bestiario-pranchas/`. Como funciona:
 
 Já com textura do bestiário: Javali, Roedor, Corvo, Cervo, Urso, Lenhador Oco, os 4 bandidos, o **Lobo** novo (`lobo.py`, `lobo_bestiario.glb`,
 em metros; o jogo usa este agora, bem maior que o antigo; os raros e o alfa trocam só a textura: Geada, Peçonha, Trovão, Alfa) e os 3 gigantes
-(`ogros.py`: Ogro Esmagador, Arremessador e Brutamontes de Brasa, corpo inteiro no esqueleto do herói). Ainda com o modelo antigo (cor lisa):
-Sapo, Lobisomem, os 4 dragões e Ignarok, Espírito das Águas, Árvore Anciã, Salamandra, os 2 elfos e o Cultista das Chamas.
+(`ogros.py`: Ogro Esmagador, Arremessador e Brutamontes de Brasa, corpo inteiro no esqueleto do herói). Os 4 dragões e o Ignarok
+(`dragoes.py`: esqueleto com asas, membrana de dupla face, chifres e espinhos próprios de cada prancha) também. **Clima de terror**: as texturas
+são escurecidas, com mais contraste e sujeira nas frestas, e os olhos brilham (zona `luz:#cor` da fábrica = emissão no Godot).
+Ainda com o modelo antigo (cor lisa): Sapo, Lobisomem, Espírito das Águas, Árvore Anciã, Salamandra, os 2 elfos e o Cultista das Chamas.
+
+## Auras de abençoado e amaldiçoado (`scripts/nucleo/aura_rpg.gd`)
+
+Inspirada nas "Auras" do ParticleFX Studio (particlefx.studio/effects). Quem recebe bênção ou maldição de uma divindade (`Divindades.aplicar` → `Lobo.coroar`)
+ganha em volta do corpo, na cor da divindade: **abençoado** = raios de luz, halo girando na cabeça, luz e penas subindo, dois anéis nos pés;
+**amaldiçoado** = fumaça escura subindo, brasas, anel rachado e sombra pulsando no chão. Feito por código (sem arquivo).
+Se o José baixar uma folha de quadros do ParticleFX Studio e colocar em `assets/efeitos/auras/sagrada.png` ou `amaldicoada.png` (com um `.json`
+`{"colunas": 8, "linhas": 8, "quadros": 64, "fps": 30}`), ela passa a valer no lugar dos raios/sombra. O site libera uso comercial (inclusive jogo na
+Steam, sem crédito); baixar exige conta, e os efeitos novos (Aura Sagrada até 25/12) são só pra assinantes ($7,99/mês). Nada foi comprado.

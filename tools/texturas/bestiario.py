@@ -98,23 +98,26 @@ def mascara_fundo(im):
 
 
 def preencher(a, fundo, semente=1):
-    """Troca os pontos de fundo por pontos do próprio recorte (deslocados): a textura continua sem manchas lisas."""
-    rng = np.random.default_rng(semente)
-    ok = ~fundo
+    """Troca os pontos de fundo pela textura vizinha (espalhada ponto a ponto) e devolve o detalhe fino por cima: sem blocos."""
+    if not fundo.any() or (~fundo).sum() < 200:
+        return a
     out = a.copy()
-    falta = fundo.copy()
-    for _ in range(40):
-        if not falta.any() or ok.sum() < 200:
+    ok = ~fundo
+    for _ in range(80):
+        if ok.all():
             break
-        dy, dx = rng.integers(-a.shape[0] // 2, a.shape[0] // 2), rng.integers(-a.shape[1] // 2, a.shape[1] // 2)
-        fonte = np.roll(np.roll(out, dy, 0), dx, 1)
-        fonte_ok = np.roll(np.roll(ok, dy, 0), dx, 1)
-        pega = falta & fonte_ok
-        out[pega] = fonte[pega]
-        ok = ok | pega
-        falta = falta & ~pega
-    if falta.any():
-        out[falta] = a[~fundo].mean(axis=0) if (~fundo).any() else a.mean(axis=(0, 1))
+        acc = np.zeros_like(out)
+        cnt = np.zeros(ok.shape)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            acc += np.roll(np.roll(out * ok[..., None], dy, 0), dx, 1)
+            cnt += np.roll(np.roll(ok.astype(float), dy, 0), dx, 1)
+        novo = (cnt > 0) & ~ok
+        out[novo] = (acc / np.maximum(cnt, 1)[..., None])[novo]
+        ok = ok | novo
+    alto = a - blur_periodico(a, 3.0)
+    rng = np.random.default_rng(semente)
+    deslocado = np.roll(np.roll(alto, int(rng.integers(20, 200)), 0), int(rng.integers(20, 200)), 1)
+    out[fundo] = np.clip(out[fundo] + deslocado[fundo] * 0.9, 0, 1)
     return out
 
 
@@ -134,13 +137,20 @@ def fazer(prancha_im, caixa, tinta, relevo, mascara=None):
     luz = float(a @ np.array([0.3, 0.55, 0.15]) @ np.ones(LADO) @ np.ones(LADO)) / LADO ** 2 if False else float((a @ np.array([0.3, 0.55, 0.15])).mean())
     if luz < 0.2:
         a = np.clip(a * min(2.2, 0.2 / max(luz, 0.02)), 0, 1)
-    a = a * np.array(tinta)
+    # clima de terror: tira cor viva, aumenta o contraste e escurece as frestas (sujeira onde o relevo afunda)
+    cinza = (a @ np.array([0.3, 0.55, 0.15]))[..., None]
+    a = cinza + (a - cinza) * 0.8
+    m = a.mean(axis=(0, 1))
+    a = np.clip(m + (a - m) * 1.3, 0, 1) * 0.86
+    cav = (cinza[..., 0] - cinza[..., 0].min()) / max(1e-6, np.ptp(cinza[..., 0]))
+    a = a * (0.55 + 0.75 * cav)[..., None]
+    a = np.clip(a, 0, 1) * np.array(tinta)
     # relevo: altura = luminância (com um pouco do detalhe fino realçado)
     lum = a @ np.array([0.3, 0.55, 0.15])
     h = lum + 0.5 * (lum - blur_periodico(lum[..., None], 2.0)[..., 0])
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
     gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5
-    nx, ny = -gx * relevo * 4.0, gy * relevo * 4.0
+    nx, ny = -gx * relevo * 5.5, gy * relevo * 5.5
     nz = np.ones_like(nx)
     n = np.stack([nx, ny, nz], axis=-1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)

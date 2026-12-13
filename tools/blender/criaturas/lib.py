@@ -26,6 +26,7 @@ import rpg_blender as rb  # noqa: E402
 
 RAIZ = rb.RAIZ
 TEXTURAS = os.path.join(RAIZ, "assets", "3d", "texturas", "bestiario")      # feitas por tools/texturas/bestiario.py
+ZONAS_DUPLAS = {"membrana_raio", "veu_agua", "escama_salamandra", "pelo_geada", "escama_veneno", "escama_ignarok", "cristal_brasa"}      # asa fina: aparece dos dois lados
 try:
     META_TEXTURAS = json.load(open(os.path.join(TEXTURAS, "texturas.json")))
 except OSError:
@@ -262,7 +263,25 @@ class Criatura:
         img.colorspace_settings.name = "Non-Color" if nao_cor else "sRGB"
         return img
 
+    def _material_luz(self, zona):
+        """Zona "luz:#rrggbb": superfície que brilha (olho de monstro, brasa). O Godot importa como emissão."""
+        cor = list(hexa(zona[4:])) + [1.0]
+        mat = bpy.data.materials.new("%s_luz_%s" % (self.nome, zona[5:]))
+        mat.use_nodes = True
+        nos, lig = mat.node_tree.nodes, mat.node_tree.links
+        nos.clear()
+        saida = nos.new("ShaderNodeOutputMaterial")
+        bsdf = nos.new("ShaderNodeBsdfPrincipled")
+        lig.new(bsdf.outputs["BSDF"], saida.inputs["Surface"])
+        bsdf.inputs["Base Color"].default_value = [c * 0.3 for c in cor[:3]] + [1.0]
+        bsdf.inputs["Emission Color"].default_value = cor
+        bsdf.inputs["Emission Strength"].default_value = 3.5
+        bsdf.inputs["Roughness"].default_value = 0.3
+        return mat
+
     def _material_textura(self, zona):
+        if zona.startswith("luz:"):
+            return self._material_luz(zona)
         meta = META_TEXTURAS[zona]
         mat = bpy.data.materials.new("%s_%s" % (self.nome, zona))
         mat.use_nodes = True
@@ -282,6 +301,8 @@ class Criatura:
         lig.new(mapa.outputs["Normal"], bsdf.inputs["Normal"])
         bsdf.inputs["Roughness"].default_value = meta["rugosidade"]
         bsdf.inputs["Metallic"].default_value = meta["metal"]
+        if zona in ZONAS_DUPLAS:
+            mat.use_backface_culling = False
         return mat
 
     def _materiais(self):
@@ -316,7 +337,7 @@ class Criatura:
         co = self.co[vloop]
         c1 = np.where(eixo == 0, co[:, 1], co[:, 0])
         c2 = np.where(eixo == 2, co[:, 1], co[:, 2])
-        escala = np.array([(META_TEXTURAS[pt["zona"]]["ladrilho"] if pt["zona"] else 1.0) for pt in self.partes])[parte_do_poly][poly_do_loop]
+        escala = np.array([(META_TEXTURAS[pt["zona"]]["ladrilho"] if pt["zona"] and not pt["zona"].startswith("luz:") else 1.0) for pt in self.partes])[parte_do_poly][poly_do_loop]
         desloca = ((parte_do_poly * 0.6180339) % 1.0)[poly_do_loop]
         uv = np.stack([c1 / escala + desloca, c2 / escala + desloca * 0.7], axis=1)
         camada = malha.uv_layers.new(name="UVMap")

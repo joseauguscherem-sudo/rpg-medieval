@@ -86,7 +86,7 @@ def construir():
         c.parte("ombreira", amassar(elipsoide(V(lado * 0.285, 0.44, 1.2), (0.13, 0.24, 0.05), giro=(0, lado * 45, 0), seg=(10, 6)), 0.012, 8.0), ARDOSIA_ESCURA, ["peito"], suave=False, ruido=0.1)
         c.parte("placa_flanco", amassar(elipsoide(V(lado * 0.27, -0.42, 1.06), (0.12, 0.22, 0.045), giro=(0, lado * 50, 0), seg=(10, 6)), 0.012, 8.0), ARDOSIA_ESCURA, ["lombo", "quadril"], suave=False, ruido=0.1)
     # texturas do bestiário: pelo escuro de lobo no corpo e pedra de ogro nas placas de ardósia
-    c.mapear({"placa": "pedra_ogro", "ombreira": "pedra_ogro", "presa": None, "olho": None, "nariz": None, "casco": None, "tufo": None},
+    c.mapear({"placa": "pedra_ogro", "ombreira": "pedra_ogro", "presa": None, "olho": "luz:#ff7a1a", "nariz": None, "casco": None, "tufo": None},
              padrao="pelo_alfa")
     c.tingir("pelo_alfa", (0.62, 0.58, 0.55))
     c.construir()

@@ -67,7 +67,7 @@ def construir():
         c.parte("raiz_dorso", tubo([base, base + V(0.04, -0.06, 0.12), base + V(-0.03 * (-1) ** k, -0.12, 0.2)], [0.03, 0.02, 0.008], lados=6), RAIZ, ["lombo", "peito"], ruido=0.12)
         c.parte("musgo", amassar(elipsoide(base + V(0, 0.0, 0.0), (0.1, 0.12, 0.05), seg=(8, 6)), 0.02, 9, k), MUSGO, ["lombo", "peito"], ruido=0.2)
     c.parte("cauda", tubo([V(0, -0.62, 0.4), V(0, -0.82, 0.34), V(0, -1.0, 0.3), V(0, -1.12, 0.3)], [0.045, 0.035, 0.025, 0.012], lados=6), "#7d6a56", ["cauda_1", "cauda_2", "cauda_3"], ruido=0.08)
-    c.mapear({"incisivo": None, "olho": None, "nariz": None, "*unha": None, "*garra": None, "orelha": None, "raiz_dorso": "casca_oca", "musgo": "musgo_folhas",
+    c.mapear({"incisivo": None, "olho": "luz:#ff3a2a", "nariz": None, "*unha": None, "*garra": None, "orelha": None, "raiz_dorso": "casca_oca", "musgo": "musgo_folhas",
               "*_pata": None}, padrao="pelo_peconha")
     c.construir()
     return c, pts

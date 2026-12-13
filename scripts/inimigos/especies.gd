@@ -22,6 +22,7 @@ const CORVO := "res://assets/3d/inimigos/corvo/corvo.glb"
 
 const LENHADOR := "res://assets/3d/inimigos/lenhador/lenhador.glb"      # peças do Lenhador Oco (tools/blender/criaturas/lenhador.py)
 const OGROS := "res://assets/3d/inimigos/ogros/"      # corpo inteiro feito no Blender (tools/blender/criaturas/ogros.py)
+const DRAGOES := "res://assets/3d/inimigos/dragoes/"      # feitos no Blender (tools/blender/criaturas/dragoes.py)
 const BANDIDOS := "res://assets/3d/inimigos/bandidos/"      # peças feitas no Blender (tools/blender/criaturas/bandidos.py)
 
 const PELE_ELFO := Color(0.46, 0.37, 0.62)
@@ -81,6 +82,12 @@ static func todas() -> Dictionary:
 		for id: String in TRACOS:
 			if _cache.has(id):
 				_cache[id]["tracos"] = TRACOS[id]
+		# os dragões têm modelo próprio (Blender, textura das pranchas 04 a 08); o antigo era um só pintado de cores
+		for id: String in ["dragao_fogo", "ignarok", "dragao_gelo", "dragao_raio", "dragao_veneno"]:
+			if _cache.has(id):
+				_cache[id]["arquivo"] = DRAGOES + "dragao_%s.glb" % id.trim_prefix("dragao_")
+				_cache[id]["cores"] = {}
+				_cache[id]["altura"] = 1.8 if id == "ignarok" else 1.0
 	return _cache
 
 
