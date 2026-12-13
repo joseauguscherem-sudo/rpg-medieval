@@ -13,7 +13,7 @@ var pelo := ""                      # textura do bestiário pro pelo (pelo_geada
 var _tocador: AnimationPlayer
 var _malhas: Array[MeshInstance3D] = []
 var _atual := ""
-var _brilho: StandardMaterial3D
+var _brilho: ShaderMaterial
 
 
 ## Arquivo de cada variante de lobo (o das pranchas do bestiário, gerado no Meshy e integrado). Sem o arquivo, vale o lobo feito por código.
@@ -31,7 +31,7 @@ static func arquivo_da_variante(v: String) -> String:
 
 func _ready() -> void:
 	_montar()
-	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	_brilho = Efeitos.material_brilho_do_corpo()
 	tocar("Idle")
 	_tocador.seek(randf() * 2.0)          # a matilha não respira toda junta
 
@@ -71,6 +71,108 @@ func trocar_variante(v: String) -> void:
 	_malhas.clear()
 	_montar()
 	tocar("Idle")
+
+
+## "Pé que desliza": cada clipe de andar/correr tem a velocidade própria em que o pé fica parado no chão. Se o bicho se move mais rápido
+## ou mais devagar que isso, o pé escorrega (parece que ele leva o chão junto). Aqui a velocidade do clipe é MEDIDA no próprio clipe (pelos
+## ossos dos pés) e o ritmo sai da velocidade real do monstro e do tamanho do corpo. Sem como medir (voa, salta), vale o ritmo "padrao".
+static var _passo_medido := {}
+var _esq_do_corpo: Skeleton3D
+
+
+func clipe_real(nome: String) -> String:
+	return nome
+
+
+func ritmo_de_passo(nome: String, rapidez: float, padrao: float) -> float:
+	var v := _velocidade_do_pe(clipe_real(nome))
+	return clampf(rapidez / v, 0.35, 3.0) if v > 0.0 else padrao
+
+
+## Entre andar e correr, o clipe cujo pé casa melhor com a velocidade real (sem acelerar o ciclo demais nem arrastar o pé).
+func clipe_de_passo(nome: String, rapidez: float) -> String:
+	var outro := "Gallop" if nome == "Walk" else "Walk"
+	var v := _velocidade_do_pe(clipe_real(nome))
+	var w := _velocidade_do_pe(clipe_real(outro))
+	if v <= 0.0 or w <= 0.0 or absf(v - w) < 0.05 or rapidez <= 0.0:
+		return nome
+	var r := rapidez / v
+	var s := rapidez / w
+	if s >= 0.5 and s <= 2.2 and absf(log(s)) + 0.15 < absf(log(r)):
+		return outro
+	return nome
+
+
+func _velocidade_do_pe(clipe: String) -> float:
+	if _tocador == null or clipe.is_empty() or not _tocador.has_animation(clipe):
+		return 0.0
+	if _esq_do_corpo == null:
+		var achados := find_children("*", "Skeleton3D", true, false)
+		if achados.is_empty():
+			return 0.0
+		_esq_do_corpo = achados[0]
+	var no: Node = _esq_do_corpo
+	while no != null and no.scene_file_path.is_empty():
+		no = no.get_parent()
+	var chave := "%s|%s" % [no.scene_file_path if no != null else str(_esq_do_corpo.get_bone_count()), clipe]
+	if not _passo_medido.has(chave):
+		_passo_medido[chave] = _medir_pe(_esq_do_corpo, clipe)
+	var unidade: float = _passo_medido[chave]
+	return unidade * _esq_do_corpo.global_transform.basis.get_scale().x if unidade > 0.0 else 0.0
+
+
+## Velocidade (unidades do esqueleto por segundo, no ritmo 1) do pé enquanto está no chão. 0 = não deu pra medir.
+func _medir_pe(esq: Skeleton3D, clipe: String) -> float:
+	var pes: Array[int] = []
+	for i in esq.get_bone_count():
+		var n := esq.get_bone_name(i).to_lower()
+		if n.contains("foot") or n.ends_with("_pe") or n.begins_with("pe_"):
+			pes.append(i)
+	var dur := _tocador.get_animation(clipe).length
+	if pes.size() < 2 or dur <= 0.05:
+		return 0.0
+	var antes := _tocador.current_animation
+	var onde := _tocador.current_animation_position
+	const N := 24
+	var quadros: Array = []
+	for k in N:
+		_tocador.play(clipe, 0.0)
+		_tocador.seek(dur * k / N, true)
+		esq.force_update_all_bone_transforms()
+		var posicoes: Array = []
+		for i in pes:
+			posicoes.append(esq.get_bone_global_pose(i).origin)
+		quadros.append(posicoes)
+	if antes.is_empty():
+		_tocador.stop()
+	else:
+		_tocador.play(antes, 0.0)
+		_tocador.seek(onde, true)
+	var dt := dur / N
+	var velocidades: Array = []
+	for f in pes.size():
+		var ymin := INF
+		var ymax := -INF
+		for k in N:
+			ymin = minf(ymin, quadros[k][f].y)
+			ymax = maxf(ymax, quadros[k][f].y)
+		if ymax - ymin < 0.002:
+			continue
+		var limite := ymin + 0.3 * (ymax - ymin)
+		var soma := 0.0
+		var contas := 0
+		for k in N:
+			var a: Vector3 = quadros[k][f]
+			var b: Vector3 = quadros[(k + 1) % N][f]
+			if a.y <= limite and b.y <= limite:
+				soma += Vector2(b.x - a.x, b.z - a.z).length() / dt
+				contas += 1
+		if contas >= 2:
+			velocidades.append(soma / contas)
+	if velocidades.is_empty():
+		return 0.0
+	velocidades.sort()
+	return velocidades[velocidades.size() / 2]
 
 
 func tocar(nome: String, ritmo := 1.0) -> void:
@@ -116,7 +218,7 @@ func pintar(tom: Color) -> void:
 
 ## Luz por cima do corpo (aviso de golpe, dano, fúria). Alfa 0 apaga.
 func brilhar(luz: Color) -> void:
-	_brilho.albedo_color = luz
+	_brilho.set_shader_parameter("cor", luz)
 	var usar: Material = _brilho if luz.a > 0.01 else null
 	for m in _malhas:
 		m.material_overlay = usar

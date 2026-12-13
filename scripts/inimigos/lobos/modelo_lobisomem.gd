@@ -48,7 +48,7 @@ func _ready() -> void:
 	var postura := PoseCorcunda.new()
 	_esqueleto.add_child(postura)
 
-	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	_brilho = Efeitos.material_brilho_do_corpo()
 	tocar("Idle")
 
 
@@ -69,8 +69,12 @@ func _vestir_do_meshy(modelo: Node3D) -> void:
 	for nome in EM_CICLO:
 		_tocador.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
 	_esqueleto.add_child(PoseCorcunda.new())
-	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	_brilho = Efeitos.material_brilho_do_corpo()
 	tocar("Idle")
+
+
+func clipe_real(nome: String) -> String:
+	return TRADUCAO.get(nome, nome)
 
 
 func tocar(nome: String, ritmo := 1.0) -> void:

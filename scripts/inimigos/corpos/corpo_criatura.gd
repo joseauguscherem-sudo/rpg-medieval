@@ -45,7 +45,7 @@ func _ready() -> void:
 		var completo := _completo(nome)
 		if not completo.is_empty():
 			_tocador.get_animation(completo).loop_mode = Animation.LOOP_LINEAR
-	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	_brilho = Efeitos.material_brilho_do_corpo()
 	tocar("Idle")
 	_tocador.seek(randf() * 1.5)
 
@@ -63,6 +63,10 @@ func _escolher(nome: String) -> String:
 	if real.is_empty():
 		real = _completo(clipes.get("Idle", "Idle"))
 	return real
+
+
+func clipe_real(nome: String) -> String:
+	return _escolher(nome)
 
 
 func tocar(nome: String, ritmo := 1.0) -> void:

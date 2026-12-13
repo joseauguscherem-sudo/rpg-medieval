@@ -44,6 +44,28 @@ static func material_luz(cor: Color, alfa := 1.0, soma := false) -> StandardMate
 	return m
 
 
+static var _shader_brilho: Shader
+
+
+## Brilho por cima do corpo do monstro (aviso do golpe, dano, fúria, veneno): acende só a BORDA do corpo e deixa o resto aparecer.
+## (O de antes pintava o corpo inteiro de uma cor lisa: um dragão virava uma mancha amarela.)
+static func material_brilho_do_corpo() -> ShaderMaterial:
+	if _shader_brilho == null:
+		_shader_brilho = Shader.new()
+		_shader_brilho.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never;
+uniform vec4 cor : source_color = vec4(1.0, 0.3, 0.1, 0.0);
+void fragment() {
+	float borda = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
+	ALBEDO = cor.rgb;
+	ALPHA = clamp(cor.a * (0.1 + 1.4 * borda), 0.0, 0.8);
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _shader_brilho
+	return m
+
+
 static var _macia: GradientTexture2D
 
 

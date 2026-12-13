@@ -1097,11 +1097,13 @@ func _atualizar_desenho(_delta: float, rapidez: float, distancia: float) -> void
 	var nome := "Idle"
 	var ritmo := 1.0
 	if rapidez > 3.0:
-		nome = "Gallop"
-		ritmo = clampf(rapidez / 6.0, 0.8, 1.6)
+		nome = _modelo.clipe_de_passo("Gallop", rapidez)
 	elif rapidez > 0.25:
-		nome = "Walk"
-		ritmo = clampf(rapidez / 1.5, 0.7, 2.0)
+		nome = _modelo.clipe_de_passo("Walk", rapidez)
+	if nome == "Gallop":
+		ritmo = _modelo.ritmo_de_passo("Gallop", rapidez, clampf(rapidez / 6.0, 0.8, 1.6))
+	elif nome == "Walk":
+		ritmo = _modelo.ritmo_de_passo("Walk", rapidez, clampf(rapidez / 1.5, 0.7, 2.0))
 
 	var altura := 0.0
 	var brilho := Color(0, 0, 0, 0)

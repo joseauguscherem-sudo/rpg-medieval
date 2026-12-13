@@ -39,7 +39,7 @@ func _ready() -> void:
 	for nome in REPETE_AQUI:
 		if _tocador.has_animation(nome):
 			_tocador.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
-	_brilho = Efeitos.material_luz(Color(1, 0.3, 0.1), 0.0, true)
+	_brilho = Efeitos.material_brilho_do_corpo()
 	tocar("Idle")
 	_tocador.seek(randf() * 1.5)
 
@@ -150,6 +150,10 @@ func _clava() -> Node3D:
 		prego.quaternion = Quaternion(Vector3.UP, Vector3(cos(a), 0, sin(a)))
 		no.add_child(prego)
 	return no
+
+
+func clipe_real(nome: String) -> String:
+	return NOMES.get(nome, nome)
 
 
 func tocar(nome: String, ritmo := 1.0) -> void:

@@ -953,11 +953,13 @@ func _animar_monstro(mover: Vector3) -> void:
 		var nome := "Idle"
 		var ritmo := 1.0
 		if rapidez > 3.2:
-			nome = "Gallop"
-			ritmo = clampf(rapidez / 5.5, 0.7, 1.5)
+			nome = _modelo.clipe_de_passo("Gallop", rapidez)
 		elif rapidez > 0.3:
-			nome = "Walk"
-			ritmo = clampf(rapidez / 1.6, 0.6, 1.8)
+			nome = _modelo.clipe_de_passo("Walk", rapidez)
+		if nome == "Gallop":
+			ritmo = _modelo.ritmo_de_passo("Gallop", rapidez, clampf(rapidez / 5.5, 0.7, 1.5))
+		elif nome == "Walk":
+			ritmo = _modelo.ritmo_de_passo("Walk", rapidez, clampf(rapidez / 1.6, 0.6, 1.8))
 		if _atordoado > 0.1:
 			nome = "Idle_HitReact_" + _lado_tranco
 			ritmo = 1.5
