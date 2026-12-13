@@ -99,12 +99,13 @@ static func nos(arma: String) -> Dictionary:
 			"reservado": false, "cor": COR_DO_TRONCO, "disponivel": true, "tronco": true, "subclasse": "",
 			"glifo": Jogador.LETRA[libera] if libera != "" else ""}
 	var caminhos: Array = Classes.CAMINHOS[arma]
+	# as subclasses ficam numa fileira embaixo do fim do tronco, em zigue-zague (os nomes não se atropelam) e dentro do vão entre os ramos
+	var espaco := minf(98.0, 700.0 / maxf(1.0, caminhos.size() - 1.0))
 	for i in caminhos.size():
 		var c: Array = caminhos[i]
-		var ang := PI / 2.0 + (i - (caminhos.size() - 1) / 2.0) * 0.17
 		var id := "s%d" % i
 		todos[id] = {"id": id, "ramo": -3, "k": i, "nome": c[1], "tipo": "suprema", "custo": 0, "nivel_min": 1,
-			"pos": Vector2(cos(ang) * 1.32, sin(ang) * 0.8) * (555.0 + (45.0 if i % 2 == 1 else 0.0)), "ligacoes": ["t%d" % (passos.size() - 1)], "bonus": {},
+			"pos": Vector2((i - (caminhos.size() - 1) / 2.0) * espaco, 440.0 + (66.0 if i % 2 == 1 else 0.0)), "ligacoes": ["t%d" % (passos.size() - 1)], "bonus": {},
 			"reservado": false, "cor": COR_DA_SUBCLASSE, "disponivel": c[4], "tronco": false, "subclasse": c[0], "glifo": ""}
 	# cada nó liga de volta no anterior; e os ramos vizinhos se ligam pelos nós do meio
 	for id: String in todos.keys():

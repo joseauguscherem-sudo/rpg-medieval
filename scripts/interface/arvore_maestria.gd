@@ -118,7 +118,7 @@ class Tela extends Control:
 
 	var dono: ArvoreMaestria
 	var deslocamento := Vector2.ZERO
-	var zoom := 0.5
+	var zoom := 0.47
 	var _arrastando := false
 	var _andou := 0.0
 	var _sobre := ""
@@ -141,7 +141,7 @@ class Tela extends Control:
 
 	func centralizar() -> void:
 		deslocamento = Vector2.ZERO
-		zoom = 0.5
+		zoom = 0.47
 		queue_redraw()
 
 
@@ -219,6 +219,21 @@ class Tela extends Control:
 		return "aprender" if Arvore.motivo(j, dono.arma, id).is_empty() else "fechado"
 
 
+	## Arco entre dois pontos da árvore seguindo o anel (ângulo e raio na elipse da árvore), em coordenadas de tela.
+	func _arco_do_anel(de: Vector2, ate: Vector2) -> PackedVector2Array:
+		var na := Vector2(de.x / 1.32, de.y / 0.8)
+		var nb := Vector2(ate.x / 1.32, ate.y / 0.8)
+		var ang_a := na.angle()
+		var delta := wrapf(nb.angle() - ang_a, -PI, PI)               # o caminho curto em volta do centro
+		var pts := PackedVector2Array()
+		for i in 13:
+			var t := i / 12.0
+			var raio := lerpf(na.length(), nb.length(), t)
+			var ang := ang_a + delta * t
+			pts.append(para_tela(Vector2(cos(ang) * 1.32, sin(ang) * 0.8) * raio))
+		return pts
+
+
 	func _draw() -> void:
 		if dono == null or dono.jogador == null:
 			return
@@ -239,12 +254,14 @@ class Tela extends Control:
 				var aberto_b: bool = Arvore.aprendido(j, dono.arma, outro)
 				var cor: Color = (a["cor"] if id != "c" else b["cor"])
 				var cruzada: bool = a["ramo"] != b["ramo"] and a["ramo"] >= 0 and b["ramo"] >= 0
+				# ligação entre ramos vizinhos: um arco que acompanha o anel (reta atravessaria a árvore toda)
+				var pontos: PackedVector2Array = _arco_do_anel(a["pos"], b["pos"]) if cruzada else PackedVector2Array([para_tela(a["pos"]), para_tela(b["pos"])])
 				if aberto_a and aberto_b:
-					draw_line(para_tela(a["pos"]), para_tela(b["pos"]), Color(cor, 0.95), maxf(2.0, 4.0 * zoom), true)
+					draw_polyline(pontos, Color(cor, 0.95), maxf(2.0, 4.0 * zoom), true)
 				elif aberto_a or aberto_b:
-					draw_line(para_tela(a["pos"]), para_tela(b["pos"]), Color(cor, 0.5), maxf(1.5, 3.0 * zoom), true)
+					draw_polyline(pontos, Color(cor, 0.5), maxf(1.5, 3.0 * zoom), true)
 				else:
-					draw_line(para_tela(a["pos"]), para_tela(b["pos"]), Color(0.4, 0.45, 0.55, 0.22 if not cruzada else 0.14), maxf(1.0, 2.0 * zoom), true)
+					draw_polyline(pontos, Color(0.4, 0.45, 0.55, 0.22 if not cruzada else 0.14), maxf(1.0, 2.0 * zoom), true)
 		var fonte := ThemeDB.fallback_font
 		for id: String in tudo:                                              # os nós
 			var no: Dictionary = tudo[id]
@@ -255,7 +272,12 @@ class Tela extends Control:
 				draw_arc(p, r, 0, TAU, 48, TemaRpg.OURO, maxf(2.0, 3.0 * zoom), true)
 				draw_arc(p, r * 0.78, 0, TAU, 48, Color(TemaRpg.OURO, 0.4), 1.5, true)
 				var titulo: String = ArmasIniciais.DADOS[dono.arma][0].to_upper()
-				draw_string(TemaRpg.fonte_de_titulo(), p + Vector2(-r, 6.0 * zoom + 4.0), titulo, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(maxf(10.0, 18.0 * zoom)), TemaRpg.OURO)
+				var tam_titulo := int(maxf(9.0, 15.0 * zoom))
+				var largura := TemaRpg.fonte_de_titulo().get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_titulo).x
+				while largura > r * 1.7 and tam_titulo > 7:          # o nome cabe dentro do emblema (antes cortava: "CAJAD")
+					tam_titulo -= 1
+					largura = TemaRpg.fonte_de_titulo().get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_titulo).x
+				draw_string(TemaRpg.fonte_de_titulo(), p + Vector2(-largura / 2.0, tam_titulo * 0.36), titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_titulo, TemaRpg.OURO)
 				continue
 			var estado := _estado(id)
 			var cor: Color = no["cor"]

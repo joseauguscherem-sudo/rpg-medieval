@@ -14,7 +14,8 @@ SAPO_ANTIGO = os.path.join(RAIZ, "assets", "3d", "inimigos", "sapo", "sapo.glb")
 LOBO, DRAGOES, INIM = "assets/3d/lobo/", "assets/3d/inimigos/dragoes/", "assets/3d/inimigos/"
 
 # id: (doador, saída, opções)
-HUM = {"ajuste": "altura", "sem_anim": "1"}
+HUM = {"ajuste": "altura", "sem_anim": "1", "humano": "1"}
+HUM_ANTIGO = {"ajuste": "altura", "sem_anim": "1", "humano": "1", "calor": "1"}      # gigantes de braços caídos: pesos pelo "calor" do Blender (separa braço de tronco)
 MAPA = {
     "sapo": (SAPO_ANTIGO, INIM + "sapo/sapo_bestiario.glb", {}),
     "salamandra": ("roedor", INIM + "salamandra/salamandra.glb", {}),
@@ -36,9 +37,9 @@ MAPA = {
     "elfo_assassino": ("ogro_arremessador", INIM + "elfos/elfo_assassino.glb", HUM),
     "elfo_arcanista": ("ogro_arremessador", INIM + "elfos/elfo_arcanista.glb", HUM),
     "cultista": ("ogro_arremessador", INIM + "cultista/cultista.glb", HUM),
-    "ogro_esmagador": ("ogro_esmagador", INIM + "ogros/meshy_ogro_esmagador.glb", HUM),
-    "ogro_arremessador": ("ogro_arremessador", INIM + "ogros/meshy_ogro_arremessador.glb", HUM),
-    "brasa_bruto": ("brutamontes", INIM + "ogros/meshy_brutamontes.glb", HUM),
+    "ogro_esmagador": ("ogro_esmagador", INIM + "ogros/meshy_ogro_esmagador.glb", HUM_ANTIGO),
+    "ogro_arremessador": ("ogro_arremessador", INIM + "ogros/meshy_ogro_arremessador.glb", HUM_ANTIGO),
+    "brasa_bruto": ("brutamontes", INIM + "ogros/meshy_brutamontes.glb", HUM_ANTIGO),
 }
 
 if __name__ == "__main__":
