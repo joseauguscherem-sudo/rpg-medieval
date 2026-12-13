@@ -19,6 +19,7 @@ HUM_ANTIGO = {"ajuste": "altura", "sem_anim": "1", "humano": "1", "calor": "1"} 
 MAPA = {
     "sapo": (SAPO_ANTIGO, INIM + "sapo/sapo_bestiario.glb", {}),
     "salamandra": ("roedor", INIM + "salamandra/salamandra.glb", {}),
+    "arvore_ancia": (os.path.join(RAIZ, "assets", "3d", "inimigos", "arvore", "arvore.fbx"), INIM + "arvore/arvore_meshy.glb", {"ajuste": "altura"}),      # doador = a árvore antiga (FBX)
     "javali": ("javali", INIM + "javali/javali_meshy.glb", {}),      # texto -> imagem -> 3D (o José pediu outro no lugar do primeiro)
     "lobo": ("lobo", LOBO + "lobo_meshy.glb", {}),
     "lobo_alfa": ("lobo", LOBO + "lobo_alfa.glb", {}),
@@ -36,7 +37,7 @@ MAPA = {
     "filhote_dragao_raio": ("dragao_raio", DRAGOES + "filhote_dragao_raio.glb", {}),
     "filhote_dragao_veneno": ("dragao_veneno", DRAGOES + "filhote_dragao_veneno.glb", {}),
     "filhote_ignarok": ("dragao_ignarok", DRAGOES + "filhote_ignarok.glb", {}),
-    "lobisomem": ("ogro_arremessador", INIM + "lobisomem/lobisomem.glb", HUM),
+    "lobisomem": ("ogro_arremessador", INIM + "lobisomem/lobisomem.glb", HUM_ANTIGO),
     "espirito_agua": ("ogro_arremessador", INIM + "espirito_agua/espirito_agua.glb", HUM),
     "bandido_espada": ("ogro_arremessador", INIM + "bandidos/meshy_bandido_espada.glb", HUM),
     "bandido_arco": ("ogro_arremessador", INIM + "bandidos/meshy_bandido_arco.glb", HUM),

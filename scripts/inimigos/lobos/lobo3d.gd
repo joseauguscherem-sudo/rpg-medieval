@@ -81,6 +81,7 @@ func trocar_variante(v: String) -> void:
 ## ossos dos pés) e o ritmo sai da velocidade real do monstro e do tamanho do corpo. Sem como medir (voa, salta), vale o ritmo "padrao".
 static var _passo_medido := {}
 var _esq_do_corpo: Skeleton3D
+var _comp_chao := 0.0
 
 
 func clipe_real(nome: String) -> String:
@@ -90,6 +91,104 @@ func clipe_real(nome: String) -> String:
 func ritmo_de_passo(nome: String, rapidez: float, padrao: float) -> float:
 	var v := _velocidade_do_pe(clipe_real(nome))
 	return clampf(rapidez / v, 0.35, 3.0) if v > 0.0 else padrao
+
+
+func _chave_do_clipe(clipe: String) -> String:
+	var no: Node = _esq_do_corpo
+	while no != null and no.scene_file_path.is_empty():
+		no = no.get_parent()
+	return "%s|%s" % [no.scene_file_path if no != null else str(_esq_do_corpo.get_bone_count()), clipe]
+
+
+## Quanto levantar o corpo, agora, pro ponto mais baixo do clipe que toca não afundar no chão (o pé do modelo novo não é igual ao do doador).
+## Só vale pra quem anda: parado, andando ou correndo. Suaviza a troca entre clipes.
+func compensacao_do_chao(delta: float) -> float:
+	var alvo := 0.0
+	if _tocador != null and not _atual.is_empty():
+		for n in ["Idle", "Walk", "Gallop"]:
+			var real := clipe_real(n)
+			if _atual == n or _atual == real:
+				alvo = _afundo_do_clipe(real) * absf(scale.y)
+				break
+	_comp_chao = lerpf(_comp_chao, alvo, clampf(delta * 8.0, 0.0, 1.0))
+	return _comp_chao
+
+
+func _afundo_do_clipe(clipe: String) -> float:
+	if _tocador == null or clipe.is_empty() or not _tocador.has_animation(clipe):
+		return 0.0
+	if _esq_do_corpo == null:
+		var achados := find_children("*", "Skeleton3D", true, false)
+		if achados.is_empty():
+			return 0.0
+		_esq_do_corpo = achados[0]
+	var chave := "chao|" + _chave_do_clipe(clipe)
+	if not _passo_medido.has(chave):
+		_passo_medido[chave] = _medir_afundo(clipe)
+	return _passo_medido[chave]
+
+
+## Quanto o ponto mais baixo da malha (já deformada pela pele) passa do chão em algum momento do clipe, no tamanho do corpo (0 = nada).
+func _medir_afundo(clipe: String) -> float:
+	var fontes: Array = []
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		var esq := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if esq == null or mi.skin == null or mi.mesh == null:
+			continue
+		for sup in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(sup)
+			if arr.size() <= Mesh.ARRAY_WEIGHTS:
+				continue
+			var vs = arr[Mesh.ARRAY_VERTEX]
+			var bs = arr[Mesh.ARRAY_BONES]
+			var ws = arr[Mesh.ARRAY_WEIGHTS]
+			if vs == null or bs == null or ws == null or vs.is_empty():
+				continue
+			fontes.append([esq, mi.skin, vs, bs, ws, maxi(1, vs.size() / 1200)])
+	if fontes.is_empty():
+		return 0.0
+	var dur := _tocador.get_animation(clipe).length
+	if dur <= 0.05:
+		return 0.0
+	var para_corpo: Transform3D = global_transform.affine_inverse() * (fontes[0][0] as Skeleton3D).global_transform
+	var antes := _tocador.current_animation
+	var onde := _tocador.current_animation_position
+	var minimo := INF
+	const N := 12
+	for k in N:
+		_tocador.play(clipe, 0.0)
+		_tocador.seek(dur * k / N, true)
+		for f in fontes:
+			var esq: Skeleton3D = f[0]
+			var skin: Skin = f[1]
+			esq.force_update_all_bone_transforms()
+			var vs: PackedVector3Array = f[2]
+			var bs: PackedInt32Array = f[3]
+			var ws: PackedFloat32Array = f[4]
+			var matrizes := {}
+			for i in range(0, vs.size(), f[5]):
+				var acc := Vector3.ZERO
+				var tot := 0.0
+				for q in 4:
+					var w: float = ws[i * 4 + q]
+					if w <= 0.0:
+						continue
+					var j: int = bs[i * 4 + q]
+					if not matrizes.has(j):
+						var osso := skin.get_bind_bone(j)
+						if osso < 0:
+							osso = esq.find_bone(skin.get_bind_name(j))
+						matrizes[j] = esq.get_bone_global_pose(osso) * skin.get_bind_pose(j) if osso >= 0 else Transform3D.IDENTITY
+					acc += w * (matrizes[j] * vs[i])
+					tot += w
+				if tot > 0.0:
+					minimo = minf(minimo, (para_corpo * (acc / tot)).y)
+	if antes.is_empty():
+		_tocador.stop()
+	else:
+		_tocador.play(antes, 0.0)
+		_tocador.seek(onde, true)
+	return clampf(-minimo - 0.03, 0.0, 0.35) if minimo < INF else 0.0
 
 
 ## Entre andar e correr, o clipe cujo pé casa melhor com a velocidade real (sem acelerar o ciclo demais nem arrastar o pé).
@@ -114,10 +213,7 @@ func _velocidade_do_pe(clipe: String) -> float:
 		if achados.is_empty():
 			return 0.0
 		_esq_do_corpo = achados[0]
-	var no: Node = _esq_do_corpo
-	while no != null and no.scene_file_path.is_empty():
-		no = no.get_parent()
-	var chave := "%s|%s" % [no.scene_file_path if no != null else str(_esq_do_corpo.get_bone_count()), clipe]
+	var chave := _chave_do_clipe(clipe)
 	if not _passo_medido.has(chave):
 		_passo_medido[chave] = _medir_pe(_esq_do_corpo, clipe)
 	var unidade: float = _passo_medido[chave]

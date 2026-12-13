@@ -974,7 +974,8 @@ func _animar_monstro(mover: Vector3) -> void:
 	if _congelado > 0.0:
 		brilho = Color(1.0, 0.95, 0.9, 0.4)
 	_modelo.brilhar(brilho)
-	_modelo.position = Vector3(0, altura, 0) + tremor
+	var chao_firme: float = _modelo.compensacao_do_chao(get_physics_process_delta_time()) if ficha.get("voa", 0.0) <= 0.0 else 0.0
+	_modelo.position = Vector3(0, altura + chao_firme, 0) + tremor
 	_modelo.rotation = Vector3(inclina, gira, 0)
 	_modelo.scale = forma
 	_sombra.global_position = Vector3(global_position.x, global_position.y + 0.06, global_position.z)

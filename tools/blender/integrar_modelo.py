@@ -63,7 +63,10 @@ def malha_do_doador(arm, nome):
 
 
 def caixa(obj):
-    pts = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    # NÃO usar obj.bound_box: o Blender não atualiza a caixa depois de data.transform() e o modelo novo ia parar no lugar errado (afundado no chão,
+    # fora do centro do esqueleto, pesos errados). Aqui a caixa sai dos vértices de verdade (o doador, no repouso).
+    m = obj.matrix_world
+    pts = [m @ v.co for v in obj.data.vertices]
     return Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))), Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
 
 

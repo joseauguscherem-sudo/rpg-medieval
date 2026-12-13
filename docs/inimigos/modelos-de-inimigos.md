@@ -23,6 +23,8 @@ Modelos novos, feitos por código em `tools/blender/criaturas/` (biblioteca `lib
 pesos por distância, cor nos vértices, clipes e exportação). Cada script gera o GLB animado em `assets/3d/inimigos/<nome>/`,
 o `.blend` editável em `tools/blender/fontes/criaturas/` e as fotos de conferência em `screenshots/v2/blender/`.
 Rodar: `"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --python tools/blender/criaturas/javali.py`
+
+> **Cuidado ao integrar modelo do Meshy (`integrar_modelo.py`):** nunca medir com `obj.bound_box` depois de `data.transform()` — o Blender não atualiza a caixa e o modelo vai parar no lugar errado (afundado no chão, pesos de pele trocados). A função `caixa()` já mede pelos vértices. Se um modelo novo aparecer afundado, rodar `chao.gd`-style (menor Y da malha deformada em cada clipe) antes de culpar a animação.
 (e depois `godot --headless --import` pro jogo ver o GLB novo).
 
 | Inimigo (bestiário V5) | Script | Clipes além dos básicos (Idle, Walk, Gallop, Death, reações) | Golpes no jogo |
