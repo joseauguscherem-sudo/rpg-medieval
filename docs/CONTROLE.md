@@ -4,6 +4,7 @@ Registro compartilhado entre os assistentes. **Linha nova a cada entrega**, a ma
 
 | Data | Quem | Assunto | Pasta | O que é | Estado |
 | --- | --- | --- | --- | --- | --- |
+| 12/12 | Claude Code | javali novo (Meshy) | `tools/meshy/integrar_tudo.py`, `assets/3d/inimigos/javali/javali_meshy.glb` | outro Javali de Ardósia (texto → imagem → 3D, ~33 créditos), no esqueleto e nos clipes do antigo; o antigo fica de reserva | feito, falta ele ver jogando |
 | 12/12 | Claude Code | pé que desliza + brilho de aviso | `scripts/inimigos/lobos/lobo3d.gd`, `scripts/nucleo/efeitos.gd` | o ritmo do andar/corrida agora é medido no próprio clipe (velocidade do pé no chão) e escolhe andar ou correr conforme a velocidade; brilho de aviso/veneno/gelo só na borda do corpo (sem mancha chapada) | feito, falta ele ver jogando |
 | 12/12 | Claude Code | 24 monstros via Meshy | `tools/meshy/`, `tools/blender/integrar_modelo.py`, `assets/3d/inimigos/` | modelos gerados a partir das pranchas do bestiário e integrados nos esqueletos existentes | feito, falta ele ver |
 | 12/12 | Claude Code | bandidos (Blender) | `tools/blender/criaturas/bandidos.py`, `assets/3d/inimigos/bandidos/` | peças novas no esqueleto do herói: Espadachim, Atirador, Escudeiro (novo) e Capitão | feito, falta ele ver jogando |

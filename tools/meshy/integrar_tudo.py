@@ -19,6 +19,7 @@ HUM_ANTIGO = {"ajuste": "altura", "sem_anim": "1", "humano": "1", "calor": "1"} 
 MAPA = {
     "sapo": (SAPO_ANTIGO, INIM + "sapo/sapo_bestiario.glb", {}),
     "salamandra": ("roedor", INIM + "salamandra/salamandra.glb", {}),
+    "javali": ("javali", INIM + "javali/javali_meshy.glb", {}),      # texto -> imagem -> 3D (o José pediu outro no lugar do primeiro)
     "lobo": ("lobo", LOBO + "lobo_meshy.glb", {}),
     "lobo_alfa": ("lobo", LOBO + "lobo_alfa.glb", {}),
     "lobo_geada": ("lobo", LOBO + "lobo_geada.glb", {}),

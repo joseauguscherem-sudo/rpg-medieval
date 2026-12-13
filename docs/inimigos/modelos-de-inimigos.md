@@ -27,7 +27,7 @@ Rodar: `"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --backgrou
 
 | Inimigo (bestiário V5) | Script | Clipes além dos básicos (Idle, Walk, Gallop, Death, reações) | Golpes no jogo |
 | --- | --- | --- | --- |
-| Javali de Ardósia (nv 9) | `javali.py` | Aviso_Arado, Ataque_Tranco | Arado de Raiz (investida, fica tonto), Tranco de Presa (meia-lua) |
+| Javali de Ardósia (nv 9) — **corpo novo do Meshy** (`javali_meshy.glb`, texto → imagem → 3D, no esqueleto do `javali.py`) | `javali.py` | Aviso_Arado, Ataque_Tranco | Arado de Raiz (investida, fica tonto), Tranco de Presa (meia-lua) |
 | Roedor de Raiz (nv 14) | `roedor.py` | Cavar, Saida_Tunel, Dentes, Arranque | Saída do Túnel (salto), Arranque dos Incisivos (investida curta) |
 | Corvo de Campanário (nv 12) | `corvo.py` | Voo, Voo_Rapido, Pousado, Aviso/Rasante, Aviso/Ataque_Cortina | Rasante do Sino (investida), Cortina de Penas (cone que cega) |
 | Cervo de Chifres Partidos (nv 23) | `cervo.py` | Aviso/Ataque_Foice, Aviso/Ataque_Coice | Foice de Galhada (varredura), Coice de Tronco (área; falta o cone traseiro) |

@@ -179,6 +179,9 @@ static func todas() -> Dictionary:
 			fa.erase("textura")
 			fa.erase("normal")
 			fa["altura"] = 1.0
+		var jav := "res://assets/3d/inimigos/javali/javali_meshy.glb"          # o javali novo (texto -> imagem -> 3D), nos mesmos clipes do antigo
+		if _cache.has("javali") and ResourceLoader.exists(jav):
+			_cache["javali"]["arquivo"] = jav
 		var sal := "res://assets/3d/inimigos/salamandra/salamandra.glb"
 		if _cache.has("salamandra") and ResourceLoader.exists(sal):
 			var f: Dictionary = _cache["salamandra"]
