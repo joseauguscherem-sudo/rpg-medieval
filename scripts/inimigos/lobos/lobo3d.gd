@@ -66,6 +66,9 @@ func _montar() -> void:
 func trocar_variante(v: String) -> void:
 	variante = v
 	if _raiz_modelo != null:
+		for m in _malhas:
+			for s in m.mesh.get_surface_count():
+				m.set_surface_override_material(s, null)      # solta as tintas antes de liberar (senão o motor reclama de material nulo)
 		remove_child(_raiz_modelo)
 		_raiz_modelo.free()
 	_malhas.clear()
